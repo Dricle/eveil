@@ -6,6 +6,7 @@ use App\Models\StepVariant;
 use App\Support\Beta;
 use App\Support\Settings;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Lottery;
 
 /**
  * Which campaign gets the next new person, and which version of its first mail
@@ -28,7 +29,7 @@ class OutreachAllocator
     {
         $share = (float) $this->settings->array('outreach.optimizer')['exploration_share'];
 
-        if ($campaignIds->count() === 1 || random_int(1, 1000) <= $share * 1000) {
+        if ($campaignIds->count() === 1 || Lottery::odds($share)->choose()) {
             return $campaignIds->random();
         }
 

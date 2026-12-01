@@ -54,7 +54,8 @@ const deleting = ref(false)
 const promoting = ref(false)
 const rejectOpen = ref(false)
 const rejectReason = ref('')
-const pickingAccount = ref(false)
+// Where a draft goes once approved: picked right on the card, so the preview
+// and the button always say which profile or page it is.
 const selectedAccountId = ref<number | undefined>(undefined)
 const publishOpen = ref(false)
 const publishedUrl = ref('')
@@ -70,7 +71,15 @@ const length = computed(() => postLength(props.post.platform, editing.value ? ed
 const label = computed(() => PLATFORM_LABEL[props.post.platform])
 const activeAccounts = computed(() => props.accounts.filter(account => account.status === 'active'))
 
-function accountName (account: { handle: string | null, display_name: string }): string {
+selectedAccountId.value = props.post.social_account?.id ?? activeAccounts.value[0]?.id
+
+const selectedAccount = computed(() => activeAccounts.value.find(account => account.id === selectedAccountId.value) ?? null)
+
+function accountName (account: { handle: string | null, display_name: string, is_linkedin_page?: boolean }): string {
+    if (props.post.platform === 'linkedin') {
+        return `${account.display_name} (${account.is_linkedin_page ? 'Company Page' : 'profile'})`
+    }
+
     return account.handle ? `@${account.handle}` : account.display_name
 }
 
@@ -95,17 +104,6 @@ async function copyAndOpenX () {
     window.open(`https://x.com/intent/post?text=${encodeURIComponent(props.post.body)}`, '_blank', 'noopener')
 }
 
-function approve () {
-    // One account: nothing to pick. Several: ask which one.
-    if (activeAccounts.value.length > 1) {
-        selectedAccountId.value = activeAccounts.value[0].id
-        pickingAccount.value = true
-        return
-    }
-
-    submitApprove(activeAccounts.value[0]?.id)
-}
-
 function submitApprove (socialAccountId: number | undefined) {
     if (!socialAccountId) {
         return
@@ -115,7 +113,6 @@ function submitApprove (socialAccountId: number | undefined) {
     router.post(socialPostRoutes.approve.url({ project: slug.value, social_post: props.post.id }), { social_account_id: socialAccountId }, {
         preserveScroll: true,
         onSuccess: () => {
-            pickingAccount.value = false
             toast.add({ title: `Publishing to ${label.value}…`, color: 'success' })
         },
         onError: errors => toast.add({ title: errors.social_post ?? 'Could not publish', color: 'error' }),
@@ -292,10 +289,27 @@ const publishedMedia = computed(() => {
                 :label="STATUS[post.status].label"
             />
             <UBadge
-                v-if="post.social_account && accounts.length > 1"
+                v-if="post.social_account && post.status !== 'draft'"
                 color="neutral"
                 variant="outline"
+                icon="i-lucide-user"
                 :label="accountName(post.social_account)"
+            />
+            <USelect
+                v-else-if="post.status === 'draft' && activeAccounts.length > 1"
+                v-model="selectedAccountId"
+                :items="activeAccounts.map(account => ({ label: accountName(account), value: account.id }))"
+                size="xs"
+                icon="i-lucide-user"
+                aria-label="Publish to"
+                class="w-56"
+            />
+            <UBadge
+                v-else-if="post.status === 'draft' && selectedAccount"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-user"
+                :label="accountName(selectedAccount)"
             />
             <span
                 v-if="post.status === 'published' && post.platform !== 'x'"
@@ -347,8 +361,8 @@ const publishedMedia = computed(() => {
                     size="xs"
                     label="Approve & publish"
                     :loading="approving"
-                    :disabled="!activeAccounts.length || post.drawing_image || post.making_video"
-                    @click="approve"
+                    :disabled="!selectedAccountId || post.drawing_image || post.making_video"
+                    @click="submitApprove(selectedAccountId)"
                 />
                 <UButton
                     v-if="post.status === 'draft'"
@@ -416,7 +430,7 @@ const publishedMedia = computed(() => {
         <PostPreview
             :platform="post.platform"
             :body="editing ? editBody : post.body"
-            :account="post.social_account ?? activeAccounts[0] ?? accounts[0]"
+            :account="post.status === 'draft' ? (selectedAccount ?? accounts[0]) : post.social_account"
             :image-url="publishedMedia.video ? null : publishedMedia.image"
             :video-url="publishedMedia.video"
             :video-size="post.video_size"
@@ -719,36 +733,6 @@ const publishedMedia = computed(() => {
                     label="Reject"
                     :loading="rejecting"
                     @click="confirmReject"
-                />
-            </template>
-        </UModal>
-
-        <UModal
-            v-model:open="pickingAccount"
-            title="Publish to which account?"
-        >
-            <template #body>
-                <UFormField :label="`${label} account`">
-                    <USelect
-                        v-model="selectedAccountId"
-                        :items="activeAccounts.map(account => ({ label: accountName(account), value: account.id }))"
-                        class="w-full"
-                    />
-                </UFormField>
-            </template>
-
-            <template #footer>
-                <UButton
-                    color="neutral"
-                    variant="ghost"
-                    label="Cancel"
-                    @click="pickingAccount = false"
-                />
-                <UButton
-                    color="success"
-                    label="Approve & publish"
-                    :loading="approving"
-                    @click="submitApprove(selectedAccountId)"
                 />
             </template>
         </UModal>

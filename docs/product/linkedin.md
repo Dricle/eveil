@@ -35,7 +35,7 @@ By default nothing publishes on its own. Every draft — whatever it came from �
 
 A post that shows a feature in action can come with a short video of your product in 4:5, the shape LinkedIn's feed shows uncropped, published as a native LinkedIn video with it: see [Videos](/product/social#videos) for how it is made and how to change it.
 
-If more than one LinkedIn account is granted to the project, approving asks which one to publish through; with only one connected, approving publishes to it directly with no extra step.
+Each draft shows where it will go, your profile or a Company Page, and its preview shows that account. With several LinkedIn accounts granted to the project, pick one right on the draft before approving.
 
 **Reject vs. delete** are two different things. Delete removes the draft with no trace. Reject keeps it, marks it rejected, and optionally asks why ("too many emojis", "wrong tone") — that reason is fed back to the writer on the next cycle so it doesn't repeat the mistake, alongside every other recently rejected draft. Approving one of a client-win pair automatically rejects its sibling this way too.
 

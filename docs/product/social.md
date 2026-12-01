@@ -96,7 +96,7 @@ Each post is shown the way its network will display it: your text, the picture o
 
 Each draft shows why it was written beside the text. You can edit it, publish it (Bluesky, Instagram) or post it and mark it posted (X), reject it, or delete it. **Reject** keeps the draft and optionally asks why; that reason is fed back to the writer next time. **Delete** removes it with no trace. You also get an email when a new draft is waiting, unless Evie wrote it in a conversation you are already in.
 
-With several Bluesky or Instagram accounts on the project, publishing asks which one to post as.
+Each draft shows the account it will be published as. With several Bluesky or Instagram accounts on the project, pick one right on the draft before approving.
 
 ## Teaching the writer what works
 

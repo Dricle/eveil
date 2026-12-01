@@ -54,6 +54,7 @@ class SocialPostResource extends JsonResource
                 'id' => $this->socialAccount->id,
                 'handle' => $this->socialAccount->handle,
                 'display_name' => $this->socialAccount->display_name,
+                'is_linkedin_page' => $this->socialAccount->isLinkedinPage(),
             ]),
             'url' => $this->url,
             'published_at' => $this->published_at?->toIso8601String(),

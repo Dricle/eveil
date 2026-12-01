@@ -18,8 +18,7 @@ interface SocialClientInterface
     /**
      * Publishes as the account. Null when this network is not published
      * through its API, and nothing was sent. `$image` is the picked image,
-     * given on the networks that need one (`SocialPlatform::requiresImage()`)
-     * and ignored by the others. `$video`, when the post has one, goes out
+     * when the post has one. `$video`, when the post has one, goes out
      * instead of the image.
      *
      * @return array{uri: string, url: string}|null

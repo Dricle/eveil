@@ -12,8 +12,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The images of a draft on a network that needs one: serve one, ask for
- * another, pick which one goes out.
+ * The images of a draft: serve one, ask for another, pick which one goes
+ * out.
  *
  * Every image is reached through its post, and the post through the
  * project-scoped lookup, so that lookup is the access check: an image of
@@ -38,8 +38,6 @@ class SocialPostImageController extends Controller
     public function store(SocialPostImageRequest $request, SocialPostProgress $progress, int $socialPost): RedirectResponse
     {
         $post = SocialPost::query()->where('status', SocialPostStatus::Draft)->findOrFail($socialPost);
-
-        abort_unless($post->platform->requiresImage(), 404);
 
         $progress->startDrawing($post);
 

@@ -21,7 +21,7 @@ class SelectSocialPostImage implements Tool
 
     public function description(): Stringable|string
     {
-        return 'Picks which of an Instagram draft\'s images it will be published with. Image ids come from ListSocialPosts, oldest first; you cannot see the images, so only pick one the user pointed at ("the second one", "the latest").';
+        return 'Picks which of a draft\'s images it will be published with. Image ids come from ListSocialPosts, oldest first; you cannot see the images, so only pick one the user pointed at ("the second one", "the latest").';
     }
 
     public function handle(Request $request): Stringable|string
@@ -52,7 +52,7 @@ class SelectSocialPostImage implements Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'social_post_id' => $schema->integer()->description('The Instagram draft, from ListSocialPosts.')->required(),
+            'social_post_id' => $schema->integer()->description('The draft, from ListSocialPosts.')->required(),
             'image_id' => $schema->integer()->description('One of that draft\'s image ids, from ListSocialPosts.')->required(),
         ];
     }

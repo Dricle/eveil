@@ -30,13 +30,19 @@ class LinkedinClient implements SocialClientInterface
     public function __construct(private LinkedinCredentials $credentials) {}
 
     /**
-     * Publishes as the connected member, with the video when the post has
-     * one. The URI is the post's URN.
+     * Publishes as the connected member, with the video or else the image
+     * when the post has one. The URI is the post's URN.
      *
      * @return array{uri: string, url: string}
      */
     public function publish(SocialAccount $account, string $text, ?string $language = null, ?Media $image = null, ?Media $video = null): ?array
     {
+        $media = match (true) {
+            $video !== null => $this->uploadVideo($account, $video),
+            $image !== null => $this->uploadImage($account, $image),
+            default => null,
+        };
+
         $response = Http::withToken($account->credential())
             ->withHeaders($this->headers())
             ->post('https://api.linkedin.com/rest/posts', [
@@ -50,7 +56,7 @@ class LinkedinClient implements SocialClientInterface
                 ],
                 'lifecycleState' => 'PUBLISHED',
                 'isReshareDisabledByAuthor' => false,
-                ...($video !== null ? ['content' => ['media' => ['id' => $this->uploadVideo($account, $video)]]] : []),
+                ...($media !== null ? ['content' => ['media' => ['id' => $media]]] : []),
             ]);
 
         // An expired or revoked token is the account's problem, not this
@@ -70,6 +76,33 @@ class LinkedinClient implements SocialClientInterface
         }
 
         return ['uri' => $urn, 'url' => "https://www.linkedin.com/feed/update/{$urn}/"];
+    }
+
+    /**
+     * Uploads an image and returns its URN.
+     */
+    private function uploadImage(SocialAccount $account, Media $image): string
+    {
+        $init = Http::withToken($account->credential())
+            ->withHeaders($this->headers())
+            ->post('https://api.linkedin.com/rest/images?action=initializeUpload', [
+                'initializeUploadRequest' => ['owner' => $account->external_id],
+            ]);
+
+        if (! $init->successful()) {
+            throw new RuntimeException("LinkedIn refused the image: HTTP {$init->status()} {$init->body()}");
+        }
+
+        $upload = Http::withToken($account->credential())
+            ->withBody((string) stream_get_contents($image->stream()), $image->mime_type)
+            ->timeout(120)
+            ->put((string) $init->json('value.uploadUrl'));
+
+        if (! $upload->successful()) {
+            throw new RuntimeException("LinkedIn refused the image upload: HTTP {$upload->status()}");
+        }
+
+        return (string) $init->json('value.image');
     }
 
     /**

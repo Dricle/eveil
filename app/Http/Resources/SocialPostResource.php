@@ -36,7 +36,7 @@ class SocialPostResource extends JsonResource
                 'selected' => $image->id === $this->image_media_id,
             ])->values()->all()),
             // A new image queued or being drawn for this draft.
-            'drawing_image' => $this->platform->requiresImage() && app(SocialPostProgress::class)->isDrawing($this->resource),
+            'drawing_image' => app(SocialPostProgress::class)->isDrawing($this->resource),
             // Width and height, so a player keeps the video's shape before it loads.
             'video_size' => $this->platform->videoFormat()->videoSize(),
             'video_brief' => $this->video_brief,

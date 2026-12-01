@@ -134,3 +134,20 @@ it('redirects the old LinkedIn queue address to the new one', function () {
     $this->actingAs($user)->get('/app/'.app(CurrentProject::class)->getOrFail()->slug.'/linkedin/posts')
         ->assertRedirect(route('social.posts.index', 'linkedin'));
 });
+
+it('escapes LinkedIn reserved characters so the post is not cut, keeping hashtags', function () {
+    [$user, $project, $account] = linkedinSetup();
+    Http::fake(['api.linkedin.com/rest/posts' => Http::response('', 201, ['x-restli-id' => 'urn:li:share:3'])]);
+
+    $post = SocialPost::factory()->linkedin()->create([
+        'project_id' => $project->id,
+        'body' => 'Launch (big) [a] {b} <c> a_b *d* ~e~ | @f \\ # 1 #open_source',
+    ]);
+
+    $this->actingAs($user)->post(route('social.posts.approve', $post), ['social_account_id' => $account->id]);
+
+    Http::assertSent(fn ($request) => str_contains(
+        $request['commentary'],
+        'Launch \(big\) \[a\] \{b\} \<c\> a\_b \*d\* \~e\~ \| \@f \\\\ \# 1 #open_source',
+    ));
+});

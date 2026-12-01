@@ -24,7 +24,6 @@ const props = defineProps<{
     autonomyLevel: 'supervised' | 'semi_auto' | 'autonomous'
     reviewing: boolean
     reviewFrequency: string
-    reviewCredits: number | null
 }>()
 
 const page = usePage()
@@ -208,7 +207,7 @@ const STATUS_ICON = {
     <div class="space-y-6 p-4 md:p-6">
         <PageHeader
             title="Ads"
-            description="One monthly budget across your ad accounts. Eveil tests, keeps what works and reviews as often as you choose."
+            description="One monthly budget across your ad accounts."
         >
             <template #badge>
                 <UBadge
@@ -226,7 +225,9 @@ const STATUS_ICON = {
                     <ReviewScheduleSelect
                         review="ads"
                         :frequency="reviewFrequency"
-                        :credits="reviewCredits"
+                        :can-review-now="canReview"
+                        :reviewing="reviewStarting || reviewing"
+                        @review-now="review"
                     />
                     <UDropdownMenu :items="connectItems">
                         <UButton
@@ -237,13 +238,6 @@ const STATUS_ICON = {
                             trailing-icon="i-lucide-chevron-down"
                         />
                     </UDropdownMenu>
-                    <UButton
-                        icon="i-lucide-sparkles"
-                        :label="reviewing ? 'Reviewing…' : 'Review now'"
-                        :loading="reviewStarting || reviewing"
-                        :disabled="!canReview"
-                        @click="review"
-                    />
                 </div>
             </template>
         </PageHeader>

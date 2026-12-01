@@ -3,6 +3,7 @@ import { Form, Head, router, usePage, usePoll } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import LeadsLayout from '@/layouts/LeadsLayout.vue'
+import ContactList from '@/components/ContactList.vue'
 import ListDetail from '@/components/ListDetail.vue'
 import SearchingBanner from '@/components/SearchingBanner.vue'
 import { useTableQuery } from '@/lib/table'
@@ -578,6 +579,19 @@ function findContacts (company: Company) {
                         <p class="text-xs text-muted">
                             For: {{ best(current)?.profile ?? 'Deleted profile' }}
                         </p>
+                    </div>
+
+                    <div
+                        v-if="current.contacts?.length || contactState(current) === 'looking'"
+                        class="space-y-2"
+                    >
+                        <h4 class="text-sm font-medium text-highlighted">
+                            Contacts
+                        </h4>
+                        <ContactList
+                            :contacts="current.contacts ?? []"
+                            :searching="contactState(current) === 'looking'"
+                        />
                     </div>
 
                     <div class="flex flex-wrap gap-2">

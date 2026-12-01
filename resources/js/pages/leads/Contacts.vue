@@ -243,12 +243,14 @@ function sourceLabel (contact: Contact) {
 
             <p class="text-sm text-muted">
                 <span
-                    v-for="(count, key) in counts"
+                    v-for="(count, key, index) in counts"
                     :key="key"
                 >
-                    {{ count }} {{ VERIFICATION[key as keyof typeof VERIFICATION]?.label.toLowerCase() ?? key }}<span class="text-dimmed"> · </span>
+                    <span
+                        v-if="index"
+                        class="text-dimmed"
+                    > · </span>{{ count }} {{ VERIFICATION[key as keyof typeof VERIFICATION]?.label.toLowerCase() ?? key }}
                 </span>
-                <span class="text-dimmed">nothing here was bought.</span>
             </p>
         </div>
 

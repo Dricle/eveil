@@ -238,12 +238,18 @@ async function copy () {
             v-if="open"
             class="mt-3 space-y-3 pl-9"
         >
-            <p
+            <div
                 v-if="item.venue.rules"
-                class="text-sm text-muted"
+                class="space-y-1 text-sm text-muted"
             >
-                {{ item.venue.rules }}
-            </p>
+                <!-- One sentence per line: the rules read as a checklist. -->
+                <p
+                    v-for="(sentence, index) in item.venue.rules.split(/(?<=[.!?])\s+(?=[A-Z])/)"
+                    :key="index"
+                >
+                    {{ sentence }}
+                </p>
+            </div>
 
             <UAlert
                 v-if="item.draft_error"

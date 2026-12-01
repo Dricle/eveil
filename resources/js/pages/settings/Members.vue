@@ -51,9 +51,7 @@ function removeMember (member: Member) {
     <div class="space-y-6">
         <p class="text-sm text-muted">
             Owner and Admin see every project in this organization.
-            A Member sees only the projects ticked below for them, and a
-            brand new one starts with none: the safe default for someone
-            still being set up.
+            A Member sees only the projects ticked below for them.
         </p>
 
         <!-- The one refusal `RemoveMember` can produce (the last owner)

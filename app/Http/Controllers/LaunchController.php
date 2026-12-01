@@ -39,7 +39,6 @@ class LaunchController extends Controller
             'items' => LaunchItemResource::collection($items),
             'kinds' => array_map(fn (LaunchVenueKind $kind): array => ['value' => $kind->value, 'label' => $kind->label()], LaunchVenueKind::cases()),
             'tags' => $project->launchTags(),
-            'tagsChosen' => $project->launch_tags !== null,
             'tagOptions' => array_map(fn (string $tag): array => ['value' => $tag], array_keys(LaunchVenue::TAGS)),
         ]);
     }

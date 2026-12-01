@@ -58,10 +58,10 @@ const TABS = computed(() => [
 ].map(tab => ({ ...tab, badge: props.posts.filter(post => post.status === tab.value).length })))
 
 const DESCRIPTION: Record<SocialPlatform, string> = {
-    linkedin: 'Posts for your own LinkedIn profile, published through LinkedIn\'s official API once you approve them.',
-    x: 'X posts you copy and post yourself, then paste the link back here: X charges for every post made through its API.',
-    bluesky: 'Bluesky posts, published through Bluesky\'s own API once you approve them.',
-    instagram: 'Instagram posts, each with an image Eveil generates, published once you approve them.'
+    linkedin: 'Published once you approve them.',
+    x: 'Copy, post on X yourself, then paste the link back here.',
+    bluesky: 'Published once you approve them.',
+    instagram: 'Published once you approve them.'
 }
 
 // Where this network's account is connected. X has none.

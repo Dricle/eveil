@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Company;
 use App\Models\CompanyTargetEvaluation;
+use App\Models\Lead;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -47,6 +48,9 @@ class CompanyResource extends JsonResource
                 'fit_score' => $evaluation->fit_score,
                 'fit_reason' => $evaluation->fit_reason,
             ])->all(),
+            'contacts' => $this->whenLoaded('leads', fn () => ContactResource::collection(
+                $this->leads->reject(fn (Lead $lead): bool => $lead->isErased())->values()
+            )),
         ];
     }
 }

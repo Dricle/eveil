@@ -43,7 +43,7 @@ const STATUS = {
     <div class="space-y-6">
         <div class="space-y-2">
             <GuideBanner
-                summary="Publishes your posts on your personal profile. Nothing else."
+                summary="Publishes your posts on your personal profile, and on the Company Pages you administer once performance polling is connected."
                 guide="product/linkedin#connecting-an-account"
             />
 
@@ -70,6 +70,13 @@ const STATUS = {
                     <div class="min-w-0 flex-1">
                         <p class="font-medium">
                             {{ account.display_name }}
+                            <UBadge
+                                v-if="account.is_linkedin_page"
+                                color="neutral"
+                                variant="subtle"
+                                size="sm"
+                                label="Company Page"
+                            />
                         </p>
                         <p
                             v-if="account.linkedin_token_expires_at"
@@ -88,6 +95,7 @@ const STATUS = {
                     />
 
                     <UButton
+                        v-if="!account.is_linkedin_page"
                         icon="i-lucide-refresh-cw"
                         :color="account.status === 'active' ? 'neutral' : 'primary'"
                         :variant="account.status === 'active' ? 'ghost' : 'solid'"
@@ -129,19 +137,25 @@ const STATUS = {
                     No project may draft/post through it yet.
                 </p>
 
+                <p
+                    v-if="account.is_linkedin_page"
+                    class="text-sm text-dimmed"
+                >
+                    To reconnect a page, reconnect performance polling on the profile of one of its admins.
+                </p>
                 <UBadge
-                    v-if="account.has_stats_access"
+                    v-else-if="account.has_stats_access"
                     color="success"
                     variant="subtle"
                     label="Performance polling enabled"
                 />
                 <UButton
-                    v-else-if="statsConfigured"
+                    v-if="!account.is_linkedin_page && statsConfigured"
                     icon="i-lucide-line-chart"
                     color="neutral"
-                    variant="outline"
+                    :variant="account.has_stats_access ? 'ghost' : 'outline'"
                     size="xs"
-                    label="Connect performance polling"
+                    :label="account.has_stats_access ? 'Reconnect performance polling and pages' : 'Connect performance polling and Company Pages'"
                     :href="linkedinRoutes.stats.connect.url({ project: page.props.currentProject!.slug, socialAccount: account.id })"
                     external
                 />

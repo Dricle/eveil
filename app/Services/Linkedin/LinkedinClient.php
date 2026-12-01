@@ -15,13 +15,13 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
 /**
- * LinkedIn's driver, on its official API: publish a post as a member,
- * refresh an expiring token, and (only for an account with the separate,
- * restricted stats connection) read a post's engagement. Personal-profile
- * only (`w_member_social`).
+ * LinkedIn's driver, on its official API: publish a post as a member or as a
+ * Company Page, refresh an expiring token, and (only for an account with the
+ * separate, restricted stats connection) read a post's engagement.
  *
- * On a LinkedIn `SocialAccount`, `secret` is the posting app's access token
- * and `stats_secret` the performance-polling app's.
+ * On a member `SocialAccount`, `secret` is the posting app's access token
+ * and `stats_secret` the Community Management app's. A page has only the
+ * Community Management token, in both slots (`SocialAccount::isLinkedinPage()`).
  */
 class LinkedinClient implements SocialClientInterface
 {
@@ -190,7 +190,8 @@ class LinkedinClient implements SocialClientInterface
 
     /**
      * Reaction counts, per post, through the SEPARATE stats token (the
-     * Community Management app's `r_member_postAnalytics`). A post
+     * Community Management app's `r_member_postAnalytics` for a member,
+     * `r_organization_social` for a page). A post
      * whose account never made that second connection is skipped outright,
      * expected for most accounts; one LinkedIn refuses is skipped too.
      *
@@ -208,12 +209,18 @@ class LinkedinClient implements SocialClientInterface
                 continue;
             }
 
+            $isUgc = str_contains((string) $post->external_id, ':ugcPost:');
+            $page = $post->socialAccount->isLinkedinPage();
+
+            // ponytail: built by hand, Rest.li wants the parens and colons left unencoded
+            $url = $page
+                ? 'https://api.linkedin.com/rest/organizationalEntityShareStatistics?q=organizationalEntity&organizationalEntity='
+                    .rawurlencode($post->socialAccount->external_id).'&'.($isUgc ? 'ugcPosts' : 'shares').'=List('.rawurlencode((string) $post->external_id).')'
+                : 'https://api.linkedin.com/rest/memberCreatorPostAnalytics?q=entity&queryType=REACTION&aggregation=TOTAL&entity=('
+                    .($isUgc ? 'ugc' : 'share').':'.rawurlencode((string) $post->external_id).')';
+
             try {
-                $response = Http::withToken($token)
-                    ->withHeaders($this->headers())
-                    // ponytail: built by hand, Rest.li wants the parens and colons left unencoded
-                    ->get('https://api.linkedin.com/rest/memberCreatorPostAnalytics?q=entity&queryType=REACTION&aggregation=TOTAL&entity=('
-                        .(str_contains((string) $post->external_id, ':ugcPost:') ? 'ugc' : 'share').':'.rawurlencode((string) $post->external_id).')');
+                $response = Http::withToken($token)->withHeaders($this->headers())->get($url);
             } catch (Throwable) {
                 continue;
             }
@@ -222,13 +229,65 @@ class LinkedinClient implements SocialClientInterface
                 continue;
             }
 
-            /** @var list<array{count: int}> $elements */
+            /** @var list<array<string, mixed>> $elements */
             $elements = $response->json('elements') ?? [];
 
-            $counts[$post->id] = array_sum(array_column($elements, 'count'));
+            $counts[$post->id] = $page
+                ? (int) ($elements[0]['totalShareStatistics']['likeCount'] ?? 0)
+                : array_sum(array_column($elements, 'count'));
         }
 
         return $counts;
+    }
+
+    /**
+     * The Company Pages a member may post as, from their Community Management
+     * token. Empty when LinkedIn refuses: an app or member without the
+     * organization scopes simply has no pages, which is not an error.
+     *
+     * @return list<array{urn: string, name: string, vanity_name: string|null}>
+     */
+    public function administeredPages(string $token): array
+    {
+        try {
+            $acls = Http::withToken($token)
+                ->withHeaders($this->headers())
+                ->get('https://api.linkedin.com/rest/organizationAcls?q=roleAssignee&state=APPROVED');
+        } catch (Throwable) {
+            return [];
+        }
+
+        if (! $acls->successful()) {
+            return [];
+        }
+
+        $pages = [];
+
+        foreach ((array) $acls->json('elements', []) as $acl) {
+            // The two roles LinkedIn lets post as the page.
+            if (! in_array($acl['role'] ?? null, ['ADMINISTRATOR', 'CONTENT_ADMINISTRATOR'], true)) {
+                continue;
+            }
+
+            $urn = (string) ($acl['organization'] ?? '');
+            $id = str_replace('urn:li:organization:', '', $urn);
+
+            if ($id === '' || $id === $urn || isset($pages[$urn])) {
+                continue;
+            }
+
+            $organization = Http::withToken($token)
+                ->withHeaders($this->headers())
+                ->get("https://api.linkedin.com/rest/organizations/{$id}");
+
+            $pages[$urn] = [
+                'urn' => $urn,
+                'name' => (string) ($organization->json('localizedName') ?: "LinkedIn page {$id}"),
+                'vanity_name' => $organization->json('vanityName'),
+            ];
+        }
+
+        return array_values($pages);
     }
 
     /**
@@ -247,8 +306,8 @@ class LinkedinClient implements SocialClientInterface
         $response = Http::asForm()->post('https://www.linkedin.com/oauth/v2/accessToken', [
             'grant_type' => 'refresh_token',
             'refresh_token' => $account->refresh_secret,
-            'client_id' => $this->credentials->clientId(),
-            'client_secret' => $this->credentials->clientSecret(),
+            'client_id' => $account->isLinkedinPage() ? $this->credentials->statsClientId() : $this->credentials->clientId(),
+            'client_secret' => $account->isLinkedinPage() ? $this->credentials->statsClientSecret() : $this->credentials->clientSecret(),
         ]);
 
         if (! $response->successful()) {

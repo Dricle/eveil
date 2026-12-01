@@ -33,6 +33,9 @@ class SocialAccountResource extends JsonResource
             // LinkedIn only: whether its separate performance-polling app is
             // connected, the one way Eveil can read its posts' numbers.
             'has_stats_access' => $this->hasStatsAccess(),
+            // LinkedIn only: a Company Page, reconnected through its admin's
+            // performance-polling connection rather than its own button.
+            'is_linkedin_page' => $this->isLinkedinPage(),
             // Instagram only: its two ways in, and which one publishes right
             // now. The organization's own Meta app always wins while its
             // token is alive; Composio is the fallback.

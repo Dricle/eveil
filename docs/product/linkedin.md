@@ -1,12 +1,18 @@
 # Posting to LinkedIn
 
-Eveil can publish to your own LinkedIn profile — personal-profile posting only, through LinkedIn's official API. There is no automation of connection requests or messages, and no Company Page posting: both would need LinkedIn's gated Community Management API, a separate approval process this app does not depend on.
+Eveil can publish to your own LinkedIn profile and, when your instance has the Community Management app set up, to the Company Pages you administer. Both go through LinkedIn's official API. There is no automation of connection requests, messages or comments.
 
 ## Connecting an account
 
 From **Settings → LinkedIn**, under the Connections group alongside Mailboxes, connect your profile (LinkedIn's own sign-in screen, then back to Eveil — no password ever touches this app). A connected account belongs to your organization, the same way a mailbox does: grant it to whichever projects should be able to post through it. The posting cadence (off, daily, weekly, every two weeks, or monthly) is set from the **LinkedIn** posts queue instead, right above the queue itself.
 
 A LinkedIn connection lasts 60 days and LinkedIn does not let Eveil renew it on its own. The settings screen shows when each account's connection expires; once it has, the account shows **Expired** and its drafts wait. Click **Reconnect** on the account, sign in to LinkedIn as that same profile, and it picks up where it left off, its project grants kept.
+
+### Company Pages
+
+Company Pages come in through **performance polling** (see below): when you connect it on your profile, Eveil also asks LinkedIn for the pages you can post as (you must be an admin or content admin of the page), and adds each one as its own account on **Settings → LinkedIn**, marked **Company Page**. Grant a page to the projects that should post through it, like any other account. Its published posts are checked for engagement automatically.
+
+A page has no Reconnect button of its own: it shares your connection, so when it expires, click **Reconnect performance polling and pages** on your own profile. That also picks up any page you started administering since.
 
 Tone is separate from cadence: **Settings → AI instructions** has its own "How LinkedIn posts are written" box, next to the one for emails. A public feed post under your name often wants to sound different from a cold email, so it doesn't inherit the email box's tone by default — set it explicitly if you want one.
 

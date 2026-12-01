@@ -49,6 +49,23 @@ class SocialAccountFactory extends Factory
     }
 
     /**
+     * A LinkedIn Company Page: an organization URN, the Community Management
+     * app's token as both its posting and its stats credential.
+     */
+    public function linkedinPage(): static
+    {
+        return $this->linkedin()->state(function (): array {
+            $token = fake()->sha256();
+
+            return [
+                'external_id' => 'urn:li:organization:'.fake()->unique()->numberBetween(10000, 99999999),
+                'secret' => $token,
+                'stats_secret' => $token,
+            ];
+        });
+    }
+
+    /**
      * An Instagram Business account reached through a Composio connection of
      * the same organization: no secret of its own.
      */

@@ -23,7 +23,7 @@ Every week by default, once enough people have been written to, Eveil reads the 
 | **Adjust audience** | Changes who is searched for | Unless Autonomous |
 | **New audience** | Adds an audience next to one that works | Unless Autonomous |
 
-Every change is listed on the Email campaigns page with its reason. Those that wait have **Approve** and **Reject** buttons, and you get an email about them.
+Every change is listed on the Email campaigns page with its reason. Those that wait have **Approve** and **Reject** buttons (rejecting lets you say why, which Eveil reads at its next review), and you get an email about them.
 
 Some limits always apply: an audience is not paused before 150 people have been written to, a version is not retired before 100, your only active audience is never paused, one email test runs at a time per campaign, and at most one new audience is proposed a week.
 

@@ -54,10 +54,19 @@ function toggle (id: number) {
         : [...unfolded.value, id]
 }
 
+// Rejecting asks why first: the answer is read back at the next review.
+const rejecting = ref<number | null>(null)
+const reason = ref('')
+
+function startRejecting (id: number) {
+    rejecting.value = id
+    reason.value = ''
+}
+
 function decide (decision: Decision, answer: 'approve' | 'reject') {
     router.put(
         campaignRoutes.decisions.update.url({ project: page.props.currentProject!.slug, outreachDecision: decision.id }),
-        { decision: answer },
+        { decision: answer, reason: answer === 'reject' ? reason.value : null },
         { preserveScroll: true }
     )
 }
@@ -352,7 +361,7 @@ function timing (campaign: Campaign): string | null {
                             color="neutral"
                             variant="ghost"
                             label="Reject"
-                            @click="decide(decision, 'reject')"
+                            @click="startRejecting(decision.id)"
                         />
                     </div>
                     <UBadge
@@ -361,6 +370,33 @@ function timing (campaign: Campaign): string | null {
                         variant="subtle"
                         :label="decision.status"
                     />
+                    <form
+                        v-if="rejecting === decision.id && decision.status === 'proposed'"
+                        class="flex w-full flex-wrap gap-2"
+                        @submit.prevent="decide(decision, 'reject')"
+                    >
+                        <UInput
+                            v-model="reason"
+                            autofocus
+                            :maxlength="1000"
+                            placeholder="Why not? Eveil reads this at its next review (optional)"
+                            aria-label="Why you reject this"
+                            class="min-w-0 flex-1 basis-80"
+                        />
+                        <UButton
+                            type="submit"
+                            size="sm"
+                            color="error"
+                            label="Reject it"
+                        />
+                        <UButton
+                            size="sm"
+                            color="neutral"
+                            variant="ghost"
+                            label="Cancel"
+                            @click="rejecting = null"
+                        />
+                    </form>
                 </li>
             </ul>
         </section>

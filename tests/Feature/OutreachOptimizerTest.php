@@ -13,6 +13,7 @@ use App\Enums\MessageDirection;
 use App\Enums\OutreachDecisionType;
 use App\Enums\ReplyClassification;
 use App\Enums\ReviewFrequency;
+use App\Http\Resources\StepVariantResource;
 use App\Jobs\ReviewOutreach as ReviewOutreachJob;
 use App\Jobs\SendCampaignStep;
 use App\Models\Campaign;
@@ -298,4 +299,15 @@ it('changes the schedule from the page and the tool, never daily for outreach', 
 
     expect($project->refresh()->ads_review_frequency)->toBe(ReviewFrequency::Daily)
         ->and($project->outreach_review_frequency)->toBe(ReviewFrequency::Monthly);
+});
+
+it('credits the first email with a reply to its follow-up, on the page too', function () {
+    [, $campaign] = segment($this->project);
+    $opener = $campaign->steps()->first()->variants()->sole();
+    history($campaign, 1, interested: 1, variant: $opener);
+    // The reply answers a later mail of the thread, not the opener itself.
+    Message::query()->where('direction', MessageDirection::Inbound)->update(['in_reply_to' => '<follow-up@example.test>']);
+
+    expect(StepVariantResource::make($opener)->resolve()['stats'])
+        ->toBe(['sent' => 1, 'positive' => 1, 'unsubscribed' => 0]);
 });

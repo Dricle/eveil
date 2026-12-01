@@ -15,6 +15,7 @@ use App\Enums\OrganizationRole;
 use App\Enums\RecommendationKind;
 use App\Enums\RecommendationStatus;
 use App\Enums\RedditScanFrequency;
+use App\Enums\ReviewFrequency;
 use App\Enums\SocialPostFrequency;
 use App\Models\Concerns\HasSlug;
 use App\Support\Media\StoresMediaInterface;
@@ -70,6 +71,10 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property Carbon|null $bluesky_next_post_at
  * @property AutonomyLevel $bluesky_autonomy_level
  * @property AutonomyLevel $ads_autonomy_level
+ * @property ReviewFrequency $ads_review_frequency
+ * @property Carbon|null $ads_review_next_at
+ * @property ReviewFrequency $outreach_review_frequency
+ * @property Carbon|null $outreach_review_next_at
  * @property bool $ads_enabled
  * @property int $ads_monthly_budget_micros
  * @property string|null $ads_currency
@@ -82,7 +87,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['organization_id', 'name', 'slug', 'url', 'github_token', 'knowledge_base', 'knowledge_base_edited_by_user', 'brand_style', 'default_language', 'prompt_instructions', 'linkedin_prompt_instructions', 'email_autonomy_level', 'email_enabled', 'linkedin_autonomy_level', 'daily_lead_limit', 'lead_limit', 'linkedin_post_frequency', 'linkedin_next_post_at', 'reddit_scan_frequency', 'reddit_next_scan_at', 'article_frequency', 'article_next_at', 'x_post_frequency', 'x_next_post_at', 'bluesky_post_frequency', 'bluesky_next_post_at', 'bluesky_autonomy_level', 'ads_autonomy_level', 'ads_enabled', 'ads_monthly_budget_micros', 'ads_currency', 'x_prompt_instructions', 'bluesky_prompt_instructions', 'instagram_post_frequency', 'instagram_next_post_at', 'instagram_autonomy_level', 'instagram_prompt_instructions', 'launch_tags', 'launch_kit'])]
+#[Fillable(['organization_id', 'name', 'slug', 'url', 'github_token', 'knowledge_base', 'knowledge_base_edited_by_user', 'brand_style', 'default_language', 'prompt_instructions', 'linkedin_prompt_instructions', 'email_autonomy_level', 'email_enabled', 'linkedin_autonomy_level', 'daily_lead_limit', 'lead_limit', 'linkedin_post_frequency', 'linkedin_next_post_at', 'reddit_scan_frequency', 'reddit_next_scan_at', 'article_frequency', 'article_next_at', 'x_post_frequency', 'x_next_post_at', 'bluesky_post_frequency', 'bluesky_next_post_at', 'bluesky_autonomy_level', 'ads_autonomy_level', 'ads_enabled', 'ads_monthly_budget_micros', 'ads_currency', 'x_prompt_instructions', 'bluesky_prompt_instructions', 'instagram_post_frequency', 'instagram_next_post_at', 'instagram_autonomy_level', 'instagram_prompt_instructions', 'launch_tags', 'launch_kit', 'ads_review_frequency', 'ads_review_next_at', 'outreach_review_frequency', 'outreach_review_next_at'])]
 #[Hidden(['github_token'])]
 class Project extends Model implements HasMedia, StoresMediaInterface
 {
@@ -209,6 +214,8 @@ class Project extends Model implements HasMedia, StoresMediaInterface
      * @var array<string, mixed>
      */
     protected $attributes = [
+        'ads_review_frequency' => 'weekly',
+        'outreach_review_frequency' => 'weekly',
         'prompt_instructions' => self::DEFAULT_INSTRUCTIONS,
         'email_enabled' => true,
         'ads_enabled' => true,
@@ -430,6 +437,21 @@ class Project extends Model implements HasMedia, StoresMediaInterface
             ->where('status', AdAccountStatus::Active)
             ->where('enabled', true)
             ->where('currency', $this->ads_currency);
+    }
+
+    /**
+     * Whose scheduled review of this kind is owed today.
+     *
+     * @param  Builder<Project>  $query
+     * @param  'ads'|'outreach'  $review
+     */
+    #[Scope]
+    protected function dueForReview(Builder $query, string $review): void
+    {
+        $query->where("{$review}_review_frequency", '!=', ReviewFrequency::Off->value)
+            ->where(fn (Builder $due) => $due
+                ->whereNull("{$review}_review_next_at")
+                ->orWhere("{$review}_review_next_at", '<=', now()));
     }
 
     /**
@@ -769,6 +791,10 @@ class Project extends Model implements HasMedia, StoresMediaInterface
             'instagram_next_post_at' => 'datetime',
             'instagram_autonomy_level' => AutonomyLevel::class,
             'ads_autonomy_level' => AutonomyLevel::class,
+            'ads_review_frequency' => ReviewFrequency::class,
+            'ads_review_next_at' => 'datetime',
+            'outreach_review_frequency' => ReviewFrequency::class,
+            'outreach_review_next_at' => 'datetime',
             'ads_enabled' => 'boolean',
             'ads_monthly_budget_micros' => 'integer',
         ];

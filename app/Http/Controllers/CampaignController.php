@@ -6,8 +6,10 @@ use App\Actions\DescribeCampaignSending;
 use App\Actions\DispatchDueSends;
 use App\Actions\PreviewSequence;
 use App\Actions\WriteMissingCampaigns;
+use App\Ai\Agents\OutreachStrategist;
 use App\Ai\Agents\SequenceWriter;
 use App\Ai\Agents\VariantWriter;
+use App\Cloud\Models\CreditPrice;
 use App\Enums\AdDecisionStatus;
 use App\Enums\AgentRunStatus;
 use App\Enums\MessageDirection;
@@ -122,6 +124,8 @@ class CampaignController extends Controller
             // for that one autonomy level, everyone else already gets it for
             // free on the tick.
             'autonomyLevel' => $this->currentProject->getOrFail()->email_autonomy_level,
+            'reviewFrequency' => $this->currentProject->getOrFail()->outreach_review_frequency->value,
+            'reviewCredits' => config('eveil.edition') === 'cloud' ? CreditPrice::current(OutreachStrategist::slug()) : null,
         ]);
     }
 

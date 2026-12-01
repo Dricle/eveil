@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Actions\ReviewOutreach as ReviewOutreachAction;
 use App\Ai\Agents\OutreachStrategist;
 use App\Enums\AgentRunStatus;
+use App\Enums\ReviewFrequency;
 use App\Jobs\ReviewOutreach;
 use App\Models\AgentRun;
 use App\Models\Project;
@@ -24,10 +25,18 @@ class ReviewOutreachCommand extends Command
     {
         $projects = Project::query()
             ->when($this->option('project'), fn ($query, $id) => $query->whereKey($id))
+            // Naming a project runs it now, whatever its schedule says.
+            ->when(! $this->option('project'), fn ($query) => $query->dueForReview('outreach'))
             ->get()
             ->filter(fn (Project $project): bool => $review->worthReviewing($project));
 
         foreach ($projects as $project) {
+            // From the start of the day, so the daily pass a week later is
+            // not a few seconds early.
+            if ($project->outreach_review_frequency !== ReviewFrequency::Off) {
+                $project->update(['outreach_review_next_at' => now()->startOfDay()->addDays($project->outreach_review_frequency->days())]);
+            }
+
             ReviewOutreach::dispatch($project, AgentRun::create([
                 'project_id' => $project->id,
                 'agent' => OutreachStrategist::slug(),

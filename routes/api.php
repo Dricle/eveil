@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\OutreachDecisionController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\RecommendationController;
 use App\Http\Controllers\Api\RedditReplyController;
+use App\Http\Controllers\Api\ReviewScheduleController;
 use App\Http\Controllers\Api\SocialPostController;
 use App\Http\Controllers\Api\TargetProfileController;
 use Illuminate\Support\Facades\Route;
@@ -92,6 +93,9 @@ Route::prefix('v1')
                 Route::delete('campaigns/{campaign}', [CampaignController::class, 'destroy'])->name('campaigns.destroy');
                 Route::get('campaigns/{campaign}/leads', [CampaignLeadController::class, 'index'])->name('campaigns.leads.index');
                 Route::post('campaigns/{campaign}/enrolments', [CampaignEnrolmentController::class, 'store'])->name('campaigns.enrolments.store');
+
+                Route::get('review-schedule', [ReviewScheduleController::class, 'show'])->name('review-schedule.show');
+                Route::put('review-schedule', [ReviewScheduleController::class, 'update'])->name('review-schedule.update');
 
                 Route::get('outreach-decisions', [OutreachDecisionController::class, 'index'])->name('outreach-decisions.index');
                 Route::patch('outreach-decisions/{outreach_decision}', [OutreachDecisionController::class, 'update'])->name('outreach-decisions.update');

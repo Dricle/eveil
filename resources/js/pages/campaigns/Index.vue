@@ -4,6 +4,7 @@ import { Head, router, usePage, usePoll } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import ResultsStrip from '@/components/ResultsStrip.vue'
 import CampaignSwitch from '@/components/CampaignSwitch.vue'
+import ReviewScheduleSelect from '@/components/ReviewScheduleSelect.vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { relativeUrl } from '@/lib/utils'
 // Suffixed on purpose: an import named `campaigns` would shadow the prop of
@@ -58,6 +59,8 @@ const props = defineProps<{
     profiles: TargetProfile[]
     uncovered: { id: number, name: string }[]
     decisions: Decision[]
+    reviewFrequency: string
+    reviewCredits: number | null
     writing: boolean
     writingError: string | null
     stats: { sent_this_week: number, replies: number, positive: number, awaiting: number }
@@ -258,6 +261,12 @@ function timing (campaign: Campaign): string | null {
             icon="i-lucide-triangle-alert"
             title="The last sequence was not written"
             :description="writingError"
+        />
+
+        <ReviewScheduleSelect
+            review="outreach"
+            :frequency="reviewFrequency"
+            :credits="reviewCredits"
         />
 
         <section

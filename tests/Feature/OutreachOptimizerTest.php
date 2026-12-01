@@ -5,12 +5,15 @@ use App\Actions\DispatchDueSends;
 use App\Actions\ReviewOutreach;
 use App\Ai\Agents\OutreachStrategist;
 use App\Ai\Tools\DecideOutreachDecision;
+use App\Ai\Tools\SetReviewSchedule;
 use App\Enums\AdDecisionStatus;
 use App\Enums\AutonomyLevel;
 use App\Enums\CampaignStatus;
 use App\Enums\MessageDirection;
 use App\Enums\OutreachDecisionType;
 use App\Enums\ReplyClassification;
+use App\Enums\ReviewFrequency;
+use App\Jobs\ReviewOutreach as ReviewOutreachJob;
 use App\Jobs\SendCampaignStep;
 use App\Models\Campaign;
 use App\Models\CampaignLead;
@@ -260,4 +263,39 @@ it('lists and answers decisions over the API, inside the token project', functio
     $this->patchJson(route('api.outreach-decisions.update', [$this->project, $mine->id]), ['decision' => 'reject'])
         ->assertOk()
         ->assertJsonPath('status', 'rejected');
+});
+
+it('reviews on the schedule the project picked', function () {
+    Queue::fake();
+    $this->project->update(['knowledge_base' => ['what_it_does' => 'Takes orders online.']]);
+    [, $campaign] = segment($this->project);
+    history($campaign, 10);
+
+    $this->artisan('eveil:outreach-review');
+    $this->artisan('eveil:outreach-review');
+    Queue::assertPushed(ReviewOutreachJob::class, 1);
+
+    // The job is unique and the fake never releases it, so what is due next is
+    // read from the scope rather than from a second push.
+    $due = fn () => Project::query()->dueForReview('outreach')->whereKey($this->project->id)->exists();
+
+    $this->travel(6)->days();
+    expect($due())->toBeFalse();
+    $this->travel(1)->days();
+    expect($due())->toBeTrue();
+
+    $this->project->refresh()->update(['outreach_review_frequency' => ReviewFrequency::Off]);
+    expect($due())->toBeFalse();
+});
+
+it('changes the schedule from the page and the tool, never daily for outreach', function () {
+    [$user, $project] = sender();
+    forProject($project);
+
+    $this->actingAs($user)->put(route('review-schedule.update'), ['outreach_review_frequency' => 'daily'])->assertSessionHasErrors();
+    $this->put(route('review-schedule.update'), ['ads_review_frequency' => 'daily'])->assertSessionHasNoErrors();
+    (new SetReviewSchedule($project->refresh()))->handle(new Request(['review' => 'outreach', 'frequency' => 'monthly']));
+
+    expect($project->refresh()->ads_review_frequency)->toBe(ReviewFrequency::Daily)
+        ->and($project->outreach_review_frequency)->toBe(ReviewFrequency::Monthly);
 });

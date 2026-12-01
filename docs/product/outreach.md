@@ -11,9 +11,9 @@ The measure is the number of **interested replies**, counted per person written 
 
 None of this raises how much a mailbox sends.
 
-## The weekly review
+## The review
 
-Every Monday, once enough people have been written to, Eveil reads the results and the replies and may:
+Every week by default, once enough people have been written to, Eveil reads the results and the replies and may:
 
 | Change | What it does | Waits for you |
 |---|---|---|
@@ -28,5 +28,7 @@ Every change is listed on the Email campaigns page with its reason. Those that w
 Some limits always apply: an audience is not paused before 150 people have been written to, a version is not retired before 100, your only active audience is never paused, one email test runs at a time per campaign, and at most one new audience is proposed a week.
 
 You can also ask Evie, or an assistant connected over MCP, how outreach is doing, and tell it to approve or reject a change. It asks you to confirm first.
+
+You choose how often at the top of the Email campaigns page: every week, every 2 weeks, every month, or never. On Eveil Cloud each review costs credits, shown next to the choice. Sharing new people between campaigns happens by itself whatever you pick, and costs nothing.
 
 To undo a pause, switch the audience back on under Targets and the campaign back on.

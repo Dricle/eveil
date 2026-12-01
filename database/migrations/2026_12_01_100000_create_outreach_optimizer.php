@@ -40,6 +40,15 @@ return new class extends Migration
             $table->timestamp('retired_at')->nullable();
         });
 
+        // How often each review runs. Each one is billed, so the user picks;
+        // projects already running ads move from daily to weekly.
+        Schema::table('projects', function (Blueprint $table) {
+            $table->string('ads_review_frequency')->default('weekly'); // off | daily | weekly | biweekly | monthly
+            $table->timestamp('ads_review_next_at')->nullable();
+            $table->string('outreach_review_frequency')->default('weekly'); // off | weekly | biweekly | monthly
+            $table->timestamp('outreach_review_next_at')->nullable();
+        });
+
         $settings = [
             'outreach.optimizer' => [
                 // Share of first mails handed to a campaign at random, so an
@@ -81,6 +90,7 @@ return new class extends Migration
     {
         DB::table('credit_prices')->where('agent', 'outreach-strategist')->delete();
         DB::table('settings')->whereIn('key', ['outreach.optimizer', 'agents.outreach-strategist'])->delete();
+        Schema::table('projects', fn (Blueprint $table) => $table->dropColumn(['ads_review_frequency', 'ads_review_next_at', 'outreach_review_frequency', 'outreach_review_next_at']));
         Schema::table('step_variants', fn (Blueprint $table) => $table->dropColumn(['hypothesis', 'retired_at']));
         Schema::dropIfExists('outreach_decisions');
     }

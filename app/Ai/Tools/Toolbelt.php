@@ -71,6 +71,7 @@ class Toolbelt
         GetAdPerformance::class,
         GetOutreachPerformance::class,
         DecideOutreachDecision::class,
+        SetReviewSchedule::class,
     ];
 
     /**

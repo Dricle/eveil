@@ -171,7 +171,7 @@ Any status is accepted (`in_discussion`, `won`, `lost`, `client`, `rejected`...)
 
 ## Outreach changes
 
-`GET /outreach-decisions` lists what the [weekly campaign review](/product/outreach) changed or wants to change, newest first, with its `reasoning`, its `status` and, for a new email, the `subject` and `body`.
+`GET /outreach-decisions` lists what the [campaign review](/product/outreach) changed or wants to change, newest first, with its `reasoning`, its `status` and, for a new email, the `subject` and `body`.
 
 `PATCH /outreach-decisions/{id}` answers one that is `proposed`:
 
@@ -180,6 +180,16 @@ Any status is accepted (`in_discussion`, `won`, `lost`, `client`, `rejected`...)
 ```
 
 `decision` is `approve` or `reject`. It answers the decision with its new status: `applied`, `rejected`, or `blocked` when the numbers no longer allow it.
+
+## Review schedule
+
+`GET /review-schedule` and `PUT /review-schedule` read and set how often the ads and campaign reviews run. Give one field or both:
+
+```json
+{ "ads_review_frequency": "weekly", "outreach_review_frequency": "off" }
+```
+
+Values are `off`, `daily`, `weekly`, `biweekly` and `monthly`. Campaigns cannot be reviewed daily.
 
 ## Campaigns
 

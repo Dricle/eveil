@@ -1,6 +1,6 @@
 # Running ads
 
-Eveil can run your paid ads for you, inside one monthly budget you set for the project. You do not split it between networks: Eveil does, and keeps moving it toward whatever brings you users for less. Once a day it reviews every campaign's numbers, launches new tests, keeps what brings you users, cuts what does not, and tries what works on other networks. You decide how much it does on its own with the [Ads autonomy setting](/product/autonomy#ads). It never spends past the monthly budget, whatever that setting says.
+Eveil can run your paid ads for you, inside one monthly budget you set for the project. You do not split it between networks: Eveil does, and keeps moving it toward whatever brings you users for less. On the schedule you pick, it reviews every campaign's numbers, launches new tests, keeps what brings you users, cuts what does not, and tries what works on other networks. You decide how much it does on its own with the [Ads autonomy setting](/product/autonomy#ads). It never spends past the monthly budget, whatever that setting says.
 
 Three networks are supported: **Google Ads**, **Microsoft Advertising** (Bing, and Microsoft's other search results) and **Meta Ads** (Facebook and Instagram). Google and Microsoft run the same kind of campaign, search ads with responsive text ads, so a creative that works on one can be tried on the other. Meta shows link ads in people's feeds, on Facebook and Instagram: one headline, one short text and a square picture per ad. Eveil draws each picture when it proposes the ad, so in Supervised mode you see it before approving. A creative written for search is rewritten to fit before it goes to Meta.
 
@@ -8,9 +8,11 @@ Three networks are supported: **Google Ads**, **Microsoft Advertising** (Bing, a
 
 1. **Connect your ad accounts** from the **Ads** page, one network or several. Every account your sign-in can manage is listed. When it reaches a single account, that one is switched on (**Use for ads**). When it reaches several, for example an agency login that also sees clients' accounts, they all start switched off: switch on the ones that belong to this product.
 2. **Set the monthly budget** at the top of the Ads page: one amount for the whole project, every network together.
-3. **Eveil reviews it every morning**, or right away with **Review now**. Each move comes with its reasoning and the numbers behind it. In Supervised mode, anything that would spend more waits in **Waiting for you** at the top of the Ads page: approve it, or reject it with a reason, which Eveil reads at its next review. Pausing or lowering spend never waits.
+3. **Eveil reviews it on your schedule**, or right away with **Review now**. Each move comes with its reasoning and the numbers behind it. In Supervised mode, anything that would spend more waits in **Waiting for you** at the top of the Ads page: approve it, or reject it with a reason, which Eveil reads at its next review. Pausing or lowering spend never waits.
 
 Eveil only ever touches the campaigns it created. Whatever you already run by hand in the same account stays yours.
+
+**How often Eveil reviews.** You choose at the top of the Ads page: every day, every week (the default), every 2 weeks, every month, or never. On Eveil Cloud each review costs credits, shown next to the choice. The monthly budget is enforced every hour whatever you pick. **Review now** still works at any time.
 
 **How the budget is spent.** Eveil paces the month: every running campaign, on every account, must be able to spend its daily budget every day left in the month inside what remains. It starts each network with a fair test, then moves money toward the one that brings users cheaper. Once the month is spent, or if you set the budget to zero, every campaign pauses at once. Switching an account off pauses what runs there.
 

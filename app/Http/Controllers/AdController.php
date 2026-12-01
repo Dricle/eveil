@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Ai\Agents\AdStrategist;
+use App\Cloud\Models\CreditPrice;
 use App\Enums\AdPlatform;
 use App\Enums\AdStatus;
 use App\Http\Resources\AdAccountResource;
@@ -60,6 +61,8 @@ class AdController extends Controller
                 'configured' => PlatformApp::resolve($organization, $platform->appKind()) !== null,
             ], AdPlatform::cases()),
             'autonomyLevel' => $project->ads_autonomy_level->value,
+            'reviewFrequency' => $project->ads_review_frequency->value,
+            'reviewCredits' => config('eveil.edition') === 'cloud' ? CreditPrice::current(AdStrategist::slug()) : null,
             'reviewing' => AgentRun::query()
                 ->where('agent', AdStrategist::slug())
                 ->latest('id')

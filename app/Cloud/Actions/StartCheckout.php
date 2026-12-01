@@ -32,7 +32,7 @@ class StartCheckout
             ->create([[
                 'price_data' => [
                     'currency' => $organization->preferredCurrency(),
-                    'product_data' => ['name' => 'Credits top-up'],
+                    'product_data' => ['name' => 'Eveil Credits top-up'],
                     'unit_amount_decimal' => $amountCents,
                 ],
                 'quantity' => 1,

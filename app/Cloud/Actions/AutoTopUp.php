@@ -72,7 +72,7 @@ class AutoTopUp
                 'pending_invoice_items_behavior' => 'exclude',
                 'auto_advance' => false,
             ]);
-            $organization->tab('Credits top-up', $amountCents, ['invoice' => $invoice->asStripeInvoice()->id]);
+            $organization->tab('Eveil Credits top-up', $amountCents, ['invoice' => $invoice->asStripeInvoice()->id]);
             $invoice->pay(['off_session' => true, 'payment_method' => $paymentMethodId]);
         } catch (Throwable $e) {
             // A card decline here is routine, not exceptional: the customer

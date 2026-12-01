@@ -95,12 +95,14 @@ use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OnboardingSearchController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationDashboardController;
+use App\Http\Controllers\OutreachDecisionController;
 use App\Http\Controllers\PlatformAppController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectKnowledgeBaseController;
 use App\Http\Controllers\RecommendationStatusController;
 use App\Http\Controllers\RedditCadenceController;
 use App\Http\Controllers\RedditReplyController;
+use App\Http\Controllers\ReviewScheduleController;
 use App\Http\Controllers\Settings\ApiTokenController;
 use App\Http\Controllers\Settings\MemberController;
 use App\Http\Controllers\Settings\WebhookController;
@@ -768,6 +770,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
          */
         Route::get('campaigns/{campaign}/delivery', [CampaignController::class, 'delivery'])
             ->name('campaigns.delivery');
+        Route::put('campaigns/decisions/{outreachDecision}', [OutreachDecisionController::class, 'update'])
+            ->whereNumber('outreachDecision')
+            ->name('campaigns.decisions.update');
+        Route::put('review-schedule', [ReviewScheduleController::class, 'update'])->name('review-schedule.update');
         Route::resource('campaigns', CampaignController::class)
             ->only(['index', 'store', 'show', 'update', 'destroy']);
 

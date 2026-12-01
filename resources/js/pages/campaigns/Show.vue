@@ -18,6 +18,8 @@ type Variant = {
     subject: string
     body: string
     weight: number
+    hypothesis: string | null
+    retired: boolean
     stats: VariantStats
 }
 
@@ -286,6 +288,12 @@ function preview (step: Step) {
                                 <span>{{ variant.stats.sent }} sent</span>
                                 <span v-if="variant.stats.sent > 0">· {{ variant.stats.positive }} interested</span>
                                 <span v-if="variant.stats.sent > 0">· {{ variant.stats.unsubscribed }} unsubscribed</span>
+                                <UBadge
+                                    v-if="variant.retired"
+                                    color="neutral"
+                                    variant="subtle"
+                                    label="Retired"
+                                />
 
                                 <UFormField
                                     label="Weight"
@@ -310,6 +318,13 @@ function preview (step: Step) {
                                     @click="removeVariant(step, variant)"
                                 />
                             </div>
+
+                            <p
+                                v-if="variant.hypothesis"
+                                class="text-xs text-muted"
+                            >
+                                Testing: {{ variant.hypothesis }}
+                            </p>
 
                             <UInput
                                 :model-value="variant.subject"

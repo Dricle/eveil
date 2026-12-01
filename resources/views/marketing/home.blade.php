@@ -49,7 +49,7 @@
             'key' => 'ads',
             'label' => 'Ads',
             'title' => 'Ads that pay for themselves',
-            'text' => 'The same knowledge base and target profiles, driving the campaigns on your ad accounts inside a monthly budget you set. Every day Eveil reviews the numbers, launches new tests, keeps what brings you users and cuts what does not. It never spends past the budget.',
+            'text' => 'The same knowledge base and target profiles, driving the campaigns on your ad accounts inside a monthly budget you set. As often as you choose, Eveil reviews the numbers, launches new tests, keeps what brings you users and cuts what does not. It never spends past the budget.',
         ],
     ];
 

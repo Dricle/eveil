@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\StepVariant;
+use App\Services\Outreach\OutreachPerformance;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -23,7 +24,22 @@ class StepVariantResource extends JsonResource
             'subject' => $this->subject,
             'body' => $this->body,
             'weight' => $this->weight,
-            'stats' => $this->stats(),
+            'hypothesis' => $this->hypothesis,
+            'retired' => $this->retired_at !== null,
+            // A first email is judged on the whole thread it opened, the way
+            // the optimizer judges it, so the page and its decisions agree.
+            'stats' => $this->step->isOpener() ? $this->openerStats() : $this->stats(),
         ];
+    }
+
+    /**
+     * @return array{sent: int, positive: int, unsubscribed: int}
+     */
+    private function openerStats(): array
+    {
+        $tally = app(OutreachPerformance::class)->byOpener($this->step->campaign->project_id)->get($this->id)
+            ?? OutreachPerformance::none();
+
+        return ['sent' => $tally['contacted'], 'positive' => $tally['interested'], 'unsubscribed' => $tally['unsubscribed']];
     }
 }

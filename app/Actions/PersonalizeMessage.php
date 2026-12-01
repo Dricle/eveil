@@ -9,6 +9,7 @@ use App\Models\CompanyTargetEvaluation;
 use App\Models\EmailExample;
 use App\Models\Lead;
 use App\Models\StepVariant;
+use App\Services\Outreach\OutreachAllocator;
 use Illuminate\Support\Collection;
 use RuntimeException;
 
@@ -28,6 +29,8 @@ use RuntimeException;
  */
 class PersonalizeMessage
 {
+    public function __construct(private OutreachAllocator $allocator) {}
+
     /**
      * @return Personalisation
      */
@@ -66,18 +69,30 @@ class PersonalizeMessage
     }
 
     /**
-     * A/B split: each variant's `weight` is its share of sends, so a step with
-     * one variant always picks it and a step with two equal weights splits
-     * roughly fifty-fifty over enough leads.
+     * Retired versions are never sent. On the first mail the version is chosen
+     * by what each has earned; follow-ups split by `weight` alone, since a
+     * reply there cannot be told apart from what the opener earned.
      */
     private function pickVariant(CampaignStep $step): ?StepVariant
     {
-        /** @var Collection<int, StepVariant> $variants */
-        $variants = $step->variants()->get();
+        /** @var Collection<int, StepVariant> $all */
+        $all = $step->variants()->get();
+
+        // Everything retired by hand-editing still sends something.
+        $variants = $all->whereNull('retired_at')->values();
+        $variants = $variants->isEmpty() ? $all : $variants;
+
+        if ($variants->count() <= 1) {
+            return $variants->first();
+        }
+
+        if ($step->isOpener()) {
+            return $this->allocator->pickOpener($step->campaign->project_id, $variants);
+        }
 
         $total = $variants->sum('weight');
 
-        if ($variants->isEmpty() || $total <= 0) {
+        if ($total <= 0) {
             return $variants->first();
         }
 

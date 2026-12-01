@@ -9,9 +9,11 @@ use App\Enums\CampaignStatus;
 use App\Enums\EmailAccountStatus;
 use App\Enums\OrganizationRole;
 use App\Jobs\SendCampaignStep;
+use App\Models\Campaign;
 use App\Models\CampaignLead;
 use App\Models\EmailAccount;
 use App\Notifications\MailboxPaused;
+use App\Services\Outreach\OutreachAllocator;
 use App\Services\Outreach\RecipientTimezone;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,7 +33,7 @@ use Illuminate\Support\Facades\Notification;
  */
 class DispatchDueSends
 {
-    public function __construct(private Settings $settings, private RecipientTimezone $timezones, private SpendGuardInterface $spendGuard) {}
+    public function __construct(private Settings $settings, private RecipientTimezone $timezones, private SpendGuardInterface $spendGuard, private OutreachAllocator $allocator) {}
 
     /**
      * How many sends were queued.
@@ -117,23 +119,75 @@ class DispatchDueSends
     }
 
     /**
-     * The oldest thing owed by this mailbox, pinning it in if it isn't yet.
+     * What this mailbox sends next, pinning it in if it isn't yet.
      *
      * `EnrolCampaign` leaves `email_account_id` null: this is where a lead
      * actually gets a mailbox, at its first send, so leads spread across
      * every mailbox the project has instead of all landing on whichever one
-     * enrolment happened to see first. Oldest first so a follow-up promised
-     * for Tuesday is not overtaken by a lead enrolled this morning.
+     * enrolment happened to see first.
      *
-     * A lead whose organization cannot pay for the personalisation is left
-     * where it is rather than queued to fail: it goes out on the first tick
-     * after a top-up.
+     * Follow-ups first, oldest first: one promised for Tuesday is not
+     * overtaken by a lead enrolled this morning. What is left of the quota
+     * goes to new people, in the campaign the allocator picks.
      */
     private function due(EmailAccount $account): ?CampaignLead
     {
         $affordable = [];
 
-        $lead = CampaignLead::query()
+        $lead = $this->firstSendable($this->owed($account)->where('current_step_position', '>', 0), $affordable)
+            ?? $this->newPerson($account, $affordable);
+
+        if ($lead !== null && $lead->email_account_id === null) {
+            $lead->update(['email_account_id' => $account->id]);
+        }
+
+        return $lead;
+    }
+
+    /**
+     * A project at random among those with somebody waiting, then its
+     * campaigns in the order the allocator draws them until one has a person
+     * who can be written to right now.
+     *
+     * @param  array<int, bool>  $affordable
+     */
+    private function newPerson(EmailAccount $account, array &$affordable): ?CampaignLead
+    {
+        $waiting = Campaign::query()
+            ->withoutGlobalScopes()
+            ->whereIn('id', $this->owed($account)->where('current_step_position', 0)->select('campaign_id'))
+            ->get(['id', 'project_id'])
+            ->groupBy('project_id')
+            ->shuffle();
+
+        foreach ($waiting as $campaigns) {
+            $ids = $campaigns->pluck('id');
+
+            while ($ids->isNotEmpty()) {
+                $id = $this->allocator->pickCampaign($campaigns->first()->project_id, $ids);
+
+                $lead = $this->firstSendable($this->owed($account)->where('current_step_position', 0)->where('campaign_id', $id), $affordable);
+
+                if ($lead !== null) {
+                    return $lead;
+                }
+
+                $ids = $ids->reject(fn (int $other): bool => $other === $id)->values();
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Everything due on this mailbox, or on no mailbox yet in a project it
+     * serves.
+     *
+     * @return Builder<CampaignLead>
+     */
+    private function owed(EmailAccount $account): Builder
+    {
+        return CampaignLead::query()
             ->where(fn (Builder $query) => $query
                 ->where('email_account_id', $account->id)
                 ->orWhere(fn (Builder $unassigned) => $unassigned
@@ -148,8 +202,22 @@ class DispatchDueSends
             ->where('next_action_at', '<=', now())
             ->whereHas('campaign', fn (Builder $campaign) => $campaign
                 ->withoutGlobalScopes()
-                ->where('status', CampaignStatus::Active))
+                ->where('status', CampaignStatus::Active));
+    }
+
+    /**
+     * The oldest one whose recipient is inside the window and whose
+     * organization can pay for the personalisation. One that cannot is left
+     * where it is and goes out on the first tick after a top-up.
+     *
+     * @param  Builder<CampaignLead>  $query
+     * @param  array<int, bool>  $affordable
+     */
+    private function firstSendable(Builder $query, array &$affordable): ?CampaignLead
+    {
+        return $query
             ->oldest('next_action_at')
+            ->orderBy('id')
             ->with(['lead.company', 'campaign' => fn ($campaign) => $campaign->withoutGlobalScopes()->with(['project' => fn ($project) => $project->withoutGlobalScopes()])])
             // ponytail: scans the 50 oldest due rows per tick; a stored
             // timezone column filtered in SQL if backlogs grow past that.
@@ -159,11 +227,5 @@ class DispatchDueSends
                 return $this->windowIsOpen($this->timezones->for($due->lead?->company))
                     && ($affordable[$due->campaign->project_id] ??= $this->spendGuard->refusal($due->campaign->project, MessagePersonalizer::slug()) === null);
             });
-
-        if ($lead !== null && $lead->email_account_id === null) {
-            $lead->update(['email_account_id' => $account->id]);
-        }
-
-        return $lead;
     }
 }

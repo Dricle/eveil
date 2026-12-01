@@ -44,6 +44,18 @@ class CampaignStep extends Model
     }
 
     /**
+     * The first mail of the sequence, the one tests are run on.
+     */
+    public function isOpener(): bool
+    {
+        return ! self::query()
+            ->where('campaign_id', $this->campaign_id)
+            ->where('type', CampaignStepType::Email)
+            ->where('position', '<', $this->position)
+            ->exists();
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

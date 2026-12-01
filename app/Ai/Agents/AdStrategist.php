@@ -16,8 +16,8 @@ use Laravel\Ai\Responses\AgentResponse;
 use Stringable;
 
 /**
- * The project's head of paid acquisition: reads every account's numbers once a
- * day and acts through its tools, in an endless loop of test, measure, keep
+ * The project's head of paid acquisition: reads every account's numbers on the
+ * project's review schedule and acts through its tools, in an endless loop of test, measure, keep
  * or cut. Its one goal is more users for the money.
  *
  * It never touches a network. Each tool writes a decision that code checks
@@ -50,7 +50,8 @@ class AdStrategist extends EveilAgent implements HasTools
         every ad account it may be spent on: pacing, each campaign with its hypothesis, each ad with its numbers, confidence
         intervals and a first verdict, each creative's record across networks,
         and your own recent decisions with what happened after them. Read it,
-        then act through your tools. This runs every day; it is a loop of
+        then act through your tools. This runs on a schedule the user picks, from
+        daily to monthly; it is a loop of
         trying, measuring, keeping what works and cutting what does not.
 
         How to judge:

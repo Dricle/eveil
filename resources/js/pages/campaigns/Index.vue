@@ -4,6 +4,7 @@ import { Head, router, usePage, usePoll } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import ResultsStrip from '@/components/ResultsStrip.vue'
 import CampaignSwitch from '@/components/CampaignSwitch.vue'
+import ReviewScheduleSelect from '@/components/ReviewScheduleSelect.vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { relativeUrl } from '@/lib/utils'
 // Suffixed on purpose: an import named `campaigns` would shadow the prop of
@@ -31,12 +32,54 @@ type Campaign = {
     target_profile: { id: number | null, name: string | null, type: string | null } | null
 }
 
+type Decision = {
+    id: number
+    label: string
+    about: string
+    reasoning: string
+    status: 'proposed' | 'approved' | 'applied' | 'rejected' | 'blocked' | 'failed'
+    outcome: string | null
+    subject: string | null
+    body: string | null
+    criteria: Record<string, string | string[]> | null
+}
+
+// Folded by default: a review writes paragraphs and whole emails, and the
+// campaigns must stay in sight under them.
+const unfolded = ref<number[]>([])
+
+function toggle (id: number) {
+    unfolded.value = unfolded.value.includes(id)
+        ? unfolded.value.filter(other => other !== id)
+        : [...unfolded.value, id]
+}
+
+// Rejecting asks why first: the answer is read back at the next review.
+const rejecting = ref<number | null>(null)
+const reason = ref('')
+
+function startRejecting (id: number) {
+    rejecting.value = id
+    reason.value = ''
+}
+
+function decide (decision: Decision, answer: 'approve' | 'reject') {
+    router.put(
+        campaignRoutes.decisions.update.url({ project: page.props.currentProject!.slug, outreachDecision: decision.id }),
+        { decision: answer, reason: answer === 'reject' ? reason.value : null },
+        { preserveScroll: true }
+    )
+}
+
 // A resource collection arrives as a plain array: only a PAGINATED one is
 // wrapped in `data`.
 const props = defineProps<{
     campaigns: Campaign[]
     profiles: TargetProfile[]
     uncovered: { id: number, name: string }[]
+    decisions: Decision[]
+    reviewFrequency: string
+    reviewCredits: number | null
     writing: boolean
     writingError: string | null
     stats: { sent_this_week: number, replies: number, positive: number, awaiting: number }
@@ -238,6 +281,125 @@ function timing (campaign: Campaign): string | null {
             title="The last sequence was not written"
             :description="writingError"
         />
+
+        <ReviewScheduleSelect
+            review="outreach"
+            :frequency="reviewFrequency"
+            :credits="reviewCredits"
+        />
+
+        <section
+            v-if="decisions.length"
+            class="space-y-2"
+        >
+            <h2 class="text-sm font-semibold text-highlighted">
+                What Eveil is changing
+            </h2>
+            <ul class="divide-y divide-default rounded-xl ring ring-default">
+                <li
+                    v-for="decision in decisions"
+                    :key="decision.id"
+                    class="flex flex-wrap items-start gap-3 p-4"
+                >
+                    <div class="min-w-0 flex-1 basis-80 space-y-1">
+                        <p class="text-sm text-highlighted">
+                            <span class="font-semibold">{{ decision.label }}</span> · {{ decision.about }}
+                        </p>
+                        <p
+                            class="text-sm text-muted"
+                            :class="{ 'line-clamp-1': !unfolded.includes(decision.id) }"
+                        >
+                            {{ decision.reasoning }}
+                        </p>
+                        <template v-if="unfolded.includes(decision.id)">
+                            <div
+                                v-if="decision.body"
+                                class="rounded-lg bg-elevated p-3 text-sm text-toned"
+                            >
+                                <p class="font-medium">
+                                    {{ decision.subject }}
+                                </p>
+                                <p class="whitespace-pre-line">
+                                    {{ decision.body }}
+                                </p>
+                            </div>
+                            <p
+                                v-for="(value, field) in decision.criteria ?? {}"
+                                :key="field"
+                                class="text-xs text-muted"
+                            >
+                                {{ String(field).replaceAll('_', ' ') }}: {{ Array.isArray(value) ? value.join(', ') : value }}
+                            </p>
+                            <p
+                                v-if="decision.outcome"
+                                class="text-xs text-dimmed"
+                            >
+                                {{ decision.outcome }}
+                            </p>
+                        </template>
+                        <UButton
+                            variant="link"
+                            size="xs"
+                            class="px-0"
+                            :icon="unfolded.includes(decision.id) ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+                            :label="unfolded.includes(decision.id) ? 'Hide details' : 'Show details'"
+                            :aria-expanded="unfolded.includes(decision.id)"
+                            @click="toggle(decision.id)"
+                        />
+                    </div>
+                    <div
+                        v-if="decision.status === 'proposed'"
+                        class="flex gap-2"
+                    >
+                        <UButton
+                            size="sm"
+                            label="Approve"
+                            @click="decide(decision, 'approve')"
+                        />
+                        <UButton
+                            size="sm"
+                            color="neutral"
+                            variant="ghost"
+                            label="Reject"
+                            @click="startRejecting(decision.id)"
+                        />
+                    </div>
+                    <UBadge
+                        v-else
+                        :color="decision.status === 'applied' ? 'success' : 'neutral'"
+                        variant="subtle"
+                        :label="decision.status"
+                    />
+                    <form
+                        v-if="rejecting === decision.id && decision.status === 'proposed'"
+                        class="flex w-full flex-wrap gap-2"
+                        @submit.prevent="decide(decision, 'reject')"
+                    >
+                        <UInput
+                            v-model="reason"
+                            autofocus
+                            :maxlength="1000"
+                            placeholder="Why not? Eveil reads this at its next review (optional)"
+                            aria-label="Why you reject this"
+                            class="min-w-0 flex-1 basis-80"
+                        />
+                        <UButton
+                            type="submit"
+                            size="sm"
+                            color="error"
+                            label="Reject it"
+                        />
+                        <UButton
+                            size="sm"
+                            color="neutral"
+                            variant="ghost"
+                            label="Cancel"
+                            @click="rejecting = null"
+                        />
+                    </form>
+                </li>
+            </ul>
+        </section>
 
         <p
             v-if="!profiles.length"

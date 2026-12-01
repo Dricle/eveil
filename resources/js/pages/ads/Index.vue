@@ -8,6 +8,7 @@ import { relativeUrl } from '@/lib/utils'
 import adRoutes from '@/routes/ads'
 import adPlatformRoutes from '@/routes/settings/ad-platforms'
 import autonomyRoutes from '@/routes/settings/autonomy'
+import ReviewScheduleSelect from '@/components/ReviewScheduleSelect.vue'
 import type { AdAccount, AdBudget, AdCampaign, AdDecision } from '@/types'
 
 defineOptions({ layout: AppLayout })
@@ -22,6 +23,8 @@ const props = defineProps<{
     platforms: { value: string, label: string, configured: boolean }[]
     autonomyLevel: 'supervised' | 'semi_auto' | 'autonomous'
     reviewing: boolean
+    reviewFrequency: string
+    reviewCredits: number | null
 }>()
 
 const page = usePage()
@@ -205,7 +208,7 @@ const STATUS_ICON = {
     <div class="space-y-6 p-4 md:p-6">
         <PageHeader
             title="Ads"
-            description="One monthly budget across your ad accounts. Eveil tests, keeps what works and reviews every morning."
+            description="One monthly budget across your ad accounts. Eveil tests, keeps what works and reviews as often as you choose."
         >
             <template #badge>
                 <UBadge
@@ -220,6 +223,11 @@ const STATUS_ICON = {
             </template>
             <template #actions>
                 <div class="flex flex-wrap gap-2">
+                    <ReviewScheduleSelect
+                        review="ads"
+                        :frequency="reviewFrequency"
+                        :credits="reviewCredits"
+                    />
                     <UDropdownMenu :items="connectItems">
                         <UButton
                             icon="i-lucide-plug"

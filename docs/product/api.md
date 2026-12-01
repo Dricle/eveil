@@ -169,6 +169,28 @@ This is how a CRM keeps its customers out of your campaigns: see [Webhooks and C
 
 Any status is accepted (`in_discussion`, `won`, `lost`, `client`, `rejected`...). A person's status travels to their company, a company's to everyone at it. A `won` is dated, and every campaign that person was in counts it among its wins, with the days it took from its first mail. It answers `204`, and sends `status.changed` to your webhooks like any other change.
 
+## Outreach changes
+
+`GET /outreach-decisions` lists what the [campaign review](/product/outreach) changed or wants to change, newest first, with its `reasoning`, its `status` and, for a new email, the `subject` and `body`.
+
+`PATCH /outreach-decisions/{id}` answers one that is `proposed`:
+
+```json
+{ "decision": "reject", "reason": "We do not want to open with a question" }
+```
+
+`decision` is `approve` or `reject`. It answers the decision with its new status: `applied`, `rejected`, or `blocked` when the numbers no longer allow it.
+
+## Review schedule
+
+`GET /review-schedule` and `PUT /review-schedule` read and set how often the ads and campaign reviews run. Give one field or both:
+
+```json
+{ "ads_review_frequency": "weekly", "outreach_review_frequency": "off" }
+```
+
+Values are `off`, `daily`, `weekly`, `biweekly` and `monthly`. Campaigns cannot be reviewed daily.
+
 ## Campaigns
 
 `GET /campaigns` lists the email campaigns, `GET /campaigns/{id}` returns one with its steps and their variants.

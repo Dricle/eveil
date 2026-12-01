@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Ai\Agents\AdStrategist;
 use App\Enums\AgentRunStatus;
+use App\Enums\ReviewFrequency;
 use App\Jobs\ReviewAds;
 use App\Models\AgentRun;
 use App\Models\Project;
@@ -24,10 +25,18 @@ class ReviewAdsCommand extends Command
         $projects = Project::query()
             ->when($this->option('project'), fn ($query, $id) => $query->whereKey($id))
             ->where('ads_monthly_budget_micros', '>', 0)
+            // Naming a project runs it now, whatever its schedule says.
+            ->when(! $this->option('project'), fn ($query) => $query->dueForReview('ads'))
             ->get()
             ->filter(fn (Project $project): bool => $project->runsAds());
 
         foreach ($projects as $project) {
+            // From the start of the day, so the daily pass a week later is
+            // not a few seconds early.
+            if ($project->ads_review_frequency !== ReviewFrequency::Off) {
+                $project->update(['ads_review_next_at' => now()->startOfDay()->addDays($project->ads_review_frequency->days())]);
+            }
+
             ReviewAds::dispatch($project, AgentRun::create([
                 'project_id' => $project->id,
                 'agent' => AdStrategist::slug(),

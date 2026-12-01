@@ -87,10 +87,13 @@ Schedule::command('eveil:remind-replies')->daily();
 // Google's own reporting lags about three hours, which bounds it anyway.
 Schedule::command('eveil:ads-sync')->hourly();
 
-// One review a day: ads need a day of data before anything changes, and
-// each review is a full model call reading every account. Placed after a
+// Daily pass over the projects whose review is due, on the frequency each one
+// chose: a review is a full model call reading every account. Placed after a
 // sync, so the agent reads the night's numbers.
 Schedule::command('eveil:ads-review')->dailyAt('06:30');
+
+// Same, for cold email: weekly at the most often a project can pick.
+Schedule::command('eveil:outreach-review')->dailyAt('06:00');
 
 // Weekly: competitors change their sites slowly, and each pass is a crawl of
 // up to three sites plus a model call. It also reads the competitor mentions

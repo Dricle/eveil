@@ -18,6 +18,7 @@ export default defineConfig({
                     items: [
                         { text: 'Getting started', link: '/product/getting-started' },
                         { text: 'Autonomy levels', link: '/product/autonomy' },
+                        { text: 'Improving campaigns', link: '/product/outreach' },
                         { text: 'How discovery finds companies', link: '/product/discovery' },
                         { text: 'Statuses and the inbox', link: '/product/statuses' },
                         { text: 'The timeline', link: '/product/timeline' },

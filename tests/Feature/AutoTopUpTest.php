@@ -1,14 +1,16 @@
 <?php
 
 use App\Cloud\Actions\AutoTopUp;
+use App\Cloud\Models\CreditTransaction;
 use App\Models\Organization;
+use Laravel\Cashier\Invoice;
 
 /**
- * The Stripe charge itself needs a real test-mode key to exercise end to
- * end (same gap as checkout - tracked as a GitHub issue), so nothing here
- * reaches `Organization::charge()`. What is verified is everything AutoTopUp decides
- * BEFORE it would get there: a wrong guard means either an off-session
- * charge nobody asked for, or a recharge that silently never fires.
+ * The Stripe calls themselves need a real test-mode key to exercise end to
+ * end (same gap as checkout - tracked as a GitHub issue), so they are mocked
+ * here. What is verified is everything AutoTopUp decides around them: a wrong
+ * guard means either an off-session charge nobody asked for, or a recharge
+ * that silently never fires.
  */
 it('never attempts a charge when auto top-up is not configured', function () {
     $organization = Organization::factory()->create();
@@ -96,4 +98,56 @@ it('resets the monthly auto top-up spend counter in a new calendar month', funct
 
     expect($organization->fresh()->auto_topup_spent_cents)->toBe(500)
         ->and($organization->fresh()->auto_topup_spent_month)->toBe(now()->startOfMonth()->toDateString());
+});
+
+function organizationDueForTopUp(Invoice $invoice): Organization
+{
+    $stored = Organization::factory()->create([
+        'auto_topup_threshold' => 100,
+        'auto_topup_amount_cents' => 2000,
+    ]);
+    $stored->forceFill(['credits_balance' => 10])->save();
+
+    $organization = Mockery::mock(Organization::class)->makePartial();
+    $organization->setTable('organizations')->setRawAttributes($stored->fresh()->getAttributes(), true);
+    $organization->exists = true;
+    $organization->shouldReceive('hasDefaultPaymentMethod')->andReturnTrue();
+    $organization->shouldReceive('defaultPaymentMethod')->andReturn((object) ['id' => 'pm_1']);
+    $organization->shouldReceive('createInvoice')->once()->andReturn($invoice);
+    $organization->shouldReceive('tab')->once();
+
+    return $organization;
+}
+
+function invoiceMock(): Invoice
+{
+    $invoice = Mockery::mock(Invoice::class);
+    $invoice->shouldReceive('asStripeInvoice')->andReturn(Stripe\Invoice::constructFrom(['id' => 'in_1']));
+
+    return $invoice;
+}
+
+it('tops up through a paid Stripe invoice', function () {
+    $invoice = invoiceMock();
+    $invoice->shouldReceive('pay')->once()->with(['off_session' => true, 'payment_method' => 'pm_1']);
+    $organization = organizationDueForTopUp($invoice);
+
+    app(AutoTopUp::class)->maybeTrigger($organization);
+
+    expect(Organization::find($organization->id)->credits_balance)->toBeGreaterThan(10)
+        ->and(CreditTransaction::sole()->stripe_event_id)->toBe('in_1');
+});
+
+it('voids the invoice and grants nothing when the card is declined', function () {
+    $invoice = invoiceMock();
+    $invoice->shouldReceive('pay')->andThrow(new RuntimeException('card_declined'));
+    $invoice->shouldReceive('refresh')->once();
+    $invoice->shouldReceive('isDraft')->andReturnFalse();
+    $invoice->shouldReceive('void')->once();
+    $organization = organizationDueForTopUp($invoice);
+
+    app(AutoTopUp::class)->maybeTrigger($organization);
+
+    expect(Organization::find($organization->id)->credits_balance)->toBe(10)
+        ->and(CreditTransaction::count())->toBe(0);
 });

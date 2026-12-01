@@ -62,8 +62,18 @@ class AutoTopUp
             ? $paymentMethod->asStripePaymentMethod()->id
             : $paymentMethod->id;
 
+        // An Invoice, not a bare `charge()`: a PaymentIntent on its own
+        // never shows up in the Billing Portal's invoice history.
+        $invoice = null;
+
         try {
-            $payment = $organization->charge($amountCents, $paymentMethodId, ['off_session' => true]);
+            // `exclude`: only the line added below, never a stray pending item.
+            $invoice = $organization->createInvoice([
+                'pending_invoice_items_behavior' => 'exclude',
+                'auto_advance' => false,
+            ]);
+            $organization->tab('Credits top-up', $amountCents, ['invoice' => $invoice->asStripeInvoice()->id]);
+            $invoice->pay(['off_session' => true, 'payment_method' => $paymentMethodId]);
         } catch (Throwable $e) {
             // A card decline here is routine, not exceptional: the customer
             // finds out from a low balance, same as any other failed
@@ -71,12 +81,21 @@ class AutoTopUp
             // on every single debit until the card is fixed.
             Log::warning('Auto top-up charge failed.', ['organization_id' => $organization->id, 'error' => $e->getMessage()]);
 
+            // An unpaid invoice left open could be paid later from the
+            // portal, and nothing would grant credits for it.
+            if ($invoice !== null) {
+                rescue(function () use ($invoice): void {
+                    $invoice->refresh();
+                    $invoice->isDraft() ? $invoice->delete() : $invoice->void();
+                });
+            }
+
             return;
         }
 
-        $stripePaymentIntentId = $payment->asStripePaymentIntent()->id;
+        $stripeInvoiceId = $invoice->asStripeInvoice()->id;
 
-        DB::transaction(function () use ($organization, $credits, $amountCents, $stripePaymentIntentId): void {
+        DB::transaction(function () use ($organization, $credits, $amountCents, $stripeInvoiceId): void {
             $organization->increment('credits_balance', $credits, ['out_of_credit_notified_at' => null]);
             $organization->recordAutoTopUpSpend($amountCents);
 
@@ -84,7 +103,7 @@ class AutoTopUp
                 'organization_id' => $organization->id,
                 'type' => 'grant_purchase',
                 'credits' => $credits,
-                'stripe_event_id' => $stripePaymentIntentId,
+                'stripe_event_id' => $stripeInvoiceId,
             ]);
         });
     }

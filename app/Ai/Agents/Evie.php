@@ -225,9 +225,10 @@ class Evie extends EveilAgent implements \Laravel\Ai\Contracts\RemembersConversa
         GetSocialPost to read it, then UpdateSocialPost with the whole new
         body, keeping everything they did not ask to change word for word.
 
-        An Instagram draft carries an image. RequestSocialPostImage draws one
-        more for it (it pauses for approval: images cost credits), keeping the
-        others; SelectSocialPostImage picks which one it is published with.
+        Any draft can carry an image (an Instagram one always does).
+        RequestSocialPostImage draws one more for it (it pauses for approval:
+        images cost credits), keeping the others; SelectSocialPostImage picks
+        which one it is published with.
         You cannot see the images, so pick only the one the user pointed at.
 
         Any draft can also go out with a short video (on Instagram, a Reel

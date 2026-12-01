@@ -40,7 +40,7 @@ class BlueskyClient implements SocialClientInterface
     private const VIDEO_SERVICE = 'https://video.bsky.app';
 
     // Bluesky's own limit on an uploaded image.
-    private const MAX_THUMB_BYTES = 1_000_000;
+    private const MAX_IMAGE_BYTES = 1_000_000;
 
     public function __construct(private HtmlText $htmlText) {}
 
@@ -91,12 +91,17 @@ class BlueskyClient implements SocialClientInterface
             $record['langs'] = [$language];
         }
 
-        // One embed per post: the video when there is one, else the link card.
+        // One embed per post: the video, else the image, else the link card.
         if ($video !== null) {
             $record['embed'] = [
                 '$type' => 'app.bsky.embed.video',
                 'video' => $this->uploadVideo($session, $video),
                 'aspectRatio' => array_combine(['width', 'height'], SocialPlatform::Bluesky->videoFormat()->videoSize()),
+            ];
+        } elseif ($image !== null) {
+            $record['embed'] = [
+                '$type' => 'app.bsky.embed.images',
+                'images' => [['alt' => '', 'image' => $this->uploadImage($session, $image)]],
             ];
         } else {
             $link = $this->firstLink($text);
@@ -147,6 +152,37 @@ class BlueskyClient implements SocialClientInterface
         }
 
         return $counts;
+    }
+
+    /**
+     * Uploads an image as a blob, re-encoded smaller when it is over
+     * Bluesky's size limit.
+     *
+     * @param  array{accessJwt: string, did: string, handle: string, pds: string|null}  $session
+     * @return array<string, mixed> the blob
+     */
+    private function uploadImage(array $session, Media $image): array
+    {
+        $bytes = (string) stream_get_contents($image->stream());
+        $mime = $image->mime_type;
+
+        if (strlen($bytes) > self::MAX_IMAGE_BYTES && ($decoded = imagecreatefromstring($bytes)) !== false) {
+            ob_start();
+            imagejpeg($decoded, null, 75);
+            $bytes = (string) ob_get_clean();
+            $mime = 'image/jpeg';
+        }
+
+        $upload = Http::withToken($session['accessJwt'])
+            ->withBody($bytes, $mime)
+            ->timeout(120)
+            ->post(self::SERVICE.'/xrpc/com.atproto.repo.uploadBlob');
+
+        if (! $upload->successful() || ! is_array($upload->json('blob'))) {
+            throw new RuntimeException("Bluesky refused the image: HTTP {$upload->status()} {$upload->body()}");
+        }
+
+        return $upload->json('blob');
     }
 
     /**
@@ -323,7 +359,7 @@ class BlueskyClient implements SocialClientInterface
             $download = Http::timeout((int) config('eveil.crawl.timeout'))->get($image);
             $mime = strtok((string) $download->header('Content-Type'), ';') ?: '';
 
-            if (! $download->successful() || ! str_starts_with($mime, 'image/') || strlen($download->body()) > self::MAX_THUMB_BYTES) {
+            if (! $download->successful() || ! str_starts_with($mime, 'image/') || strlen($download->body()) > self::MAX_IMAGE_BYTES) {
                 return null;
             }
 

@@ -5,15 +5,18 @@ use App\Enums\SocialPlatform;
 use App\Enums\SocialPostFrequency;
 use App\Enums\SocialPostStatus;
 use App\Jobs\GenerateSocialPost;
+use App\Jobs\GenerateSocialPostImage;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\SocialAccount;
 use App\Models\SocialPost;
 use App\Models\User;
 use App\Support\CurrentProject;
+use App\Support\SocialPostProgress;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 
 function socialSetup(): array
 {
@@ -232,4 +235,52 @@ it('lists one network\'s posts and granted accounts, this project only', functio
 
     $this->actingAs($user)->get(route('social.posts.index', 'bluesky'))
         ->assertInertia(fn ($page) => $page->has('posts', 0)->has('accounts', 1));
+});
+
+it('draws an image for a draft on a network that does not require one, and publishes it', function () {
+    [$user, $project, $account] = socialSetup();
+    Queue::fake([GenerateSocialPostImage::class]);
+    Storage::fake();
+    $post = SocialPost::factory()->create(['project_id' => $project->id]);
+
+    $this->actingAs($user)->post(route('social.posts.images.store', ['project' => $project->slug, 'social_post' => $post->id]))->assertRedirect();
+    Queue::assertPushed(GenerateSocialPostImage::class);
+    // The faked job never ran: clear the "still being drawn" mark it would have.
+    app(SocialPostProgress::class)->finishDrawing($post);
+
+    $image = $post->addMediaFromString('jpeg-bytes')->usingFileName('a.jpg')->toMediaCollection('images');
+    $post->update(['image_media_id' => $image->id]);
+
+    Http::fake([
+        'bsky.social/xrpc/com.atproto.server.createSession' => Http::response(['accessJwt' => 'jwt', 'did' => 'did:plc:acme', 'handle' => 'acme.bsky.social']),
+        'bsky.social/xrpc/com.atproto.repo.uploadBlob' => Http::response(['blob' => ['ref' => 'blob-1']]),
+        'bsky.social/xrpc/com.atproto.repo.createRecord' => Http::response(['uri' => 'at://did:plc:acme/app.bsky.feed.post/3abc']),
+    ]);
+
+    $this->actingAs($user)->post(route('social.posts.approve', $post), ['social_account_id' => $account->id]);
+
+    Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), 'createRecord')
+        && $request['record']['embed']['$type'] === 'app.bsky.embed.images'
+        && $request['record']['embed']['images'][0]['image'] === ['ref' => 'blob-1']);
+});
+
+it('publishes a LinkedIn draft with its image', function () {
+    [$user, $project] = socialSetup();
+    Storage::fake();
+    $account = SocialAccount::factory()->linkedin()->create(['organization_id' => $project->organization_id, 'external_id' => 'urn:li:person:abc']);
+    $account->projects()->attach($project);
+    $post = SocialPost::factory()->linkedin()->create(['project_id' => $project->id]);
+    $image = $post->addMediaFromString('jpeg-bytes')->usingFileName('a.jpg')->toMediaCollection('images');
+    $post->update(['image_media_id' => $image->id]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'api.linkedin.com/rest/images?action=initializeUpload' => Http::response(['value' => ['uploadUrl' => 'https://upload.linkedin.test/image', 'image' => 'urn:li:image:i1']]),
+        'upload.linkedin.test/image' => Http::response('', 201),
+        'api.linkedin.com/rest/posts' => Http::response('', 201, ['x-restli-id' => 'urn:li:share:1']),
+    ]);
+
+    $this->actingAs($user)->post(route('social.posts.approve', $post), ['social_account_id' => $account->id]);
+
+    expect($post->fresh()->status)->toBe(SocialPostStatus::Published);
+    Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/rest/posts') && $request['content'] === ['media' => ['id' => 'urn:li:image:i1']]);
 });

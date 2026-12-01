@@ -316,14 +316,12 @@ it('queues another image for a draft, with what the user wants changed', functio
     Queue::assertPushed(GenerateSocialPostImage::class, fn (GenerateSocialPostImage $job): bool => $job->post->is($post) && $job->note === 'Brighter.');
 });
 
-it('refuses another image for a published post or a network without images', function () {
+it('refuses another image for a published post', function () {
     [$user, $project] = instagramSetup();
     Queue::fake([GenerateSocialPostImage::class]);
     $published = SocialPost::factory()->instagram()->create(['project_id' => $project->id, 'status' => SocialPostStatus::Published]);
-    $bluesky = SocialPost::factory()->create(['project_id' => $project->id]);
 
     $this->actingAs($user)->post(route('social.posts.images.store', $published))->assertNotFound();
-    $this->actingAs($user)->post(route('social.posts.images.store', $bluesky))->assertNotFound();
 
     Queue::assertNothingPushed();
 });

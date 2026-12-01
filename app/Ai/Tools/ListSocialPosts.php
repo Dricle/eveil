@@ -39,12 +39,9 @@ class ListSocialPosts implements Tool
                 'variant' => $post->variant?->value,
                 'evidence' => $post->evidence,
                 'body' => $post->body,
-                // Instagram only: its images, oldest first, and the one it
-                // will be published with.
-                ...($post->platform->requiresImage() ? [
-                    'image_ids' => $post->getMedia('images')->pluck('id')->all(),
-                    'selected_image_id' => $post->image_media_id,
-                ] : []),
+                // Its images, oldest first, and the one it will be published with.
+                'image_ids' => $post->getMedia('images')->pluck('id')->all(),
+                'selected_image_id' => $post->image_media_id,
             ]);
 
         if ($posts->isEmpty()) {

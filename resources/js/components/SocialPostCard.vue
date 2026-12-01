@@ -191,8 +191,8 @@ const shownImages = computed(() => {
 })
 
 // A choice only where there is one to make: a draft with more than one
-// medium, on a network that publishes for us (X is attached by hand).
-const choosing = computed(() => props.post.status === 'draft' && props.post.platform !== 'x' && !!props.post.images?.length && shownImages.value.length + (props.post.video_url ? 1 : 0) > 1)
+// medium. On X, the pick is the one offered for download.
+const choosing = computed(() => props.post.status === 'draft' && !!props.post.images?.length && shownImages.value.length + (props.post.video_url ? 1 : 0) > 1)
 const picking = computed(() => selectingImage.value !== null || selectingVideo.value)
 
 function isPicked (kind: 'image' | 'video', imageId?: number): boolean {
@@ -466,15 +466,25 @@ function promote () {
 
             <div class="flex flex-wrap gap-2">
                 <UButton
-                    v-if="post.status === 'draft' && post.platform === 'instagram'"
+                    v-if="post.status === 'draft'"
                     icon="i-lucide-image-plus"
                     color="neutral"
                     variant="subtle"
                     size="xs"
-                    :label="post.drawing_image ? 'Drawing a new image…' : 'New image'"
+                    :label="post.drawing_image ? 'Drawing an image…' : post.images?.length ? 'New image' : 'Make an image'"
                     :loading="post.drawing_image"
                     :disabled="post.drawing_image"
                     @click="imageOpen = true"
+                />
+                <UButton
+                    v-if="post.image_url && post.platform === 'x'"
+                    :href="post.image_url"
+                    download
+                    icon="i-lucide-download"
+                    color="neutral"
+                    variant="subtle"
+                    size="xs"
+                    label="Download the image"
                 />
                 <UButton
                     v-if="post.video_url && post.platform === 'x'"
@@ -574,14 +584,14 @@ function promote () {
 
         <UModal
             v-model:open="imageOpen"
-            title="Draw a new image"
-            description="The current images stay: you pick which one is published."
+            :title="post.images?.length ? 'Draw a new image' : 'Make an image'"
+            :description="post.images?.length ? 'The current images stay: you pick which one is published.' : 'Drawn from the post, and published with it.'"
         >
             <template #body>
                 <div class="space-y-4">
                     <UFormField
-                        label="What should change? (optional)"
-                        description="Leave it empty for another take on the same idea."
+                        :label="post.images?.length ? 'What should change? (optional)' : 'What should it show? (optional)'"
+                        :description="post.images?.length ? 'Leave it empty for another take on the same idea.' : 'Leave it empty to draw from the post itself.'"
                     >
                         <UTextarea
                             v-model="imageNote"

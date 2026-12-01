@@ -179,6 +179,7 @@ it('lists every agent it finds in the code, not a hand-kept list', function () {
         'launch-copywriter',
         'listing-extractor',
         'message-personalizer',
+        'outreach-strategist',
         'reddit-example-triage',
         'reddit-opportunity-triage',
         'reddit-reply-writer',

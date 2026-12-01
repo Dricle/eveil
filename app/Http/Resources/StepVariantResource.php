@@ -23,6 +23,8 @@ class StepVariantResource extends JsonResource
             'subject' => $this->subject,
             'body' => $this->body,
             'weight' => $this->weight,
+            'hypothesis' => $this->hypothesis,
+            'retired' => $this->retired_at !== null,
             'stats' => $this->stats(),
         ];
     }

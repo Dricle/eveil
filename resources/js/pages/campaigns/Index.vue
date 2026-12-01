@@ -31,12 +31,33 @@ type Campaign = {
     target_profile: { id: number | null, name: string | null, type: string | null } | null
 }
 
+type Decision = {
+    id: number
+    label: string
+    about: string
+    reasoning: string
+    status: 'proposed' | 'approved' | 'applied' | 'rejected' | 'blocked' | 'failed'
+    outcome: string | null
+    subject: string | null
+    body: string | null
+    criteria: Record<string, string | string[]> | null
+}
+
+function decide (decision: Decision, answer: 'approve' | 'reject') {
+    router.put(
+        campaignRoutes.decisions.update.url({ project: page.props.currentProject!.slug, outreachDecision: decision.id }),
+        { decision: answer },
+        { preserveScroll: true }
+    )
+}
+
 // A resource collection arrives as a plain array: only a PAGINATED one is
 // wrapped in `data`.
 const props = defineProps<{
     campaigns: Campaign[]
     profiles: TargetProfile[]
     uncovered: { id: number, name: string }[]
+    decisions: Decision[]
     writing: boolean
     writingError: string | null
     stats: { sent_this_week: number, replies: number, positive: number, awaiting: number }
@@ -238,6 +259,78 @@ function timing (campaign: Campaign): string | null {
             title="The last sequence was not written"
             :description="writingError"
         />
+
+        <section
+            v-if="decisions.length"
+            class="space-y-2"
+        >
+            <h2 class="text-sm font-semibold text-highlighted">
+                What Eveil is changing
+            </h2>
+            <ul class="divide-y divide-default rounded-xl ring ring-default">
+                <li
+                    v-for="decision in decisions"
+                    :key="decision.id"
+                    class="flex flex-wrap items-start gap-3 p-4"
+                >
+                    <div class="min-w-0 flex-1 basis-80 space-y-1">
+                        <p class="text-sm text-highlighted">
+                            <span class="font-semibold">{{ decision.label }}</span> · {{ decision.about }}
+                        </p>
+                        <p class="text-sm text-muted">
+                            {{ decision.reasoning }}
+                        </p>
+                        <div
+                            v-if="decision.body"
+                            class="rounded-lg bg-elevated p-3 text-sm text-toned"
+                        >
+                            <p class="font-medium">
+                                {{ decision.subject }}
+                            </p>
+                            <p class="whitespace-pre-line">
+                                {{ decision.body }}
+                            </p>
+                        </div>
+                        <p
+                            v-for="(value, field) in decision.criteria ?? {}"
+                            :key="field"
+                            class="text-xs text-muted"
+                        >
+                            {{ String(field).replaceAll('_', ' ') }}: {{ Array.isArray(value) ? value.join(', ') : value }}
+                        </p>
+                        <p
+                            v-if="decision.outcome"
+                            class="text-xs text-dimmed"
+                        >
+                            {{ decision.outcome }}
+                        </p>
+                    </div>
+                    <div
+                        v-if="decision.status === 'proposed'"
+                        class="flex gap-2"
+                    >
+                        <UButton
+                            size="sm"
+                            label="Approve"
+                            @click="decide(decision, 'approve')"
+                        />
+                        <UButton
+                            size="sm"
+                            color="neutral"
+                            variant="ghost"
+                            label="Reject"
+                            @click="decide(decision, 'reject')"
+                        />
+                    </div>
+                    <UBadge
+                        v-else
+                        :color="decision.status === 'applied' ? 'success' : 'neutral'"
+                        variant="subtle"
+                        :label="decision.status"
+                    />
+                </li>
+            </ul>
+        </section>
 
         <p
             v-if="!profiles.length"

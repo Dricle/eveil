@@ -23,10 +23,12 @@ use Illuminate\Support\Collection;
  * @property string $body
  * @property string|null $language
  * @property int $weight
+ * @property string|null $hypothesis
+ * @property Carbon|null $retired_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['campaign_step_id', 'subject', 'body', 'language', 'weight'])]
+#[Fillable(['campaign_step_id', 'subject', 'body', 'language', 'weight', 'hypothesis', 'retired_at'])]
 class StepVariant extends Model
 {
     /** @use HasFactory<StepVariantFactory> */
@@ -77,5 +79,13 @@ class StepVariant extends Model
             ->whereIn('in_reply_to', $messageIds)
             ->where('classification', $classification)
             ->count();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['retired_at' => 'datetime'];
     }
 }

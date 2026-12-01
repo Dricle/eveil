@@ -146,3 +146,10 @@ Two invariants to keep: the diversion happens at the ENVELOPE only. What is stor
 Attribution is unaffected: a reply is matched on our own `Message-ID`, never on the from-address, so an answer arriving from the developer's own address still attaches to the lead.
 
 Do not add a production guard that silently disables it; the risk runs the other way (an instance quietly reaching nobody), which is why the mailbox screen shows a warning banner whenever it is set.
+
+## Self-improvement: code shares the volume, the agent changes what competes
+`OutreachAllocator` (Thompson sampling on interested replies per matured person) picks the campaign for the next NEW person in `DispatchDueSends` and the version of the first email in `PersonalizeMessage`. Follow-ups are never reallocated, only compared within one project, and nothing raises a mailbox's volume.
+
+`OutreachStrategist` edits nothing: its tools go through `OutreachProposals`, the only way an `outreach_decisions` row is created; `OutreachGuardrails` is checked when proposed and again in `ApplyOutreachDecision`. Same shape as ads, with `projects.email_autonomy_level`. Knobs are the `outreach.optimizer` setting.
+
+Reply text reaches that agent and is written by strangers: keep every tool bounded by a guardrail.

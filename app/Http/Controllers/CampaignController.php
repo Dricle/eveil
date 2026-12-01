@@ -8,12 +8,14 @@ use App\Actions\PreviewSequence;
 use App\Actions\WriteMissingCampaigns;
 use App\Ai\Agents\SequenceWriter;
 use App\Ai\Agents\VariantWriter;
+use App\Enums\AdDecisionStatus;
 use App\Enums\AgentRunStatus;
 use App\Enums\MessageDirection;
 use App\Enums\ReplyClassification;
 use App\Http\Requests\CampaignRequest;
 use App\Http\Resources\CampaignLeadResource;
 use App\Http\Resources\CampaignResource;
+use App\Http\Resources\OutreachDecisionResource;
 use App\Http\Resources\TargetProfileResource;
 use App\Http\Resources\TargetProfileSummaryResource;
 use App\Models\AgentRun;
@@ -21,6 +23,7 @@ use App\Models\Campaign;
 use App\Models\CampaignLead;
 use App\Models\Lead;
 use App\Models\Message;
+use App\Models\OutreachDecision;
 use App\Models\TargetProfile;
 use App\Support\CurrentProject;
 use Illuminate\Http\RedirectResponse;
@@ -66,6 +69,16 @@ class CampaignController extends Controller
             // with no sequence is one the searches keep filling with companies
             // nobody will ever be written to.
             'uncovered' => TargetProfileSummaryResource::collection($missing->missing()),
+            // What Eveil changed on its own, and what waits for a yes: the
+            // waiting ones first.
+            'decisions' => OutreachDecisionResource::collection(
+                OutreachDecision::query()
+                    ->with(['targetProfile', 'campaign'])
+                    ->orderByRaw('case when status = ? then 0 else 1 end', [AdDecisionStatus::Proposed->value])
+                    ->latest('id')
+                    ->limit(10)
+                    ->get()
+            ),
             // The same facts the dashboard shows, narrowed to what belongs on a
             // list of sequences: sends counted from `messages` rather than
             // campaign state, because a mail that left is a fact and a status

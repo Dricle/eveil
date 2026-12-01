@@ -9,6 +9,7 @@ use App\Enums\TargetProfileSource;
 use App\Models\DiscoveryRun;
 use App\Models\Project;
 use App\Models\TargetProfile;
+use App\Services\Outreach\OutreachPerformance;
 use App\Support\Settings;
 
 /**
@@ -27,13 +28,20 @@ class ContinueDiscovery
     /** Enough doublings to reach the cap: 6h × 2^5 > a week. */
     private const MAX_SATURATED_STREAK = 5;
 
-    public function __construct(private RunDiscovery $discover, private Settings $settings) {}
+    public function __construct(private RunDiscovery $discover, private Settings $settings, private OutreachPerformance $performance) {}
 
     public function handle(Project $project): int
     {
         $started = 0;
+        $silent = $this->performance->silentSegments($project->id);
 
         foreach ($project->targetProfiles()->where('is_active', true)->get() as $profile) {
+            // Written to often and never answered with interest: more
+            // companies like these are not worth buying every few hours.
+            if (in_array($profile->id, $silent, true) && $this->searchedThisWeek($profile)) {
+                continue;
+            }
+
             if ($this->ready($profile)) {
                 $this->discover->handle($profile);
                 $started++;
@@ -41,6 +49,14 @@ class ContinueDiscovery
         }
 
         return $started;
+    }
+
+    private function searchedThisWeek(TargetProfile $profile): bool
+    {
+        return $profile->discoveryRuns()
+            ->where('origin', DiscoveryRunOrigin::Search)
+            ->where('created_at', '>', now()->subHours(self::MAX_BACKOFF_HOURS))
+            ->exists();
     }
 
     /**

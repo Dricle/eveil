@@ -19,7 +19,8 @@ Enter your product's website. Eveil reads it, works out who buys it, then
 markets it for you across every channel a small team can't staff by hand:
 
 - **Cold email**, the core: finds the companies and the people at them, writes
-  the sequence, sends it from your own mailbox and reads the replies.
+  the sequence, sends it from your own mailbox and reads the replies. It then
+  moves volume to what earns interested replies and tests new angles.
 - **Social posts** on LinkedIn, X, Bluesky and Instagram, drafted from what Eveil knows
   about your product and queued for your approval, with a short video of your
   product in action when it helps.

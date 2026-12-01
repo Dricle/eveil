@@ -95,6 +95,7 @@ use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OnboardingSearchController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationDashboardController;
+use App\Http\Controllers\OutreachDecisionController;
 use App\Http\Controllers\PlatformAppController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectKnowledgeBaseController;
@@ -768,6 +769,9 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
          */
         Route::get('campaigns/{campaign}/delivery', [CampaignController::class, 'delivery'])
             ->name('campaigns.delivery');
+        Route::put('campaigns/decisions/{outreachDecision}', [OutreachDecisionController::class, 'update'])
+            ->whereNumber('outreachDecision')
+            ->name('campaigns.decisions.update');
         Route::resource('campaigns', CampaignController::class)
             ->only(['index', 'store', 'show', 'update', 'destroy']);
 

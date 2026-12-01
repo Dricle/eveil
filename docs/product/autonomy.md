@@ -20,6 +20,8 @@ In one sentence each:
 - **Semi-auto:** you approve companies, Eveil emails the people there by itself after that.
 - **Autonomous:** Eveil does everything, and you just read the replies.
 
+Changes proposed by the [weekly campaign review](/product/outreach) follow this setting too: pausing what does not work happens at every level, while a new email, a new audience or changed criteria wait for your approval unless you are on Autonomous.
+
 What never changes: in every mode, emails only go out from mailboxes you've connected, and anything you've set aside stays set aside.
 
 ## LinkedIn

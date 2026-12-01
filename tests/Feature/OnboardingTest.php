@@ -372,3 +372,19 @@ it('counts setup as finished once the segments exist when cold email is off', fu
         ->get(route('dashboard'))
         ->assertInertia(fn ($page) => $page->where('onboarding', false));
 });
+
+it('offers to start the first search from the targets screens, until one exists', function () {
+    [$user, $project] = newcomer();
+    $profile = TargetProfile::factory()->create(['project_id' => $project->id, 'is_active' => true]);
+
+    $this->actingAs($user);
+    forProject($project);
+
+    $this->get(route('targets.show', $profile))
+        ->assertInertia(fn ($page) => $page->where('searchNotStarted', true));
+
+    $this->post(route('onboarding.searches'));
+
+    $this->get(route('targets.show', $profile))
+        ->assertInertia(fn ($page) => $page->where('searchNotStarted', false));
+});

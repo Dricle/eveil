@@ -8,7 +8,22 @@ Eveil sends only through mailboxes you connect, over your own SMTP, and reads th
 2. Pick your provider. Presets fill in the server and port for Infomaniak, OVH, Gandi, Zoho, Gmail and Google Workspace, and Microsoft 365. For any other provider, copy the SMTP and IMAP settings from its help pages.
 3. Enter your address and password. Gmail and Workspace need an **app password** instead of your account password.
 4. Tick the projects allowed to send through this mailbox, and save.
-5. Click **Test**. Eveil sends a real message to the address itself, and says exactly what to change if it fails.
+5. Click **Test**. Eveil sends a real message to the address itself, and says exactly what to change if it fails. It also warns you if your domain has a missing or faulty SPF or DMARC record.
+
+## Deliverability guardrails
+
+These protect your mailbox's reputation. They apply at every [autonomy level](/product/autonomy).
+
+- **Daily limit.** 30 mails a day unless you set another number on the mailbox. The limit is shared by every project that sends through it.
+- **Ramp-up.** A newly connected mailbox sends at most 5 mails on its first day, then 5 more each day (10, 15, 20) until it reaches its daily limit. There is no warm-up network.
+- **Spacing.** At least 6 minutes pass between two mails from the same mailbox.
+- **Sending hours.** Mail leaves between 08:00 and 18:00, in the recipient's time zone when Eveil knows it and in the instance's otherwise. This window applies every day, weekends included.
+- **Bounce circuit breaker.** When more than 5% of a mailbox's last 100 mails bounced, the mailbox pauses and the organization's owners get an email. It only counts from 20 mails sent, so one bad address cannot pause a new mailbox. You can set a different rate on each mailbox, written as a fraction (`0.05` is 5%).
+- **Check before sending.** A mail with an empty subject or body, a placeholder left unfilled, a link to a site other than yours, or more than 400 words is not sent. That contact is paused with the reason.
+
+Spacing, sending hours and the default bounce rate are set for the whole instance. On a self-hosted instance, an administrator can change them in the app settings, under **Sending**.
+
+For opt-outs, bounces and the suppression list, see [What you are responsible for](/self-hosted/responsibilities).
 
 ## If the test fails
 

@@ -6,6 +6,7 @@ use App\Ai\Agents\TargetProfileDeriver;
 use App\Enums\AgentRunStatus;
 use App\Http\Resources\TargetProfileResource;
 use App\Models\AgentRun;
+use App\Models\DiscoveryRun;
 use App\Models\TargetProfile;
 use App\Support\CurrentProject;
 use Closure;
@@ -40,6 +41,11 @@ class ShareTargetProfiles
                 return $run?->status === AgentRunStatus::Failed ? $run->error : null;
             },
             'analyzed' => fn (): bool => $this->currentProject->getOrFail()->knowledge_base !== null,
+            // Somebody who left the guided run to edit the segments never
+            // reached the button that starts the first search.
+            'searchNotStarted' => fn (): bool => $this->currentProject->getOrFail()->email_enabled
+                && DiscoveryRun::query()->doesntExist()
+                && TargetProfile::query()->where('is_active', true)->exists(),
         ]);
 
         return $next($request);

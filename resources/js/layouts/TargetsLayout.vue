@@ -4,6 +4,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 import { computed, ref } from 'vue'
 import SectionLayout from '@/components/SectionLayout.vue'
 import { relativeUrl } from '@/lib/utils'
+import onboarding from '@/routes/onboarding'
 import targets from '@/routes/targets'
 import type { TargetProfile } from '@/types'
 
@@ -17,6 +18,17 @@ const page = usePage()
 const profiles = computed(() => page.props.profiles as TargetProfile[])
 const deriving = computed(() => page.props.deriving as boolean)
 const analyzed = computed(() => page.props.analyzed as boolean)
+const searchNotStarted = computed(() => page.props.searchNotStarted as boolean)
+const starting = ref(false)
+
+function startSearching (): void {
+    starting.value = true
+
+    router.post(onboarding.searches.url({ project: page.props.currentProject!.slug }), {}, {
+        preserveScroll: true,
+        onFinish: () => { starting.value = false }
+    })
+}
 const derivationError = computed(() => page.props.derivationError as string | null)
 
 // The profiles ARE the navigation here: each one is a place with its own
@@ -187,6 +199,24 @@ const subtitle = computed(() => {
             title="The last derivation failed"
             :description="derivationError"
         />
+
+        <UAlert
+            v-if="searchNotStarted"
+            color="primary"
+            variant="subtle"
+            icon="i-lucide-radar"
+            title="No search has started yet"
+            description="Check your target profiles, then start looking for companies. One search per profile left switched on."
+        >
+            <template #actions>
+                <UButton
+                    icon="i-lucide-search"
+                    label="Start searching"
+                    :loading="starting"
+                    @click="startSearching"
+                />
+            </template>
+        </UAlert>
 
         <slot />
     </SectionLayout>

@@ -44,6 +44,16 @@ type Decision = {
     criteria: Record<string, string | string[]> | null
 }
 
+// Folded by default: a review writes paragraphs and whole emails, and the
+// campaigns must stay in sight under them.
+const unfolded = ref<number[]>([])
+
+function toggle (id: number) {
+    unfolded.value = unfolded.value.includes(id)
+        ? unfolded.value.filter(other => other !== id)
+        : [...unfolded.value, id]
+}
+
 function decide (decision: Decision, answer: 'approve' | 'reject') {
     router.put(
         campaignRoutes.decisions.update.url({ project: page.props.currentProject!.slug, outreachDecision: decision.id }),
@@ -286,33 +296,47 @@ function timing (campaign: Campaign): string | null {
                         <p class="text-sm text-highlighted">
                             <span class="font-semibold">{{ decision.label }}</span> · {{ decision.about }}
                         </p>
-                        <p class="text-sm text-muted">
+                        <p
+                            class="text-sm text-muted"
+                            :class="{ 'line-clamp-1': !unfolded.includes(decision.id) }"
+                        >
                             {{ decision.reasoning }}
                         </p>
-                        <div
-                            v-if="decision.body"
-                            class="rounded-lg bg-elevated p-3 text-sm text-toned"
-                        >
-                            <p class="font-medium">
-                                {{ decision.subject }}
+                        <template v-if="unfolded.includes(decision.id)">
+                            <div
+                                v-if="decision.body"
+                                class="rounded-lg bg-elevated p-3 text-sm text-toned"
+                            >
+                                <p class="font-medium">
+                                    {{ decision.subject }}
+                                </p>
+                                <p class="whitespace-pre-line">
+                                    {{ decision.body }}
+                                </p>
+                            </div>
+                            <p
+                                v-for="(value, field) in decision.criteria ?? {}"
+                                :key="field"
+                                class="text-xs text-muted"
+                            >
+                                {{ String(field).replaceAll('_', ' ') }}: {{ Array.isArray(value) ? value.join(', ') : value }}
                             </p>
-                            <p class="whitespace-pre-line">
-                                {{ decision.body }}
+                            <p
+                                v-if="decision.outcome"
+                                class="text-xs text-dimmed"
+                            >
+                                {{ decision.outcome }}
                             </p>
-                        </div>
-                        <p
-                            v-for="(value, field) in decision.criteria ?? {}"
-                            :key="field"
-                            class="text-xs text-muted"
-                        >
-                            {{ String(field).replaceAll('_', ' ') }}: {{ Array.isArray(value) ? value.join(', ') : value }}
-                        </p>
-                        <p
-                            v-if="decision.outcome"
-                            class="text-xs text-dimmed"
-                        >
-                            {{ decision.outcome }}
-                        </p>
+                        </template>
+                        <UButton
+                            variant="link"
+                            size="xs"
+                            class="px-0"
+                            :icon="unfolded.includes(decision.id) ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+                            :label="unfolded.includes(decision.id) ? 'Hide details' : 'Show details'"
+                            :aria-expanded="unfolded.includes(decision.id)"
+                            @click="toggle(decision.id)"
+                        />
                     </div>
                     <div
                         v-if="decision.status === 'proposed'"

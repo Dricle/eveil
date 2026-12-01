@@ -10,37 +10,37 @@
             rx="14"
             class="fill-primary"
         />
-        <g fill="oklch(16.5% 0.006 228)">
-            <path d="M20 40 A12 12 0 0 1 44 40 Z" />
+        <g class="fill-white dark:fill-[oklch(16.5%_0.006_228)]">
+            <path d="M17.5 42 A14.5 14.5 0 0 1 46.5 42 Z" />
             <rect
-                x="9"
-                y="39.5"
-                width="46"
-                height="5"
-                rx="2.5"
+                x="8"
+                y="45"
+                width="48"
+                height="7"
+                rx="3.5"
             />
             <rect
-                x="29.5"
-                y="14"
-                width="5"
-                height="9"
-                rx="2.5"
+                x="28.75"
+                y="11"
+                width="6.5"
+                height="11.5"
+                rx="3.25"
             />
             <rect
-                x="19"
-                y="15"
-                width="5"
-                height="9"
-                rx="2.5"
-                transform="rotate(-30 21.5 19.5)"
+                x="28.75"
+                y="11"
+                width="6.5"
+                height="11.5"
+                rx="3.25"
+                transform="rotate(-47 32 42)"
             />
             <rect
-                x="40"
-                y="15"
-                width="5"
-                height="9"
-                rx="2.5"
-                transform="rotate(30 42.5 19.5)"
+                x="28.75"
+                y="11"
+                width="6.5"
+                height="11.5"
+                rx="3.25"
+                transform="rotate(47 32 42)"
             />
         </g>
     </svg>

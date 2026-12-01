@@ -7,14 +7,14 @@
         meta="Last updated: 14/09/2026 · Provider: DRICLE LLP (OC453390), 5 Brayford Square, London E1 0SG, United Kingdom · Governing law: England and Wales"
     >
         <x-slot:toc>
-            <a href="#service" style="color:rgba(232,236,242,.7);font-size:14px">1. The service</a>
-            <a href="#accounts" style="color:rgba(232,236,242,.7);font-size:14px">2. Accounts and roles</a>
-            <a href="#acceptable" style="color:rgba(232,236,242,.7);font-size:14px">3. Acceptable use</a>
-            <a href="#credits" style="color:rgba(232,236,242,.7);font-size:14px">4. Credits and payment</a>
-            <a href="#trial" style="color:rgba(232,236,242,.7);font-size:14px">5. Trial limits</a>
-            <a href="#availability" style="color:rgba(232,236,242,.7);font-size:14px">6. Availability</a>
-            <a href="#licence" style="color:rgba(232,236,242,.7);font-size:14px">7. Licence and source</a>
-            <a href="#termination" style="color:rgba(232,236,242,.7);font-size:14px">8. Termination</a>
+            <a href="#service" style="color:rgb(var(--m-ink)/.7);font-size:14px">1. The service</a>
+            <a href="#accounts" style="color:rgb(var(--m-ink)/.7);font-size:14px">2. Accounts and roles</a>
+            <a href="#acceptable" style="color:rgb(var(--m-ink)/.7);font-size:14px">3. Acceptable use</a>
+            <a href="#credits" style="color:rgb(var(--m-ink)/.7);font-size:14px">4. Credits and payment</a>
+            <a href="#trial" style="color:rgb(var(--m-ink)/.7);font-size:14px">5. Trial limits</a>
+            <a href="#availability" style="color:rgb(var(--m-ink)/.7);font-size:14px">6. Availability</a>
+            <a href="#licence" style="color:rgb(var(--m-ink)/.7);font-size:14px">7. Licence and source</a>
+            <a href="#termination" style="color:rgb(var(--m-ink)/.7);font-size:14px">8. Termination</a>
         </x-slot:toc>
 
         <h2 id="service" class="legal-h2">1. The service</h2>
@@ -25,7 +25,7 @@
 
         <h2 id="acceptable" class="legal-h2">3. Acceptable use</h2>
         <p class="legal-p" style="margin-bottom:14px">You may not use Eveil to send unlawful, deceptive, or misleadingly attributed messages, to contact people in jurisdictions where you have no lawful basis to do so, to ignore an opt-out, or to import a purchased or scraped contact list in place of the discovery the product performs. Beyond these rules, the product enforces some of its own limits automatically:</p>
-        <ul style="margin:0 0 32px;padding-left:20px;color:rgba(232,236,242,.68);display:grid;gap:7px">
+        <ul style="margin:0 0 32px;padding-left:20px;color:rgb(var(--m-ink)/.68);display:grid;gap:7px">
             <li>A reply of "STOP", however phrased, is final and is enforced at the level of the mailbox or organization it was sent to, not just the one campaign.</li>
             <li>Circuit breakers may pause a campaign automatically on a high bounce rate, spam complaints, a high negative reply rate, or repeated authentication failures. A pause like this is the product working as intended, not a service failure.</li>
             <li>A spam complaint, or the same address opting out across two of your projects, can escalate suppression to your whole organization rather than the one project involved.</li>

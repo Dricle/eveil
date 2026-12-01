@@ -25,6 +25,10 @@ use Laravel\Ai\Image;
 
 const META_GRAPH = 'graph.facebook.com/v23.0';
 
+// Budgets are paced over the days left in the month: a fixed day, or the usual
+// launch gets blocked early in a long one (300 over 31 days is under 10 a day).
+beforeEach(fn () => $this->travelTo('2026-10-10 12:00'));
+
 /**
  * @param  array<string, mixed>  $attributes
  */

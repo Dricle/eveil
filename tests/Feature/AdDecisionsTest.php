@@ -25,6 +25,10 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
+// Budgets are paced over the days left in the month: a fixed day, or the usual
+// launch gets blocked early in a long one (300 over 31 days is under 10 a day).
+beforeEach(fn () => $this->travelTo('2026-10-10 12:00'));
+
 /**
  * @return array{0: Project, 1: AdAccount, 2: User}
  */

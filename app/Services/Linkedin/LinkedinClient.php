@@ -47,7 +47,7 @@ class LinkedinClient implements SocialClientInterface
             ->withHeaders($this->headers())
             ->post('https://api.linkedin.com/rest/posts', [
                 'author' => $account->external_id,
-                'commentary' => $text,
+                'commentary' => $this->escapeCommentary($text),
                 'visibility' => 'PUBLIC',
                 'distribution' => [
                     'feedDistribution' => 'MAIN_FEED',
@@ -76,6 +76,16 @@ class LinkedinClient implements SocialClientInterface
         }
 
         return ['uri' => $urn, 'url' => "https://www.linkedin.com/feed/update/{$urn}/"];
+    }
+
+    /**
+     * `commentary` is LinkedIn's "little text" format: an unescaped reserved
+     * character silently cuts the published post there. Hashtags are skipped
+     * so they stay clickable.
+     */
+    private function escapeCommentary(string $text): string
+    {
+        return preg_replace('/#[\p{L}\p{N}_]+(*SKIP)(*F)|[\\\\|{}@\[\]()<>#*_~]/u', '\\\\$0', $text);
     }
 
     /**

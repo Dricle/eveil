@@ -67,10 +67,10 @@ return new class extends Migration
             );
         }
 
-        // Estimated, not measured: same shape and tier as `ad-strategist`.
+        // The price `ad-strategist` is billed at: same shape and tier.
         DB::table('credit_prices')->insert([
             'agent' => 'outreach-strategist',
-            'credits' => 300,
+            'credits' => 1000,
             'effective_from' => now(),
             'created_at' => now(),
             'updated_at' => now(),

@@ -151,7 +151,16 @@ class SocialPostWriter extends EveilAgent implements HasStructuredOutput
     private function style(): string
     {
         return match ($this->platform) {
-            SocialPlatform::Linkedin => 'LinkedIn style: short paragraphs, plain text, no markdown, at most two or three hashtags and only if they add something. Up to 3000 characters, but most good posts are far shorter.',
+            SocialPlatform::Linkedin => <<<'STYLE'
+                LinkedIn style: when proven posts are shown to you, take their layout
+                as the model: how they open, break lines, build lists and close. Take
+                the form only, never their topic or facts, and vary it from one post
+                to the next. With none shown, write short paragraphs with blank lines
+                between them, never one block of prose. LinkedIn renders no markdown:
+                no asterisks, no # headings, no bold. At most two or three hashtags
+                and only if they add something. Up to 3000 characters, but most good
+                posts are far shorter.
+                STYLE,
             SocialPlatform::X => 'Hard limit: 280 characters, and any URL counts as 23 of them. Aim well under it. Plain text, at most one or two hashtags and only when they add something.',
             SocialPlatform::Bluesky => 'Hard limit: 300 characters, URL included. Aim well under it. Plain text, at most one or two hashtags and only when they add something.',
             SocialPlatform::Instagram => 'Instagram style: this is the caption under an image. A strong first line, since only it shows before "more", then a few short lines. Links are not clickable in a caption, so name the product instead of pasting its URL. Three to five relevant hashtags at the very end. Up to 2200 characters, but most good captions are far shorter. Also write image_brief: the visual is what stops the scroll, so make it concrete and tied to this post\'s idea, never a generic stock scene, and in the visual style the user\'s instructions ask for.',

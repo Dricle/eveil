@@ -18,7 +18,6 @@ import discoveryRuns from '@/routes/discovery-runs'
 import insightRoutes from '@/routes/insights'
 import recommendationRoutes from '@/routes/recommendations'
 import autonomySettings from '@/routes/settings/autonomy'
-import targets from '@/routes/targets'
 import type { Article, Conversation, DashboardCampaign, DashboardDiscoveryRun, DashboardReply, DashboardStats, Mailbox, Recommendation, RedditReply, SocialAccount, SocialPost } from '@/types'
 
 defineOptions({ layout: AppLayout })
@@ -221,24 +220,7 @@ function since (value: string | null) {
     <Head title="Dashboard" />
 
     <div class="space-y-8 p-4 md:p-6">
-        <PageHeader :title="headline">
-            <template #actions>
-                <UButton
-                    :to="relativeUrl(targets.index.url({ project: page.props.currentProject!.slug }))"
-                    icon="i-lucide-radar"
-                    color="neutral"
-                    variant="subtle"
-                    label="Find more customers"
-                />
-                <UButton
-                    icon="i-lucide-sparkles"
-                    color="neutral"
-                    variant="subtle"
-                    label="Ask Evie"
-                    @click="openEvieChat()"
-                />
-            </template>
-        </PageHeader>
+        <PageHeader :title="headline" />
 
         <!-- The one search spending budget right now, in a sentence. -->
         <div

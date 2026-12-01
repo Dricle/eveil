@@ -48,7 +48,7 @@ function origin (contact: Contact) {
             </div>
 
             <ULink
-                v-if="contact.email"
+                v-if="contact.email && contact.name"
                 :href="`mailto:${contact.email}`"
                 class="block max-w-full min-w-0 truncate"
             >{{ contact.email }}</ULink>
@@ -73,11 +73,14 @@ function origin (contact: Contact) {
                 class="text-dimmed"
             >{{ origin(contact) }}</span>
 
-            <StatusSelect
-                :status="contact.status"
-                :options="OUTREACH_STATUSES"
-                :url="contactRoutes.status.url({ project: page.props.currentProject!.slug, contact: contact.id })"
-            />
+            <!-- StatusSelect fills its parent: a fixed width keeps it on the row. -->
+            <div class="w-36 shrink-0">
+                <StatusSelect
+                    :status="contact.status"
+                    :options="OUTREACH_STATUSES"
+                    :url="contactRoutes.status.url({ project: page.props.currentProject!.slug, contact: contact.id })"
+                />
+            </div>
         </div>
 
         <!-- Reading a site takes a moment, and an empty list in the meantime

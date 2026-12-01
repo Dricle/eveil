@@ -397,3 +397,17 @@ it('sets several companies aside at once from the bulk toolbar, scoped to the pr
         // safe, the same guarantee the single-row and approval routes give.
         ->and($someoneElses->refresh()->status)->toBe(OutreachStatus::New);
 });
+
+it('sends each company with its people, leaving out the erased', function () {
+    [$user, $project] = lister();
+
+    $company = scored($project, 'friterie.be', 80);
+    Lead::factory()->create(['project_id' => $project->id, 'company_id' => $company->id, 'first_name' => 'Anne', 'last_name' => 'Dupont']);
+    Lead::factory()->create(['project_id' => $project->id, 'company_id' => $company->id, 'erased_at' => now()]);
+
+    $this->actingAs($user)->get(route('companies.index'))
+        ->assertInertia(fn ($page) => $page
+            ->has('companies.data.0.contacts', 1)
+            ->where('companies.data.0.contacts.0.name', 'Anne Dupont')
+            ->where('companies.data.0.contacts.0.company.domain', 'friterie.be'));
+});

@@ -189,6 +189,29 @@ function move (index: number, by: number) {
     router.put(campaignRoutes.stepOrder.url([projectSlug.value, props.campaign.id]), { steps: ids }, { preserveScroll: true })
 }
 
+// The day each mail leaves, counted from the first one, and its number among
+// the mails: what the timeline labels each row with.
+const schedule = computed(() => {
+    let hours = 0
+    let mails = 0
+
+    return Object.fromEntries(props.campaign.steps.map((step) => {
+        if (step.type === 'wait') {
+            hours += step.delay_hours ?? 0
+
+            return [step.id, { day: 0, mail: 0 }]
+        }
+
+        mails++
+
+        return [step.id, { day: Math.floor(hours / 24) + 1, mail: mails }]
+    }))
+})
+
+function setWaitDays (step: Step, days: number) {
+    step.delay_hours = Math.max(1, Math.round((Number(days) || 0) * 24))
+}
+
 // A partial reload: personalising costs a model call per lead, so it happens
 // when this button is pressed and at no other moment.
 function preview (step: Step) {
@@ -211,26 +234,44 @@ function preview (step: Step) {
             tab="sequence"
         />
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div class="space-y-3">
-                <div
-                    v-for="(step, index) in campaign.steps"
-                    :key="step.id"
-                    class="space-y-3 rounded-lg p-4 ring ring-default"
+        <!-- The sequence as it plays out: one row per mail, the mail on the
+             left and what it is meant to do on the right, waits as a line on
+             the rail between them. -->
+        <ol class="ms-2 border-s border-default">
+            <li
+                v-for="(step, index) in campaign.steps"
+                :key="step.id"
+                class="relative ps-6"
+                :class="step.type === 'wait' ? 'py-3' : 'pb-6'"
+            >
+                <span
+                    class="absolute -start-2.5 flex size-5 items-center justify-center rounded-full bg-default ring ring-default"
+                    :class="step.type === 'wait' ? 'top-3.5' : 'top-0.5'"
                 >
-                    <div class="flex items-center gap-2">
-                        <UBadge
-                            color="neutral"
-                            variant="subtle"
-                            :icon="step.type === 'wait' ? 'i-lucide-clock' : 'i-lucide-mail'"
-                            :label="step.type"
-                        />
+                    <UIcon
+                        :name="step.type === 'wait' ? 'i-lucide-clock' : 'i-lucide-mail'"
+                        class="size-3 text-muted"
+                    />
+                </span>
 
-                        <span
-                            v-if="step.intent"
-                            class="min-w-0 flex-1 truncate text-sm text-muted"
-                        >{{ step.intent }}</span>
+                <div
+                    v-if="step.type === 'wait'"
+                    class="flex items-center gap-2 text-sm text-muted"
+                >
+                    Wait
+                    <UInput
+                        :model-value="(step.delay_hours ?? 0) / 24"
+                        type="number"
+                        min="0.5"
+                        step="0.5"
+                        size="xs"
+                        class="w-16"
+                        @update:model-value="value => setWaitDays(step, Number(value))"
+                        @blur="saveStep(step)"
+                    />
+                    {{ (step.delay_hours ?? 0) / 24 === 1 ? 'day' : 'days' }}
 
+                    <div class="ms-auto flex items-center">
                         <UButton
                             color="neutral"
                             variant="ghost"
@@ -258,122 +299,132 @@ function preview (step: Step) {
                             @click="router.delete(stepRoutes.destroy.url([projectSlug, campaign.id, step.id]), { preserveScroll: true })"
                         />
                     </div>
+                </div>
 
-                    <UFormField
-                        v-if="step.type === 'wait'"
-                        label="Wait"
-                        help="Hours before the next step. Same day reads as automation."
-                    >
-                        <UInput
-                            v-model.number="step.delay_hours"
-                            type="number"
-                            class="w-32"
-                            @blur="saveStep(step)"
-                        />
-                    </UFormField>
+                <template v-else>
+                    <div class="mb-3 flex items-center gap-2">
+                        <h3 class="text-sm font-semibold text-highlighted">
+                            Day {{ schedule[step.id].day }}
+                            <span class="font-normal text-muted">· Mail {{ schedule[step.id].mail }}</span>
+                        </h3>
 
-                    <template v-else>
-                        <div
-                            v-for="(variant, variantIndex) in step.variants"
-                            :key="variant.id"
-                            class="space-y-2"
-                            :class="{ 'border-t border-default pt-3': variantIndex > 0 }"
-                        >
-                            <div
-                                v-if="step.variants.length > 1"
-                                class="flex items-center gap-2 text-xs text-muted"
-                            >
-                                <span class="font-medium">{{ String.fromCharCode(65 + variantIndex) }}</span>
-
-                                <span>{{ variant.stats.sent }} sent</span>
-                                <span v-if="variant.stats.sent > 0">· {{ variant.stats.positive }} interested</span>
-                                <span v-if="variant.stats.sent > 0">· {{ variant.stats.unsubscribed }} unsubscribed</span>
-                                <UBadge
-                                    v-if="variant.retired"
-                                    color="neutral"
-                                    variant="subtle"
-                                    label="Retired"
-                                />
-
-                                <UFormField
-                                    label="Weight"
-                                    class="ml-auto flex items-center gap-1"
-                                >
-                                    <UInput
-                                        v-model.number="variant.weight"
-                                        type="number"
-                                        min="1"
-                                        class="w-16"
-                                        size="xs"
-                                        @blur="saveVariant(step, variant)"
-                                    />
-                                </UFormField>
-
-                                <UButton
-                                    color="error"
-                                    variant="ghost"
-                                    size="xs"
-                                    icon="i-lucide-x"
-                                    aria-label="Remove this variant"
-                                    @click="removeVariant(step, variant)"
-                                />
-                            </div>
-
-                            <p
-                                v-if="variant.hypothesis"
-                                class="text-xs text-muted"
-                            >
-                                Testing: {{ variant.hypothesis }}
-                            </p>
-
-                            <UInput
-                                :model-value="variant.subject"
-                                placeholder="Subject"
-                                class="w-full"
-                                @update:model-value="value => variant.subject = String(value)"
-                            />
-
-                            <UTextarea
-                                :model-value="variant.body"
-                                :rows="8"
-                                autoresize
-                                class="w-full"
-                                @update:model-value="value => variant.body = String(value)"
-                            />
-
-                            <div class="flex gap-2">
-                                <UButton
-                                    color="neutral"
-                                    variant="subtle"
-                                    size="xs"
-                                    icon="i-lucide-save"
-                                    :loading="savingVariant === variant.id"
-                                    label="Save"
-                                    @click="saveVariant(step, variant)"
-                                />
-                                <UButton
-                                    color="neutral"
-                                    variant="ghost"
-                                    size="xs"
-                                    icon="i-lucide-sparkles"
-                                    :loading="writingVariant"
-                                    :disabled="writingVariant"
-                                    label="Regenerate"
-                                    @click="openRegenerateModal(step, variant)"
-                                />
-                            </div>
-                        </div>
-
-                        <div class="flex items-center gap-2">
+                        <div class="ms-auto flex items-center">
                             <UButton
                                 color="neutral"
-                                variant="subtle"
+                                variant="ghost"
                                 size="xs"
-                                icon="i-lucide-eye"
-                                :loading="previewing === step.id"
-                                label="Preview on real leads"
-                                @click="preview(step)"
+                                icon="i-lucide-arrow-up"
+                                aria-label="Move earlier"
+                                :disabled="index === 0"
+                                @click="move(index, -1)"
                             />
+                            <UButton
+                                color="neutral"
+                                variant="ghost"
+                                size="xs"
+                                icon="i-lucide-arrow-down"
+                                aria-label="Move later"
+                                :disabled="index === campaign.steps.length - 1"
+                                @click="move(index, 1)"
+                            />
+                            <UButton
+                                color="error"
+                                variant="ghost"
+                                size="xs"
+                                icon="i-lucide-x"
+                                aria-label="Remove this step"
+                                @click="router.delete(stepRoutes.destroy.url([projectSlug, campaign.id, step.id]), { preserveScroll: true })"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                        <!-- The mail itself, one block per A/B variant. -->
+                        <div class="min-w-0 space-y-3 rounded-lg p-4 ring ring-default">
+                            <div
+                                v-for="(variant, variantIndex) in step.variants"
+                                :key="variant.id"
+                                class="space-y-2"
+                                :class="{ 'border-t border-default pt-3': variantIndex > 0 }"
+                            >
+                                <div
+                                    v-if="step.variants.length > 1"
+                                    class="flex items-center gap-2 text-xs text-muted"
+                                >
+                                    <span class="font-medium">{{ String.fromCharCode(65 + variantIndex) }}</span>
+
+                                    <span>{{ variant.stats.sent }} sent</span>
+                                    <span v-if="variant.stats.sent > 0">· {{ variant.stats.positive }} interested</span>
+                                    <span v-if="variant.stats.sent > 0">· {{ variant.stats.unsubscribed }} unsubscribed</span>
+                                    <UBadge
+                                        v-if="variant.retired"
+                                        color="neutral"
+                                        variant="subtle"
+                                        label="Retired"
+                                    />
+
+                                    <UFormField
+                                        label="Weight"
+                                        class="ml-auto flex items-center gap-1"
+                                    >
+                                        <UInput
+                                            v-model.number="variant.weight"
+                                            type="number"
+                                            min="1"
+                                            class="w-16"
+                                            size="xs"
+                                            @blur="saveVariant(step, variant)"
+                                        />
+                                    </UFormField>
+
+                                    <UButton
+                                        color="error"
+                                        variant="ghost"
+                                        size="xs"
+                                        icon="i-lucide-x"
+                                        aria-label="Remove this variant"
+                                        @click="removeVariant(step, variant)"
+                                    />
+                                </div>
+
+                                <UInput
+                                    :model-value="variant.subject"
+                                    placeholder="Subject"
+                                    class="w-full"
+                                    @update:model-value="value => variant.subject = String(value)"
+                                />
+
+                                <UTextarea
+                                    :model-value="variant.body"
+                                    :rows="8"
+                                    autoresize
+                                    class="w-full"
+                                    @update:model-value="value => variant.body = String(value)"
+                                />
+
+                                <div class="flex gap-2">
+                                    <UButton
+                                        color="neutral"
+                                        variant="subtle"
+                                        size="xs"
+                                        icon="i-lucide-save"
+                                        :loading="savingVariant === variant.id"
+                                        label="Save"
+                                        @click="saveVariant(step, variant)"
+                                    />
+                                    <UButton
+                                        color="neutral"
+                                        variant="ghost"
+                                        size="xs"
+                                        icon="i-lucide-sparkles"
+                                        :loading="writingVariant"
+                                        :disabled="writingVariant"
+                                        label="Regenerate"
+                                        @click="openRegenerateModal(step, variant)"
+                                    />
+                                </div>
+                            </div>
+
                             <UButton
                                 color="neutral"
                                 variant="ghost"
@@ -385,67 +436,98 @@ function preview (step: Step) {
                                 @click="openVariantModal(step)"
                             />
                         </div>
-                    </template>
-                </div>
 
-                <UAlert
-                    v-if="writingVariantError"
-                    color="error"
-                    variant="subtle"
-                    icon="i-lucide-triangle-alert"
-                    title="The last variant was not written"
-                    :description="writingVariantError"
-                />
+                        <!-- Why this mail exists, and what it reads like for real leads. -->
+                        <div class="min-w-0 space-y-3">
+                            <div
+                                v-if="step.intent || step.variants.some(variant => variant.hypothesis)"
+                                class="space-y-2 rounded-lg bg-elevated p-4 text-sm"
+                            >
+                                <p
+                                    v-if="step.intent"
+                                    class="text-toned"
+                                >
+                                    {{ step.intent }}
+                                </p>
+                                <template
+                                    v-for="(variant, variantIndex) in step.variants"
+                                    :key="variant.id"
+                                >
+                                    <p
+                                        v-if="variant.hypothesis"
+                                        class="text-muted"
+                                    >
+                                        <span class="font-medium">{{ step.variants.length > 1 ? String.fromCharCode(65 + variantIndex) : 'Testing' }}:</span>
+                                        {{ variant.hypothesis }}
+                                    </p>
+                                </template>
+                            </div>
 
-                <div class="flex gap-2">
-                    <UButton
-                        color="neutral"
-                        variant="subtle"
-                        icon="i-lucide-mail-plus"
-                        label="Add a mail"
-                        @click="add('email')"
-                    />
-                    <UButton
-                        color="neutral"
-                        variant="subtle"
-                        icon="i-lucide-clock"
-                        label="Add a wait"
-                        @click="add('wait')"
-                    />
-                </div>
-            </div>
+                            <UButton
+                                color="neutral"
+                                variant="subtle"
+                                size="xs"
+                                icon="i-lucide-eye"
+                                :loading="previewing === step.id"
+                                label="Preview on real leads"
+                                @click="preview(step)"
+                            />
 
-            <div class="space-y-3">
-                <p class="text-sm text-muted">
-                    What actually goes out, written for leads you have already found.
-                    The opener comes from what the qualifier observed about them,
-                    nobody researches a prospect by hand here.
-                </p>
+                            <template v-if="sample?.step_id === step.id">
+                                <p
+                                    v-if="!sample.messages.length"
+                                    class="text-sm text-dimmed"
+                                >
+                                    No lead with an address yet, so there is nothing to write to.
+                                </p>
 
-                <p
-                    v-if="sample && !sample.messages.length"
-                    class="text-sm text-dimmed"
-                >
-                    No lead with an address yet, so there is nothing to write to.
-                </p>
+                                <div
+                                    v-for="(message, messageIndex) in sample.messages"
+                                    :key="messageIndex"
+                                    class="space-y-2 rounded-lg p-4 ring ring-default"
+                                >
+                                    <p class="text-sm font-medium">
+                                        {{ message.company ?? message.lead }}
+                                        <span class="text-dimmed">· {{ message.lead }}</span>
+                                    </p>
+                                    <p class="text-sm font-medium">
+                                        {{ message.subject }}
+                                    </p>
+                                    <p class="text-sm whitespace-pre-wrap text-muted">
+                                        {{ message.body }}
+                                    </p>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </li>
+        </ol>
 
-                <div
-                    v-for="(message, index) in sample?.messages ?? []"
-                    :key="index"
-                    class="space-y-2 rounded-lg p-4 ring ring-default"
-                >
-                    <p class="text-sm font-medium">
-                        {{ message.company ?? message.lead }}
-                        <span class="text-dimmed">· {{ message.lead }}</span>
-                    </p>
-                    <p class="text-sm font-medium">
-                        {{ message.subject }}
-                    </p>
-                    <p class="whitespace-pre-wrap text-sm text-muted">
-                        {{ message.body }}
-                    </p>
-                </div>
-            </div>
+        <UAlert
+            v-if="writingVariantError"
+            color="error"
+            variant="subtle"
+            icon="i-lucide-triangle-alert"
+            title="The last variant was not written"
+            :description="writingVariantError"
+        />
+
+        <div class="flex gap-2">
+            <UButton
+                color="neutral"
+                variant="subtle"
+                icon="i-lucide-mail-plus"
+                label="Add a mail"
+                @click="add('email')"
+            />
+            <UButton
+                color="neutral"
+                variant="subtle"
+                icon="i-lucide-clock"
+                label="Add a wait"
+                @click="add('wait')"
+            />
         </div>
     </div>
 

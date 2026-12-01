@@ -37,6 +37,8 @@ export type Company = {
     /** The best any profile thought of it, which is what the list sorts on. */
     fit_score: number | null
     evaluations: CompanyEvaluation[]
+    /** Sent by the list, so the chosen company shows its people inline. */
+    contacts?: Contact[]
 }
 
 /**

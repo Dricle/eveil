@@ -40,6 +40,12 @@ const SOURCE = {
     manual: 'Drafted with Evie'
 }
 
+// The evidence behind the draft, split so its URLs render as links in the popover.
+const evidenceParts = computed(() => (props.post.evidence ?? '')
+    .split(/(https?:\/\/[^\s)]+)/)
+    .filter(text => text !== '')
+    .map(text => ({ text, url: /^https?:\/\//.test(text) })))
+
 const editing = ref(false)
 const editBody = ref('')
 const approving = ref(false)
@@ -244,11 +250,36 @@ const publishedMedia = computed(() => {
 <template>
     <div class="space-y-3 rounded-lg p-4 ring ring-default">
         <div class="flex flex-wrap items-center gap-3">
-            <UBadge
-                color="neutral"
-                variant="subtle"
-                :label="SOURCE[post.source_type]"
-            />
+            <UPopover
+                mode="hover"
+                :disabled="!post.evidence"
+            >
+                <UBadge
+                    color="info"
+                    variant="subtle"
+                    :label="SOURCE[post.source_type]"
+                    :class="post.evidence ? 'cursor-help' : ''"
+                />
+                <template #content>
+                    <p class="max-w-sm p-3 text-sm break-words text-muted">
+                        <template
+                            v-for="(part, index) in evidenceParts"
+                            :key="index"
+                        >
+                            <a
+                                v-if="part.url"
+                                :href="part.text"
+                                target="_blank"
+                                rel="noopener"
+                                class="text-primary underline"
+                            >{{ part.text }}</a>
+                            <template v-else>
+                                {{ part.text }}
+                            </template>
+                        </template>
+                    </p>
+                </template>
+            </UPopover>
             <UBadge
                 v-if="post.variant"
                 color="neutral"
@@ -354,10 +385,6 @@ const publishedMedia = computed(() => {
                 />
             </div>
         </div>
-
-        <p class="text-sm text-dimmed">
-            {{ post.evidence }}
-        </p>
 
         <Form
             v-if="editing"

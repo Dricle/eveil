@@ -47,7 +47,11 @@ class CompanyController extends Controller
         $companies = Company::query()
             ->withBestFit()
             ->withCount(['leads as contacts_count' => fn ($query) => $query->whereNull('erased_at')])
-            ->with(['evaluations' => fn ($query) => $query->with('targetProfile')->orderByDesc('fit_score')])
+            ->with([
+                'evaluations' => fn ($query) => $query->with('targetProfile')->orderByDesc('fit_score'),
+                // The people, shown beside the chosen company without a click through.
+                'leads' => fn ($query) => $query->whereNull('erased_at')->orderBy('id')->chaperone(),
+            ])
             ->matching($search)
             ->whereColumns($columns)
             ->when($profile, fn ($query) => $query->whereHas('evaluations', fn ($e) => $e->where('target_profile_id', $profile)))

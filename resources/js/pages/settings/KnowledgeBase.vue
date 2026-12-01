@@ -22,6 +22,8 @@ const resultSummary = computed(() => resultRepo.value?.last_analysis?.summary as
 // Never sent back from the server: blank always means "unchanged" here,
 // never "no token stored".
 const githubToken = ref('')
+// A stored token shows as saved, not as an empty field asking for it again.
+const replacingToken = ref(false)
 
 const analysing = computed(() => props.project.last_analysis?.running === true)
 
@@ -185,11 +187,30 @@ const tab = ref('portrait')
                     </p>
                 </template>
 
+                <div
+                    v-if="project.has_github_token && !replacingToken"
+                    class="mb-4 flex items-center gap-3 border-b border-default pb-4 text-sm"
+                >
+                    <UIcon
+                        name="i-lucide-key-round"
+                        class="size-4 text-success"
+                    />
+                    <span class="flex-1">GitHub token saved</span>
+                    <UButton
+                        color="neutral"
+                        variant="subtle"
+                        size="sm"
+                        label="Replace"
+                        @click="replacingToken = true"
+                    />
+                </div>
+
                 <Form
-                    v-slot="{ errors, processing, recentlySuccessful }"
+                    v-else
+                    v-slot="{ errors, processing }"
                     v-bind="projectRoutes.update.form({ project: project.slug })"
                     class="mb-4 flex items-start gap-3 border-b border-default pb-4"
-                    @success="githubToken = ''"
+                    @success="githubToken = ''; replacingToken = false"
                 >
                     <input
                         type="hidden"
@@ -206,13 +227,13 @@ const tab = ref('portrait')
                         label="GitHub token"
                         name="github_token"
                         :error="errors.github_token"
-                        help="Leave blank to keep the one stored. Only needed to read a private repository: a fine-grained personal access token scoped to just that repo is safest."
+                        help="Only for a private repository. A fine-grained token scoped to that repo is safest."
                     >
                         <UInput
                             v-model="githubToken"
                             name="github_token"
                             type="password"
-                            :placeholder="project.has_github_token ? '••••••••••••' : 'github_pat_…'"
+                            placeholder="github_pat_…"
                             class="w-full"
                         />
                     </UFormField>
@@ -222,10 +243,14 @@ const tab = ref('portrait')
                         :loading="processing"
                         label="Save"
                     />
-                    <span
-                        v-if="recentlySuccessful"
-                        class="mt-8 text-sm text-muted"
-                    >Saved.</span>
+                    <UButton
+                        v-if="project.has_github_token"
+                        class="mt-6"
+                        color="neutral"
+                        variant="ghost"
+                        label="Cancel"
+                        @click="githubToken = ''; replacingToken = false"
+                    />
                 </Form>
 
                 <div

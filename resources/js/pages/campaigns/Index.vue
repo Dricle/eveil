@@ -79,7 +79,6 @@ const props = defineProps<{
     uncovered: { id: number, name: string }[]
     decisions: Decision[]
     reviewFrequency: string
-    reviewCredits: number | null
     writing: boolean
     writingError: string | null
     stats: { sent_this_week: number, replies: number, positive: number, awaiting: number }
@@ -285,7 +284,6 @@ function timing (campaign: Campaign): string | null {
         <ReviewScheduleSelect
             review="outreach"
             :frequency="reviewFrequency"
-            :credits="reviewCredits"
         />
 
         <section

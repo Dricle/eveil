@@ -109,17 +109,16 @@ const tab = ref('credits')
                             Credit balance
                         </h2>
 
-                        <!-- Not shown on trial: nothing has been invoiced yet,
-                             since no top-up has gone through Stripe. -->
+                        <!-- Shown on trial too: the address and VAT number are
+                             entered here, before the first top-up. -->
                         <UButton
-                            v-if="!onTrial"
                             :href="billingRoutes.portal.url({ project: page.props.currentProject!.slug })"
                             external
                             size="sm"
                             variant="link"
                             color="neutral"
                             icon="i-lucide-receipt"
-                            label="Invoices"
+                            label="Billing details & invoices"
                         />
                     </div>
                 </template>
@@ -199,9 +198,7 @@ const tab = ref('credits')
                         Auto top-up
                     </h2>
                     <p class="mt-1 text-sm text-muted">
-                        Recharge automatically instead of running dry mid-search. Charges the
-                        card on file, no confirmation prompt, since nobody is at the
-                        keyboard when the wallet crosses the threshold.
+                        Recharge automatically instead of running dry mid-search.
                     </p>
                 </template>
 

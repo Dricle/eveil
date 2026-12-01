@@ -23,25 +23,25 @@ const SECTIONS = [
     {
         kind: 'logo' as const,
         title: 'Logo',
-        description: 'Placed in the images as it is, never redrawn. Say otherwise in your AI instructions if you want it left out or placed a certain way. A new one replaces the old.',
+        description: 'Placed in images as is, never redrawn.',
         placeholder: 'E.g. the full logo, dark version'
     },
     {
         kind: 'illustration' as const,
         title: 'Official illustrations',
-        description: 'Your own illustrations, mascots, product shots: reused in the images when they fit a post, instead of inventing one. Describe each so it is picked for the right post.',
+        description: 'Reused in images when they fit a post.',
         placeholder: 'E.g. the mascot waving, the dashboard on a laptop'
     },
     {
         kind: 'example' as const,
         title: 'Style examples',
-        description: 'Visuals you already published: every image follows their palette and look, without copying them.',
+        description: 'Images follow their palette and look.',
         placeholder: 'E.g. our launch announcement'
     },
     {
         kind: 'screenshot' as const,
         title: 'Product screenshots',
-        description: 'Screens of the product itself, filmed in the short videos that go out with a post: the camera zooms in, points and clicks. Full-size captures read best. Describe what each screen shows so the right one is picked.',
+        description: 'Shown in post videos. Full-size captures read best.',
         placeholder: 'E.g. the dashboard with a week of data, the editor with a draft open'
     }
 ]
@@ -65,10 +65,7 @@ function remove (id: number) {
                 Visual identity
             </h2>
             <p class="mt-1 text-sm text-muted">
-                The images Eveil generates for this project use these as their
-                source of truth for how your brand looks. Only add images you hold
-                the rights to: they are sent to the image model and end up in
-                images published under your name.
+                Only add images you hold the rights to.
             </p>
         </template>
 
@@ -79,8 +76,7 @@ function remove (id: number) {
                         Read from your site
                     </h3>
                     <p class="text-sm text-muted">
-                        The colours and fonts your homepage declares, found when
-                        the website is analysed. The videos dress in them.
+                        Colours and fonts from your homepage.
                     </p>
                 </div>
                 <p

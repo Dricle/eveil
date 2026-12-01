@@ -66,10 +66,6 @@ const tab = ref('general')
                     <h2 class="font-medium">
                         Project
                     </h2>
-                    <p class="mt-1 text-sm text-muted">
-                        Changing the address re-reads the site and rebuilds the
-                        knowledge base.
-                    </p>
                 </template>
 
                 <Form
@@ -92,6 +88,7 @@ const tab = ref('general')
 
                     <UFormField
                         label="Website"
+                        help="Changing it rebuilds the project knowledge."
                         name="url"
                         :error="errors.url"
                     >
@@ -109,7 +106,7 @@ const tab = ref('general')
                         label="New leads per day"
                         name="daily_lead_limit"
                         :error="errors.daily_lead_limit"
-                        help="Discovery and contact-finding pause for the rest of the day once this many new leads have been found today. Leave empty for no daily cap. Counts every lead on the project, however it was found."
+                        help="Lead search pauses for the day once reached."
                     >
                         <UInput
                             v-model="dailyLeadLimit"
@@ -125,7 +122,7 @@ const tab = ref('general')
                         label="New leads, ever"
                         name="lead_limit"
                         :error="errors.lead_limit"
-                        help="Discovery and contact-finding stop for good once the project has this many leads in total. Leave empty for no lifetime cap."
+                        help="Lead search stops for good once reached."
                     >
                         <UInput
                             v-model="leadLimit"
@@ -161,10 +158,6 @@ const tab = ref('general')
                     <h2 class="font-medium">
                         Channels
                     </h2>
-                    <p class="mt-1 text-sm text-muted">
-                        Where this project reaches buyers. Each channel's own
-                        screen sets how often it runs.
-                    </p>
                 </template>
 
                 <ChannelCards :channels="channels" />
@@ -198,9 +191,7 @@ const tab = ref('general')
                 </template>
 
                 <p class="text-sm text-muted">
-                    Deletes every company found for this project, along with
-                    their notes and fit scores. Leads are untouched - a discovery
-                    run finds them again from nothing. This cannot be undone.
+                    Notes and fit scores go too. Leads stay. Cannot be undone.
                 </p>
 
                 <template #footer>
@@ -226,9 +217,7 @@ const tab = ref('general')
                 </template>
 
                 <p class="text-sm text-muted">
-                    Deletes every lead found for this project, along with their
-                    notes and message history. Companies are untouched. This
-                    cannot be undone.
+                    Notes and message history go too. Companies stay. Cannot be undone.
                 </p>
 
                 <template #footer>
@@ -254,9 +243,7 @@ const tab = ref('general')
                 </template>
 
                 <p class="text-sm text-muted">
-                    Deleting <strong>{{ project.name }}</strong> also
-                    deletes its leads, companies and campaigns. This cannot be
-                    undone.
+                    Its leads, companies and campaigns go too. Cannot be undone.
                 </p>
 
                 <template #footer>

@@ -6,7 +6,6 @@ import TagChips from '@/components/TagChips.vue'
 import TargetHeader from '@/components/TargetHeader.vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import TargetsLayout from '@/layouts/TargetsLayout.vue'
-import discoveryRuns from '@/routes/discovery-runs'
 import targets from '@/routes/targets'
 import type { TargetProfile } from '@/types'
 
@@ -145,6 +144,13 @@ watch(() => props.profile, (profile) => {
             v-bind="profile ? targets.update.form({ project: page.props.currentProject!.slug, target: profile.id }) : targets.store.form({ project: page.props.currentProject!.slug })"
             class="space-y-5"
         >
+            <USwitch
+                v-model="active"
+                name="is_active"
+                label="Active"
+                description="Discovery searches with this profile, which spends budget."
+            />
+
             <UCard variant="subtle">
                 <template #header>
                     <h3 class="flex items-center gap-2 text-sm font-semibold">
@@ -357,7 +363,7 @@ watch(() => props.profile, (profile) => {
                     <UFormField
                         v-if="profile"
                         label="Reddit communities"
-                        help="Where discovery looks for this segment, and where Reddit replies get drafted. Looked up from the segment above, or added by name: every name is checked against Reddit."
+                        help="Where discovery looks for this audience, and where Reddit replies get drafted."
                         :error="subredditError"
                     >
                         <div class="flex flex-wrap items-center gap-2">
@@ -424,21 +430,6 @@ watch(() => props.profile, (profile) => {
                 </div>
             </UCard>
 
-            <div class="flex items-start gap-3 rounded-lg bg-elevated p-4">
-                <UCheckbox
-                    v-model="active"
-                    name="is_active"
-                />
-                <div>
-                    <p class="text-sm font-medium text-highlighted">
-                        Search for these companies
-                    </p>
-                    <p class="text-sm text-muted">
-                        Every active profile is one more discovery run, and one more budget.
-                    </p>
-                </div>
-            </div>
-
             <div class="flex flex-wrap items-center gap-3 bg-gradient-to-t from-default from-70% to-transparent pt-4 md:sticky md:bottom-0">
                 <UButton
                     type="submit"
@@ -453,16 +444,6 @@ watch(() => props.profile, (profile) => {
                 <UButton
                     v-if="profile"
                     class="ms-auto"
-                    type="button"
-                    color="neutral"
-                    variant="subtle"
-                    icon="i-lucide-radar"
-                    label="Search with this profile"
-                    @click="router.post(discoveryRuns.store.url({ project: page.props.currentProject!.slug }), { target_profile: profile.id })"
-                />
-
-                <UButton
-                    v-if="profile"
                     type="button"
                     color="error"
                     variant="ghost"

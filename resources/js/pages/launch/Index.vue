@@ -13,7 +13,6 @@ const props = defineProps<{
     items: LaunchItem[]
     kinds: { value: string, label: string }[]
     tags: string[]
-    tagsChosen: boolean
     tagOptions: { value: string }[]
 }>()
 
@@ -72,7 +71,7 @@ const venue = reactive({ name: '', url: '', kind: 'directory', is_paid: false, p
     <div class="space-y-4 p-4 md:p-6">
         <PageHeader
             title="Launch"
-            description="Places to post your product. Eveil writes the copy, you post it, Eveil keeps track."
+            description="Where to launch your product."
         >
             <template #actions>
                 <div class="flex items-center gap-2">
@@ -90,7 +89,6 @@ const venue = reactive({ name: '', url: '', kind: 'directory', is_paid: false, p
         <div class="space-y-2">
             <p class="text-sm text-muted">
                 Your product is
-                <span v-if="!tagsChosen">(our guess from your website, tick what fits)</span>
             </p>
             <UCheckboxGroup
                 v-model="selectedTags"

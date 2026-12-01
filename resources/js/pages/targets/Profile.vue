@@ -439,7 +439,7 @@ watch(() => props.profile, (profile) => {
                 </div>
             </div>
 
-            <div class="sticky bottom-0 flex flex-wrap items-center gap-3 bg-gradient-to-t from-default from-70% to-transparent pt-4">
+            <div class="flex flex-wrap items-center gap-3 bg-gradient-to-t from-default from-70% to-transparent pt-4 md:sticky md:bottom-0">
                 <UButton
                     type="submit"
                     :loading="processing"

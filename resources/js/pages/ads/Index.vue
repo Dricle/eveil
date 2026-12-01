@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
 import { Form, Head, router, usePage, usePoll } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import AdPreview from '@/components/ads/AdPreview.vue'
@@ -201,50 +202,43 @@ const STATUS_ICON = {
 <template>
     <Head title="Ads" />
 
-    <div class="space-y-6 p-6">
-        <!-- Header: what this is, who decides, and the two actions. -->
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="space-y-1">
-                <div class="flex items-center gap-2">
-                    <h2 class="text-lg font-medium">
-                        Ads
-                    </h2>
-                    <UBadge
-                        color="neutral"
-                        variant="outline"
-                        icon="i-lucide-gauge"
-                    >
-                        <ULink :to="relativeUrl(autonomyRoutes.edit.url({ project: slug }))">
-                            {{ AUTONOMY_LABEL[autonomyLevel] }}
-                        </ULink>
-                    </UBadge>
-                </div>
-                <p class="max-w-3xl text-sm text-muted">
-                    Eveil spreads one monthly budget over your ad accounts, tests
-                    ideas, keeps what brings users and cuts what does not. It reviews
-                    every morning.
-                </p>
-            </div>
-
-            <div class="flex flex-wrap gap-2">
-                <UDropdownMenu :items="connectItems">
+    <div class="space-y-6 p-4 md:p-6">
+        <PageHeader
+            title="Ads"
+            description="One monthly budget across your ad accounts. Eveil tests, keeps what works and reviews every morning."
+        >
+            <template #badge>
+                <UBadge
+                    color="neutral"
+                    variant="outline"
+                    icon="i-lucide-gauge"
+                >
+                    <ULink :to="relativeUrl(autonomyRoutes.edit.url({ project: slug }))">
+                        {{ AUTONOMY_LABEL[autonomyLevel] }}
+                    </ULink>
+                </UBadge>
+            </template>
+            <template #actions>
+                <div class="flex flex-wrap gap-2">
+                    <UDropdownMenu :items="connectItems">
+                        <UButton
+                            icon="i-lucide-plug"
+                            color="neutral"
+                            variant="outline"
+                            label="Connect an account"
+                            trailing-icon="i-lucide-chevron-down"
+                        />
+                    </UDropdownMenu>
                     <UButton
-                        icon="i-lucide-plug"
-                        color="neutral"
-                        variant="outline"
-                        label="Connect an account"
-                        trailing-icon="i-lucide-chevron-down"
+                        icon="i-lucide-sparkles"
+                        :label="reviewing ? 'Reviewing…' : 'Review now'"
+                        :loading="reviewStarting || reviewing"
+                        :disabled="!canReview"
+                        @click="review"
                     />
-                </UDropdownMenu>
-                <UButton
-                    icon="i-lucide-sparkles"
-                    :label="reviewing ? 'Reviewing…' : 'Review now'"
-                    :loading="reviewStarting || reviewing"
-                    :disabled="!canReview"
-                    @click="review"
-                />
-            </div>
-        </div>
+                </div>
+            </template>
+        </PageHeader>
 
         <UAlert
             v-if="page.props.status"
@@ -328,7 +322,7 @@ const STATUS_ICON = {
                             type="number"
                             min="0"
                             step="1"
-                            class="w-40"
+                            class="w-full sm:w-40"
                         />
                     </UFormField>
                     <UFormField
@@ -742,7 +736,7 @@ const STATUS_ICON = {
                                     :loading="toggling === account.id"
                                     :color="account.identity_id ? 'neutral' : 'warning'"
                                     :highlight="!account.identity_id"
-                                    class="w-64"
+                                    class="w-full sm:w-64"
                                     @update:model-value="pickIdentity(account, $event)"
                                 />
                             </div>

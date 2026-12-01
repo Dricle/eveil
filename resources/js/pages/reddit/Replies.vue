@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
 import { Form, Head, router, usePage, usePoll } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import RedditThreadCard from '@/components/RedditThreadCard.vue'
@@ -89,51 +90,47 @@ function scan () {
 <template>
     <Head title="Reddit replies" />
 
-    <div class="space-y-4 p-6">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h2 class="font-medium">
-                    Reddit replies
-                </h2>
-                <p class="text-sm text-muted">
-                    Nothing posts on its own - copy a draft, post it on reddit.com
-                    yourself, then come back and mark it posted. Subreddit rules are
-                    your own call.
-                </p>
-            </div>
+    <div class="space-y-4 p-4 md:p-6">
+        <PageHeader
+            title="Reddit replies"
+            description="Nothing posts on its own: copy a draft, post it on Reddit, then mark it posted."
+        >
+            <template #actions>
+                <div class="flex max-w-full flex-wrap items-end gap-3">
+                    <Form
+                        v-slot="{ processing }"
+                        v-bind="redditReplyRoutes.cadence.form({ project: page.props.currentProject!.slug })"
+                        class="flex max-w-full flex-wrap items-end gap-3"
+                    >
+                        <UFormField label="Scan">
+                            <USelect
+                                v-model="frequency"
+                                name="reddit_scan_frequency"
+                                :items="FREQUENCIES"
+                                class="w-44"
+                            />
+                        </UFormField>
 
-            <div class="flex items-end gap-3">
-                <Form
-                    v-slot="{ processing }"
-                    v-bind="redditReplyRoutes.cadence.form({ project: page.props.currentProject!.slug })"
-                    class="flex items-end gap-3"
-                >
-                    <UFormField label="Scan">
-                        <USelect
-                            v-model="frequency"
-                            name="reddit_scan_frequency"
-                            :items="FREQUENCIES"
-                            class="w-44"
+                        <UButton
+                            type="submit"
+                            label="Save"
+                            color="neutral"
+                            variant="subtle"
+                            :loading="processing"
                         />
-                    </UFormField>
+                    </Form>
 
                     <UButton
-                        type="submit"
-                        label="Save"
-                        :loading="processing"
+                        icon="i-lucide-search"
+                        color="neutral"
+                        variant="subtle"
+                        label="Scan now"
+                        :loading="scanning"
+                        @click="scan"
                     />
-                </Form>
-
-                <UButton
-                    icon="i-lucide-search"
-                    color="neutral"
-                    variant="subtle"
-                    label="Scan now"
-                    :loading="scanning"
-                    @click="scan"
-                />
-            </div>
-        </div>
+                </div>
+            </template>
+        </PageHeader>
 
         <UAlert
             v-if="page.props.status"

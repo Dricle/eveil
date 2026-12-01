@@ -2,6 +2,8 @@
 import { usePage } from '@inertiajs/vue3'
 import type { NavigationMenuItem } from '@nuxt/ui'
 import { computed } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
+import SectionLayout from '@/components/SectionLayout.vue'
 import { relativeUrl } from '@/lib/utils'
 import general from '@/routes/settings/organization/general'
 import billing from '@/routes/settings/organization/billing'
@@ -46,8 +48,9 @@ const projectItems = computed<NavigationMenuItem[]>(() => [
     { label: 'Webhooks', icon: 'i-lucide-webhook', to: relativeUrl(webhooks.index.url({ project: page.props.currentProject!.slug })) }
 ].map(withActive))
 
-const organizationItems = computed<NavigationMenuItem[]>(() => [
-    { label: 'Organization', icon: 'i-lucide-building-2', to: relativeUrl(general.edit.url({ project: page.props.currentProject!.slug })) },
+// Accounts the app sends or publishes through. Organization-wide, and a group
+// of their own so they are not hunted for among members and billing.
+const connectionItems = computed<NavigationMenuItem[]>(() => [
     { label: 'Mailboxes', icon: 'i-lucide-mail', to: relativeUrl(mailboxes.index.url({ project: page.props.currentProject!.slug })) },
     // No brand icon available (only the `lucide` icon set is installed, and
     // it carries no LinkedIn glyph): a generic one rather than a broken
@@ -56,7 +59,11 @@ const organizationItems = computed<NavigationMenuItem[]>(() => [
     { label: 'Bluesky', icon: 'i-lucide-at-sign', to: relativeUrl(bluesky.index.url({ project: page.props.currentProject!.slug })) },
     { label: 'Instagram', icon: 'i-lucide-instagram', to: relativeUrl(instagram.index.url({ project: page.props.currentProject!.slug })) },
     { label: 'Composio', icon: 'i-lucide-plug-zap', to: relativeUrl(composio.edit.url({ project: page.props.currentProject!.slug })) },
-    { label: 'Ad platforms', icon: 'i-lucide-megaphone', to: relativeUrl(adPlatforms.index.url({ project: page.props.currentProject!.slug })) },
+    { label: 'Ad platforms', icon: 'i-lucide-megaphone', to: relativeUrl(adPlatforms.index.url({ project: page.props.currentProject!.slug })) }
+].map(withActive))
+
+const organizationItems = computed<NavigationMenuItem[]>(() => [
+    { label: 'Organization', icon: 'i-lucide-building-2', to: relativeUrl(general.edit.url({ project: page.props.currentProject!.slug })) },
     { label: 'Members', icon: 'i-lucide-users', to: relativeUrl(members.index.url({ project: page.props.currentProject!.slug })) },
     { label: 'API', icon: 'i-lucide-key-round', to: relativeUrl(apiTokens.index.url({ project: page.props.currentProject!.slug })) },
     // Cloud only: self-hosted has no wallet, no plan, nothing this screen
@@ -68,37 +75,50 @@ const organizationItems = computed<NavigationMenuItem[]>(() => [
 </script>
 
 <template>
-    <div class="flex h-full flex-1">
-        <aside class="w-64 shrink-0 space-y-4 border-e border-default p-4">
-            <div>
-                <div class="px-2 pt-1 pb-1 font-mono text-[10px] font-medium tracking-wider text-dimmed uppercase">
-                    Project
+    <SectionLayout back-label="All settings">
+        <template #aside>
+            <div class="p-4 space-y-4">
+                <div>
+                    <div class="px-2 pt-1 pb-1 font-mono text-[10px] font-medium tracking-wider text-dimmed uppercase">
+                        Project
+                    </div>
+                    <UNavigationMenu
+                        :items="projectItems"
+                        orientation="vertical"
+                        :ui="{ link: 'p-1.5 overflow-hidden' }"
+                    />
                 </div>
-                <UNavigationMenu
-                    :items="projectItems"
-                    orientation="vertical"
-                    :ui="{ link: 'p-1.5 overflow-hidden' }"
-                />
-            </div>
 
-            <div>
-                <div class="px-2 pt-1 pb-1 font-mono text-[10px] font-medium tracking-wider text-dimmed uppercase">
-                    Organization
+                <div>
+                    <div class="px-2 pt-1 pb-1 font-mono text-[10px] font-medium tracking-wider text-dimmed uppercase">
+                        Connections
+                    </div>
+                    <UNavigationMenu
+                        :items="connectionItems"
+                        orientation="vertical"
+                        :ui="{ link: 'p-1.5 overflow-hidden' }"
+                    />
                 </div>
-                <UNavigationMenu
-                    :items="organizationItems"
-                    orientation="vertical"
-                    :ui="{ link: 'p-1.5 overflow-hidden' }"
-                />
+
+                <div>
+                    <div class="px-2 pt-1 pb-1 font-mono text-[10px] font-medium tracking-wider text-dimmed uppercase">
+                        Organization
+                    </div>
+                    <UNavigationMenu
+                        :items="organizationItems"
+                        orientation="vertical"
+                        :ui="{ link: 'p-1.5 overflow-hidden' }"
+                    />
+                </div>
             </div>
-        </aside>
+        </template>
 
-        <div class="min-w-0 flex-1 space-y-4 overflow-y-auto p-4">
-            <h2 class="font-medium">
-                {{ title }}
-            </h2>
+        <PageHeader :title="title" />
 
+        <!-- Cards stay full width, the fields inside them do not: an input
+             stretched across a wide screen is hard to read back. -->
+        <div class="space-y-4 [&_form]:max-w-3xl">
             <slot />
         </div>
-    </div>
+    </SectionLayout>
 </template>

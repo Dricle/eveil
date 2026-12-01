@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Head, router, usePage } from '@inertiajs/vue3'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
+import ResultsStrip from '@/components/ResultsStrip.vue'
 import ArticleCard from '@/components/ArticleCard.vue'
 import ConversationPanel from '@/components/ConversationPanel.vue'
 import RedditThreadCard from '@/components/RedditThreadCard.vue'
@@ -10,18 +12,14 @@ import { openEvieChat } from '@/composables/useChatPanel'
 import { groupThreads } from '@/lib/reddit'
 import { PLATFORM_LABEL } from '@/lib/social'
 import { relativeUrl } from '@/lib/utils'
-import { inbox, onboarding as onboardingRoute } from '@/routes'
-import campaignRoutes from '@/routes/campaigns'
+import { onboarding as onboardingRoute } from '@/routes'
 import companies from '@/routes/companies'
 import discoveryRuns from '@/routes/discovery-runs'
 import insightRoutes from '@/routes/insights'
 import recommendationRoutes from '@/routes/recommendations'
-import organizationBilling from '@/routes/settings/organization/billing'
-import mailboxSettings from '@/routes/settings/mailboxes'
 import autonomySettings from '@/routes/settings/autonomy'
 import targets from '@/routes/targets'
 import type { Article, Conversation, DashboardCampaign, DashboardDiscoveryRun, DashboardReply, DashboardStats, Mailbox, Recommendation, RedditReply, SocialAccount, SocialPost } from '@/types'
-import { CLASSIFICATIONS } from '@/types/inbox'
 
 defineOptions({ layout: AppLayout })
 
@@ -53,12 +51,26 @@ const props = defineProps<{
 const page = usePage()
 const toast = useToast()
 
-// Everything waiting on a person, whatever the channel. Each row opens the
-// SAME component the channel's own page renders, so reviewing here and there
-// is one experience. Held as a kind and an id, not the item itself, same as
-// `Inbox.vue`: after an action the page reloads, the item leaves the list,
-// and the modal closes on its own because the id no longer finds anything.
+const replyRate = computed(() => props.stats.sent
+    ? `${(props.stats.replies / props.stats.sent * 100).toFixed(1)}% of sends`
+    : 'n/a')
+
+// The phone bar's "To review" lands here. The page scrolls inside the layout,
+// not the window, so the browser's own jump to a #fragment never happens.
+watch(() => page.url, async (url) => {
+    if (url.endsWith('#review')) {
+        await nextTick()
+        document.getElementById('review')?.scrollIntoView({ behavior: 'smooth' })
+    }
+}, { immediate: true })
+
+// Everything waiting on a person, whatever the channel. The chosen one is read
+// and decided right here, in the SAME component the channel's own page
+// renders. Held as a key, not the item itself: once handled, the page reloads,
+// the item leaves the list and the next one takes its place on its own.
 type ReviewKind = 'reddit' | 'social' | 'email' | 'article'
+
+const PLATFORM_ICON = { linkedin: 'line-md:linkedin', x: 'line-md:twitter-x', bluesky: 'line-md:bluesky', instagram: 'line-md:instagram' }
 
 const redditThreads = computed(() => groupThreads(props.review.redditReplies))
 
@@ -66,7 +78,7 @@ const reviewItems = computed(() => [
     ...redditThreads.value.map(thread => ({
         kind: 'reddit' as ReviewKind,
         id: thread.permalink,
-        icon: 'i-lucide-message-circle',
+        icon: 'line-md:reddit',
         label: 'Reddit reply',
         title: thread.threadTitle ?? 'Reddit thread',
         detail: `${thread.subreddit ? `r/${thread.subreddit} · ` : ''}${thread.replies.length} ${thread.replies.length === 1 ? 'draft' : 'drafts'}`
@@ -74,7 +86,7 @@ const reviewItems = computed(() => [
     ...props.review.socialPosts.map(post => ({
         kind: 'social' as ReviewKind,
         id: String(post.id),
-        icon: 'i-lucide-at-sign',
+        icon: PLATFORM_ICON[post.platform],
         label: `${PLATFORM_LABEL[post.platform]} post`,
         title: post.body.split('\n')[0],
         detail: post.evidence
@@ -97,29 +109,89 @@ const reviewItems = computed(() => [
     }))
 ])
 
-const reviewing = ref<{ kind: ReviewKind, id: string } | null>(null)
+const picked = ref<string | null>(null)
+const pane = ref<HTMLElement | null>(null)
 
-const reviewThread = computed(() => reviewing.value?.kind === 'reddit'
-    ? redditThreads.value.find(thread => thread.permalink === reviewing.value!.id) ?? null
-    : null)
-const reviewSocialPost = computed(() => reviewing.value?.kind === 'social'
-    ? props.review.socialPosts.find(post => String(post.id) === reviewing.value!.id) ?? null
-    : null)
-const reviewConversation = computed(() => reviewing.value?.kind === 'email'
-    ? props.review.conversations.find(conversation => String(conversation.id) === reviewing.value!.id) ?? null
-    : null)
+const current = computed(() =>
+    reviewItems.value.find(item => `${item.kind}:${item.id}` === picked.value) ?? reviewItems.value[0] ?? null)
 
-const reviewArticle = computed(() => reviewing.value?.kind === 'article'
-    ? props.review.articles.find(article => String(article.id) === reviewing.value!.id) ?? null
-    : null)
+// On a phone the item opens under the list, out of sight until scrolled to.
+async function pick (item: { kind: ReviewKind, id: string }) {
+    picked.value = `${item.kind}:${item.id}`
 
-const reviewOpen = computed({
-    get: () => reviewThread.value !== null || reviewSocialPost.value !== null || reviewConversation.value !== null || reviewArticle.value !== null,
-    set: (value: boolean) => {
-        if (!value) {
-            reviewing.value = null
-        }
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+        await nextTick()
+        pane.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
+}
+
+const reviewThread = computed(() => current.value?.kind === 'reddit'
+    ? redditThreads.value.find(thread => thread.permalink === current.value!.id) ?? null
+    : null)
+const reviewSocialPost = computed(() => current.value?.kind === 'social'
+    ? props.review.socialPosts.find(post => String(post.id) === current.value!.id) ?? null
+    : null)
+const reviewConversation = computed(() => current.value?.kind === 'email'
+    ? props.review.conversations.find(conversation => String(conversation.id) === current.value!.id) ?? null
+    : null)
+const reviewArticle = computed(() => current.value?.kind === 'article'
+    ? props.review.articles.find(article => String(article.id) === current.value!.id) ?? null
+    : null)
+
+const waiting = computed(() => reviewItems.value.length + (props.newLeadsCount > 0 ? 1 : 0))
+
+const headline = computed(() => {
+    if (!waiting.value) {
+        return 'You are all caught up'
+    }
+
+    return waiting.value === 1 ? '1 thing needs you' : `${waiting.value} things need you`
+})
+
+const funnel = computed(() => [
+    { icon: 'i-lucide-building-2', value: props.stats.companies_found, label: 'companies found', note: `${props.stats.companies_kept.toLocaleString()} kept` },
+    { icon: 'i-lucide-send', value: props.stats.sent, label: 'emails sent', note: null },
+    { icon: 'i-lucide-reply', value: props.stats.replies, label: 'replies', note: replyRate.value },
+    { icon: 'i-lucide-star', value: props.stats.positive, label: 'interested', note: `${props.stats.awaiting_human} waiting on you`, good: true }
+])
+
+// One row per channel: what it is doing and who has the last word. The full
+// explanation of each level lives on the autonomy settings screen.
+const DECIDES = {
+    supervised: 'You approve',
+    semi_auto: 'You approve companies',
+    autonomous: 'Eveil, on its own'
+}
+
+const channels = computed(() => {
+    const drafts = (platform: string) => props.review.socialPosts.filter(post => post.platform === platform).length
+    const waitingText = (count: number) => count ? `${count} ${count === 1 ? 'draft' : 'drafts'} waiting` : 'Nothing waiting'
+    const connected = (platform: string) => props.review.socialAccounts.some(account => account.platform === platform)
+
+    const active = props.mailboxes.filter(mailbox => mailbox.status === 'active')
+    const stopped = props.mailboxes.length - active.length
+    const email = !props.mailboxes.length
+        ? 'No mailbox connected'
+        : [
+                `${active.reduce((total, mailbox) => total + mailbox.sent_today, 0)} sent today`,
+                stopped ? `${stopped} ${stopped === 1 ? 'mailbox' : 'mailboxes'} stopped` : null
+            ].filter(Boolean).join(', ')
+
+    const network = (platform: 'linkedin' | 'bluesky' | 'instagram') => ({
+        name: PLATFORM_LABEL[platform],
+        icon: PLATFORM_ICON[platform],
+        doing: connected(platform) ? waitingText(drafts(platform)) : 'No account connected',
+        decides: DECIDES[props.autonomy[platform]]
+    })
+
+    return [
+        { name: 'Email', icon: 'i-lucide-mail', doing: email, decides: DECIDES[props.autonomy.email] },
+        network('linkedin'),
+        { name: 'X', icon: PLATFORM_ICON.x, doing: waitingText(drafts('x')), decides: 'You post' },
+        network('bluesky'),
+        network('instagram'),
+        { name: 'Reddit', icon: 'line-md:reddit', doing: waitingText(props.review.redditReplies.length), decides: 'You post' }
+    ]
 })
 
 const decidingRecommendation = ref<string | null>(null)
@@ -137,102 +209,61 @@ function discussRecommendations () {
     openEvieChat('Let\'s discuss the open ideas.')
 }
 
-const CAMPAIGN_STATUS: Record<string, { label: string, color: string }> = {
-    active: { label: 'Sending', color: 'text-success' },
-    paused: { label: 'Paused', color: 'text-warning' },
-    draft: { label: 'Draft', color: 'text-dimmed' },
-    completed: { label: 'Completed', color: 'text-muted' },
-    archived: { label: 'Archived', color: 'text-dimmed' }
-}
-
-// One row per channel: the full explanation lives on the settings screen
-// (`settings/Autonomy.vue`), this card only says where each one stands.
-const AUTONOMY_LABEL = {
-    supervised: 'Supervised',
-    semi_auto: 'Semi-auto',
-    autonomous: 'Autonomous'
-}
-
-const autonomyRows = computed(() => [
-    { channel: 'Email', level: props.autonomy.email, notches: 3, index: ['supervised', 'semi_auto', 'autonomous'].indexOf(props.autonomy.email) },
-    { channel: 'LinkedIn', level: props.autonomy.linkedin, notches: 2, index: ['supervised', 'autonomous'].indexOf(props.autonomy.linkedin) },
-    { channel: 'Bluesky', level: props.autonomy.bluesky, notches: 2, index: ['supervised', 'autonomous'].indexOf(props.autonomy.bluesky) },
-    { channel: 'Instagram', level: props.autonomy.instagram, notches: 2, index: ['supervised', 'autonomous'].indexOf(props.autonomy.instagram) },
-    { channel: 'X', level: 'supervised' as const, notches: 1, index: 0 },
-    { channel: 'Reddit', level: 'supervised' as const, notches: 1, index: 0 }
-])
-
-function verdict (classification: DashboardReply['classification']) {
-    return classification ? CLASSIFICATIONS[classification] : null
-}
-
-function initials (name: string) {
-    return name.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0).toUpperCase()).join('')
-}
-
-function when (value: string | null) {
-    return value === null ? '' : new Date(value).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-}
-
 // The run has no live tick from the server, only a start time: a plain "since
 // HH:MM" reads honestly, rather than a counter that implies a poll this page
 // does not do.
 function since (value: string | null) {
     return value === null ? '' : `since ${new Date(value).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
 }
-
-function mailboxCaption (mailbox: Mailbox) {
-    if (mailbox.status !== 'active') {
-        return mailbox.last_error ?? (mailbox.status === 'paused' ? 'Paused' : 'Cannot send')
-    }
-
-    return `${mailbox.sent_today} of ${mailbox.allowance_today} sent today`
-}
-
-const topupPercent = computed(() => {
-    const wallet = page.props.wallet
-
-    if (!wallet || !wallet.auto_topup_threshold) {
-        return null
-    }
-
-    return Math.min(100, Math.round(wallet.balance / wallet.auto_topup_threshold * 100))
-})
 </script>
 
 <template>
     <Head title="Dashboard" />
 
-    <div class="p-6">
-        <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div class="min-w-0">
-                <h1 class="mb-1 text-xl font-semibold text-highlighted">
-                    {{ greeting.name ? `Good to see you, ${greeting.name}` : 'Good to see you' }}
-                </h1>
-                <p class="text-sm text-muted">
-                    {{ page.props.currentProject?.name }} has been running for
-                    {{ greeting.days_running === 1 ? '1 day' : `${greeting.days_running} days` }}.
-                </p>
-            </div>
-
-            <div class="flex shrink-0 gap-2">
-                <UButton
-                    :to="relativeUrl(campaignRoutes.index.url({ project: page.props.currentProject!.slug }))"
-                    color="neutral"
-                    variant="subtle"
-                    label="New campaign"
-                />
+    <div class="space-y-8 p-4 md:p-6">
+        <PageHeader :title="headline">
+            <template #actions>
                 <UButton
                     :to="relativeUrl(targets.index.url({ project: page.props.currentProject!.slug }))"
                     icon="i-lucide-radar"
-                    label="Run discovery"
+                    color="neutral"
+                    variant="subtle"
+                    label="Find more customers"
                 />
-            </div>
+                <UButton
+                    icon="i-lucide-sparkles"
+                    color="neutral"
+                    variant="subtle"
+                    label="Ask Evie"
+                    @click="openEvieChat()"
+                />
+            </template>
+        </PageHeader>
+
+        <!-- The one search spending budget right now, in a sentence. -->
+        <div
+            v-if="runningDiscoveryRun"
+            class="-mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted"
+        >
+            <UIcon
+                name="i-lucide-loader-circle"
+                class="size-4 shrink-0 animate-spin text-primary motion-reduce:animate-none"
+            />
+            <span class="min-w-0 flex-1 basis-60 sm:flex-none">
+                Searching{{ runningDiscoveryRun.target_profile_name ? ` for ${runningDiscoveryRun.target_profile_name}` : '' }}:
+                {{ runningDiscoveryRun.candidates_found }} {{ runningDiscoveryRun.candidates_found === 1 ? 'candidate' : 'candidates' }} found {{ since(runningDiscoveryRun.started_at) }}.
+            </span>
+            <UButton
+                color="neutral"
+                variant="link"
+                size="xs"
+                label="Stop"
+                @click="router.post(discoveryRuns.cancel.url({ project: page.props.currentProject!.slug, discovery_run: runningDiscoveryRun.id }), {}, { preserveScroll: true })"
+            />
         </div>
 
         <UAlert
             v-if="onboarding"
-            class="mb-4"
             color="primary"
             variant="subtle"
             icon="i-lucide-compass"
@@ -241,496 +272,230 @@ const topupPercent = computed(() => {
             :actions="[{ label: 'Continue', to: relativeUrl(onboardingRoute.url({ project: page.props.currentProject!.slug })), color: 'primary', variant: 'solid' }]"
         />
 
-        <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-            <div class="grid min-w-0 gap-5">
-                <!-- Found by discovery, at a company nobody has approved
-                     yet: not sent to anyone until a person says yes to
-                     the company. -->
-                <div
-                    v-if="newLeadsCount > 0"
-                    class="flex flex-wrap items-start gap-3 rounded-lg bg-elevated p-4 ring ring-default"
-                >
+        <section
+            v-if="waiting"
+            id="review"
+            aria-label="Waiting for you"
+            class="grid grid-cols-1 overflow-hidden rounded-xl ring ring-default lg:grid-cols-[20rem_minmax(0,1fr)]"
+        >
+            <div class="border-default bg-muted max-lg:border-b lg:border-e">
+                <h3 class="flex items-center gap-2 px-4 py-3 font-semibold text-highlighted">
                     <UIcon
-                        name="i-lucide-check-circle-2"
-                        class="mt-0.5 size-4.5 shrink-0 text-primary"
+                        name="i-lucide-list-checks"
+                        class="size-4 text-primary"
                     />
-                    <div class="min-w-0 flex-1">
-                        <p class="font-medium text-highlighted">
-                            {{ newLeadsCount }} {{ newLeadsCount === 1 ? 'contact is' : 'contacts are' }} waiting for your approval
-                        </p>
-                        <p class="mt-0.5 text-sm text-muted">
-                            Found by discovery. Nothing is sent to them until you say so.
-                        </p>
-                    </div>
-                    <UButton
-                        :to="relativeUrl(companies.index.url({ project: page.props.currentProject!.slug }, { query: { view: 'awaiting' } }))"
-                        color="neutral"
-                        variant="subtle"
-                        size="sm"
-                        label="Review them"
-                    />
-                </div>
+                    Waiting for you
+                </h3>
 
-                <UCard
-                    v-if="reviewItems.length"
-                    variant="subtle"
-                    :ui="{ body: 'p-1.5 sm:p-1.5' }"
-                >
-                    <template #header>
-                        <h3 class="text-sm font-semibold">
-                            You have {{ reviewItems.length }} {{ reviewItems.length === 1 ? 'thing' : 'things' }} to review
-                        </h3>
-                    </template>
+                <div class="max-h-[32rem] overflow-y-auto">
+                    <!-- Companies are approved on their own screen: there can
+                         be hundreds, and they are judged side by side. -->
+                    <ULink
+                        v-if="newLeadsCount > 0"
+                        :to="relativeUrl(companies.index.url({ project: page.props.currentProject!.slug }, { query: { view: 'awaiting' } }))"
+                        class="flex items-center gap-3 border-t border-default px-4 py-3 hover:bg-elevated"
+                    >
+                        <UIcon
+                            name="i-lucide-building-2"
+                            class="size-5 shrink-0 text-muted"
+                        />
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-xs text-muted">Companies</span>
+                            <span class="block text-sm font-medium text-highlighted">{{ newLeadsCount }} {{ newLeadsCount === 1 ? 'contact' : 'contacts' }} to approve</span>
+                        </span>
+                        <UIcon
+                            name="i-lucide-arrow-right"
+                            class="size-4 shrink-0 text-dimmed"
+                        />
+                    </ULink>
 
                     <button
                         v-for="item in reviewItems"
                         :key="`${item.kind}:${item.id}`"
                         type="button"
-                        class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-elevated"
-                        @click="reviewing = { kind: item.kind, id: item.id }"
+                        :aria-pressed="item === current"
+                        class="flex w-full cursor-pointer items-center gap-3 border-t border-default px-4 py-3 text-left"
+                        :class="item === current ? 'bg-primary/10' : 'hover:bg-elevated'"
+                        @click="pick(item)"
                     >
                         <UIcon
                             :name="item.icon"
-                            class="size-4 shrink-0 text-muted"
+                            class="size-5 shrink-0"
+                            :class="item === current ? 'text-primary' : 'text-muted'"
                         />
                         <span class="min-w-0 flex-1">
+                            <span class="block text-xs text-muted">{{ item.label }}</span>
                             <span class="block truncate text-sm font-medium text-highlighted">{{ item.title }}</span>
-                            <span class="block truncate text-xs text-muted">{{ item.label }} · {{ item.detail }}</span>
                         </span>
-                        <span class="shrink-0 text-xs font-medium text-primary">Review</span>
                     </button>
-                </UCard>
+                </div>
+            </div>
 
-                <!-- The stat strip: what the run has produced, not how far
-                     people have got in a sequence - that funnel lives on
-                     the campaign it belongs to. -->
-                <div class="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-default ring ring-default sm:grid-cols-4">
-                    <div class="bg-elevated p-4">
-                        <p class="mb-1.5 text-xs text-muted">
-                            Companies found
-                        </p>
-                        <p class="font-mono text-2xl text-highlighted">
-                            {{ stats.companies_found.toLocaleString() }}
-                        </p>
-                        <p class="mt-1 text-xs text-dimmed">
-                            {{ stats.companies_kept.toLocaleString() }} kept after scoring
-                        </p>
-                    </div>
-                    <div class="bg-elevated p-4">
-                        <p class="mb-1.5 text-xs text-muted">
-                            Emails sent
-                        </p>
-                        <p class="font-mono text-2xl text-highlighted">
-                            {{ stats.sent.toLocaleString() }}
-                        </p>
-                    </div>
-                    <div class="bg-elevated p-4">
-                        <p class="mb-1.5 text-xs text-muted">
-                            Replies
-                        </p>
-                        <p class="font-mono text-2xl text-highlighted">
-                            {{ stats.replies.toLocaleString() }}
-                        </p>
-                        <p class="mt-1 text-xs text-dimmed">
-                            {{ stats.positive_rate === null ? 'n/a' : `${stats.positive_rate}%` }} of sends
-                        </p>
-                    </div>
-                    <div class="bg-elevated p-4">
-                        <p class="mb-1.5 text-xs text-muted">
-                            Interested
-                        </p>
-                        <p class="font-mono text-2xl text-success">
-                            {{ stats.positive.toLocaleString() }}
-                        </p>
-                        <p class="mt-1 text-xs text-dimmed">
-                            {{ stats.awaiting_human }} waiting on you
-                        </p>
+            <div
+                ref="pane"
+                class="min-w-0"
+            >
+                <div
+                    v-if="reviewConversation"
+                    class="flex max-h-[36rem] min-h-96 flex-col"
+                >
+                    <ConversationPanel
+                        :key="reviewConversation.id"
+                        :conversation="reviewConversation"
+                        :sent="false"
+                    />
+                </div>
+                <div
+                    v-else-if="current"
+                    class="[&>*]:ring-0"
+                >
+                    <RedditThreadCard
+                        v-if="reviewThread"
+                        :key="reviewThread.permalink"
+                        :thread="reviewThread"
+                    />
+                    <SocialPostCard
+                        v-else-if="reviewSocialPost"
+                        :key="reviewSocialPost.id"
+                        :post="reviewSocialPost"
+                        :accounts="review.socialAccounts.filter(account => account.platform === reviewSocialPost!.platform)"
+                    />
+                    <ArticleCard
+                        v-else-if="reviewArticle"
+                        :key="reviewArticle.id"
+                        :article="reviewArticle"
+                        expanded
+                    />
+                </div>
+                <p
+                    v-else
+                    class="p-6 text-sm text-muted"
+                >
+                    Companies found by the search are waiting for your yes. Nothing is sent to them before that.
+                </p>
+            </div>
+        </section>
+
+        <section
+            v-else
+            id="review"
+            class="flex items-center gap-3 rounded-xl p-5 ring ring-default"
+        >
+            <UIcon
+                name="i-lucide-circle-check"
+                class="size-6 shrink-0 text-success"
+            />
+            <p class="text-sm text-muted">
+                Nothing to decide. New drafts and replies show up here as Eveil produces them.
+            </p>
+        </section>
+
+        <section aria-label="Email results">
+            <h3 class="mb-3 font-semibold text-highlighted">
+                Email results, all time
+            </h3>
+            <ResultsStrip :steps="funnel" />
+        </section>
+
+        <section aria-label="Your channels">
+            <h3 class="mb-2 font-semibold text-highlighted">
+                Your channels
+            </h3>
+            <ul class="divide-y divide-default border-y border-default">
+                <li
+                    v-for="channel in channels"
+                    :key="channel.name"
+                    class="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 text-sm"
+                >
+                    <span class="flex w-32 items-center gap-2.5 font-medium text-highlighted">
+                        <UIcon
+                            :name="channel.icon"
+                            class="size-5 shrink-0 text-muted"
+                        />
+                        {{ channel.name }}
+                    </span>
+                    <span class="min-w-0 flex-1 text-muted">{{ channel.doing }}</span>
+                    <ULink
+                        :to="relativeUrl(autonomySettings.edit.url({ project: page.props.currentProject!.slug }))"
+                        class="flex items-center gap-1.5 text-primary max-sm:w-full max-sm:ps-7.5"
+                    >
+                        <UIcon
+                            :name="channel.decides === 'Eveil, on its own' ? 'i-lucide-zap' : 'i-lucide-user-check'"
+                            class="size-4 shrink-0"
+                        />
+                        {{ channel.decides }}
+                    </ULink>
+                </li>
+            </ul>
+        </section>
+
+        <section
+            v-if="openRecommendations.length"
+            aria-label="Ideas"
+        >
+            <div class="mb-3 flex flex-wrap items-center gap-2">
+                <h3 class="flex items-center gap-2 font-semibold text-highlighted">
+                    <UIcon
+                        name="i-lucide-lightbulb"
+                        class="size-4 text-primary"
+                    />
+                    Ideas
+                </h3>
+                <UButton
+                    class="ms-auto"
+                    icon="i-lucide-sparkles"
+                    color="neutral"
+                    variant="ghost"
+                    size="xs"
+                    label="Discuss with Evie"
+                    @click="discussRecommendations"
+                />
+                <UButton
+                    icon="i-lucide-radar"
+                    color="neutral"
+                    variant="ghost"
+                    size="xs"
+                    label="All insights"
+                    :to="relativeUrl(insightRoutes.index.url({ project: page.props.currentProject!.slug }))"
+                />
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+                <div
+                    v-for="recommendation in openRecommendations"
+                    :key="recommendation.key"
+                    class="flex flex-col gap-2 rounded-lg p-4 text-sm ring ring-default"
+                >
+                    <p class="font-medium text-highlighted">
+                        {{ recommendation.idea }}
+                    </p>
+                    <p class="line-clamp-3 text-muted">
+                        {{ recommendation.evidence }}
+                    </p>
+                    <div class="mt-auto flex flex-wrap items-center gap-2">
+                        <span class="text-xs text-muted">{{ recommendation.impact }} impact, {{ recommendation.effort }} effort</span>
+                        <UButton
+                            class="ms-auto"
+                            color="neutral"
+                            variant="ghost"
+                            size="xs"
+                            icon="i-lucide-x"
+                            label="Reject"
+                            :loading="decidingRecommendation === recommendation.key"
+                            @click="decideRecommendation(recommendation, 'archived')"
+                        />
+                        <UButton
+                            color="neutral"
+                            variant="subtle"
+                            size="xs"
+                            icon="i-lucide-check"
+                            label="Done"
+                            :loading="decidingRecommendation === recommendation.key"
+                            @click="decideRecommendation(recommendation, 'done')"
+                        />
                     </div>
                 </div>
-
-                <!-- The one search spending budget right now, grouped
-                     into the three stages the pipeline actually has. -->
-                <UCard
-                    v-if="runningDiscoveryRun"
-                    variant="subtle"
-                >
-                    <template #header>
-                        <div class="flex items-center gap-2.5">
-                            <span class="size-1.5 shrink-0 rounded-full bg-success" />
-                            <h3 class="min-w-0 truncate text-sm font-semibold">
-                                Discovery running{{ runningDiscoveryRun.target_profile_name ? ` · ${runningDiscoveryRun.target_profile_name}` : '' }}
-                            </h3>
-                            <span class="ms-auto shrink-0 font-mono text-xs text-dimmed">{{ since(runningDiscoveryRun.started_at) }}</span>
-                            <UButton
-                                color="neutral"
-                                variant="ghost"
-                                size="xs"
-                                label="Cancel"
-                                @click="router.post(discoveryRuns.cancel.url({ project: page.props.currentProject!.slug, discovery_run: runningDiscoveryRun.id }), {}, { preserveScroll: true })"
-                            />
-                        </div>
-                    </template>
-
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                        <div
-                            v-for="stage in runningDiscoveryRun.stages"
-                            :key="stage.label"
-                            class="space-y-1.5"
-                        >
-                            <div class="h-[3px] overflow-hidden rounded-full bg-accented">
-                                <div
-                                    class="h-full rounded-full bg-primary transition-all"
-                                    :class="stage.state === 'waiting' ? 'w-0' : ''"
-                                    :style="stage.total ? `width:${Math.round(stage.done / stage.total * 100)}%` : (stage.state === 'done' ? 'width:100%' : '')"
-                                />
-                            </div>
-                            <p
-                                class="text-xs"
-                                :class="stage.state === 'waiting' ? 'text-dimmed' : 'text-toned'"
-                            >
-                                {{ stage.label }}
-                            </p>
-                            <p class="font-mono text-xs text-dimmed">
-                                {{ stage.state === 'waiting' ? 'waiting' : stage.state === 'done' ? 'done' : `${stage.done} / ${stage.total}` }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <p class="mt-4 text-xs text-dimmed">
-                        {{ runningDiscoveryRun.candidates_found }} candidate{{ runningDiscoveryRun.candidates_found === 1 ? '' : 's' }} found<template v-if="runningDiscoveryRun.max_companies">
-                            , up to {{ runningDiscoveryRun.max_companies }}
-                        </template>.
-                        {{ runningDiscoveryRun.queries_used }}<template v-if="runningDiscoveryRun.max_queries">
-                            / {{ runningDiscoveryRun.max_queries }}
-                        </template> queries used.
-                    </p>
-                </UCard>
-
-                <UCard
-                    variant="subtle"
-                    :ui="{ body: 'p-0 sm:p-0' }"
-                >
-                    <template #header>
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-sm font-semibold">
-                                Campaigns
-                            </h3>
-                            <ULink
-                                :href="relativeUrl(campaignRoutes.index.url({ project: page.props.currentProject!.slug }))"
-                                class="ms-auto text-xs font-medium"
-                            >All campaigns</ULink>
-                        </div>
-                    </template>
-
-                    <p
-                        v-if="!campaigns.length"
-                        class="p-5 text-sm text-muted"
-                    >
-                        Nothing written yet.
-                    </p>
-
-                    <div
-                        v-for="campaign in campaigns"
-                        :key="campaign.id"
-                    >
-                        <ULink
-                            :href="relativeUrl(campaignRoutes.show.url({ project: page.props.currentProject!.slug, campaign: campaign.id }))"
-                            class="grid grid-cols-[minmax(0,1fr)_44px_44px_44px_74px] items-center gap-2.5 border-t border-default px-5 py-3 text-sm first:border-t-0"
-                        >
-                            <span class="min-w-0">
-                                <span class="block truncate font-medium text-highlighted">{{ campaign.name }}</span>
-                                <span class="block text-xs text-dimmed">{{ campaign.steps_count }} step{{ campaign.steps_count === 1 ? '' : 's' }}</span>
-                            </span>
-                            <span class="text-right font-mono text-toned">{{ campaign.leads_count }}</span>
-                            <span class="text-right font-mono text-toned">{{ campaign.sent_count }}</span>
-                            <span class="text-right font-mono text-toned">{{ campaign.replies_count }}</span>
-                            <span
-                                class="flex items-center justify-end gap-1.5 text-xs"
-                                :class="CAMPAIGN_STATUS[campaign.status]?.color"
-                            >
-                                <span
-                                    class="size-1 rounded-full"
-                                    :class="CAMPAIGN_STATUS[campaign.status]?.color.replace('text-', 'bg-')"
-                                />
-                                {{ CAMPAIGN_STATUS[campaign.status]?.label ?? campaign.status }}
-                            </span>
-                        </ULink>
-                    </div>
-                </UCard>
             </div>
-
-            <div class="grid min-w-0 gap-4">
-                <UCard variant="subtle">
-                    <template #header>
-                        <div class="flex items-baseline justify-between gap-2">
-                            <h3 class="text-sm font-semibold">
-                                Autonomy
-                            </h3>
-                            <ULink
-                                :href="relativeUrl(autonomySettings.edit.url({ project: page.props.currentProject!.slug }))"
-                                class="text-xs font-medium"
-                            >Change</ULink>
-                        </div>
-                    </template>
-
-                    <div class="space-y-3">
-                        <div
-                            v-for="row in autonomyRows"
-                            :key="row.channel"
-                        >
-                            <div class="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
-                                <span class="text-muted">{{ row.channel }}</span>
-                                <span class="font-medium text-highlighted">{{ AUTONOMY_LABEL[row.level] }}</span>
-                            </div>
-                            <div class="flex items-center gap-1">
-                                <span
-                                    v-for="notch in row.notches"
-                                    :key="notch"
-                                    class="h-[3px] flex-1 rounded-full"
-                                    :class="notch - 1 <= row.index ? 'bg-primary' : 'bg-accented'"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                </UCard>
-
-                <UCard
-                    v-if="openRecommendations.length"
-                    variant="subtle"
-                >
-                    <template #header>
-                        <div class="flex items-center justify-between gap-2">
-                            <h3 class="text-sm font-semibold">
-                                Ideas
-                            </h3>
-                            <div class="flex gap-1">
-                                <UButton
-                                    icon="i-lucide-sparkles"
-                                    color="neutral"
-                                    variant="ghost"
-                                    size="xs"
-                                    label="Discuss with Evie"
-                                    @click="discussRecommendations"
-                                />
-                                <UButton
-                                    icon="i-lucide-radar"
-                                    color="neutral"
-                                    variant="ghost"
-                                    size="xs"
-                                    label="All insights"
-                                    :to="relativeUrl(insightRoutes.index.url({ project: page.props.currentProject!.slug }))"
-                                />
-                            </div>
-                        </div>
-                    </template>
-
-                    <div class="space-y-3">
-                        <div
-                            v-for="recommendation in openRecommendations"
-                            :key="recommendation.key"
-                            class="rounded-lg bg-elevated p-3"
-                        >
-                            <p class="font-medium text-highlighted">
-                                {{ recommendation.idea }}
-                            </p>
-                            <p class="mt-1 text-xs text-muted">
-                                {{ recommendation.evidence }}
-                            </p>
-                            <div class="mt-2 flex items-center justify-between gap-2">
-                                <div class="flex shrink-0 gap-1.5">
-                                    <UBadge
-                                        v-if="recommendation.kind === 'feature'"
-                                        color="info"
-                                        variant="subtle"
-                                        size="sm"
-                                        label="Missing feature"
-                                    />
-                                    <UBadge
-                                        :color="recommendation.impact === 'high' ? 'success' : recommendation.impact === 'medium' ? 'warning' : 'neutral'"
-                                        variant="subtle"
-                                        size="sm"
-                                        :label="`${recommendation.impact} impact`"
-                                    />
-                                    <UBadge
-                                        :color="recommendation.effort === 'low' ? 'success' : recommendation.effort === 'medium' ? 'warning' : 'neutral'"
-                                        variant="subtle"
-                                        size="sm"
-                                        :label="`${recommendation.effort} effort`"
-                                    />
-                                </div>
-                                <div class="flex shrink-0 gap-1.5">
-                                    <UButton
-                                        color="neutral"
-                                        variant="ghost"
-                                        size="xs"
-                                        label="Reject"
-                                        :loading="decidingRecommendation === recommendation.key"
-                                        @click="decideRecommendation(recommendation, 'archived')"
-                                    />
-                                    <UButton
-                                        color="primary"
-                                        variant="ghost"
-                                        size="xs"
-                                        label="Done"
-                                        :loading="decidingRecommendation === recommendation.key"
-                                        @click="decideRecommendation(recommendation, 'done')"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </UCard>
-
-                <UCard
-                    v-if="mailboxes.length"
-                    variant="subtle"
-                    :ui="{ body: 'p-1.5 sm:p-1.5' }"
-                >
-                    <template #header>
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-sm font-semibold">
-                                Mailboxes
-                            </h3>
-                            <ULink
-                                :href="relativeUrl(mailboxSettings.index.url({ project: page.props.currentProject!.slug }))"
-                                class="ms-auto text-xs font-medium"
-                            >Manage</ULink>
-                        </div>
-                    </template>
-
-                    <div
-                        v-for="mailbox in mailboxes"
-                        :key="mailbox.id"
-                        class="flex items-center gap-2.5 rounded-lg px-2.5 py-2"
-                    >
-                        <span
-                            class="size-1.5 shrink-0 rounded-full"
-                            :class="mailbox.status === 'active' ? 'bg-success' : 'bg-error'"
-                        />
-                        <span class="min-w-0 flex-1">
-                            <span class="block truncate font-mono text-xs text-toned">{{ mailbox.from_email }}</span>
-                            <span
-                                class="block text-xs"
-                                :class="mailbox.status === 'active' ? 'text-dimmed' : 'text-error'"
-                            >{{ mailboxCaption(mailbox) }}</span>
-                        </span>
-                    </div>
-                </UCard>
-
-                <UCard
-                    v-if="latestReplies.length"
-                    variant="subtle"
-                    :ui="{ body: 'p-1.5 sm:p-1.5' }"
-                >
-                    <template #header>
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-sm font-semibold">
-                                Latest replies
-                            </h3>
-                            <ULink
-                                :href="relativeUrl(inbox.url({ project: page.props.currentProject!.slug }))"
-                                class="ms-auto text-xs font-medium"
-                            >Inbox</ULink>
-                        </div>
-                    </template>
-
-                    <ULink
-                        v-for="reply in latestReplies"
-                        :key="reply.id"
-                        :href="relativeUrl(inbox.url({ project: page.props.currentProject!.slug }))"
-                        class="flex items-start gap-2.5 rounded-lg px-2.5 py-2"
-                    >
-                        <span class="grid size-6 shrink-0 place-items-center rounded-full bg-elevated text-[10px] font-semibold text-toned">
-                            {{ initials(reply.lead.name) }}
-                        </span>
-                        <span class="min-w-0 flex-1">
-                            <span class="flex items-baseline gap-2">
-                                <span class="min-w-0 truncate text-[13px] font-medium text-highlighted">{{ reply.lead.name }}</span>
-                                <span class="ms-auto shrink-0 font-mono text-[10.5px] text-dimmed">{{ when(reply.at) }}</span>
-                            </span>
-                            <span class="block truncate text-xs text-muted">{{ reply.body }}</span>
-                            <span
-                                v-if="verdict(reply.classification)"
-                                class="mt-0.5 block text-[11px]"
-                                :class="`text-${verdict(reply.classification)!.color}`"
-                            >{{ verdict(reply.classification)!.label }}</span>
-                        </span>
-                    </ULink>
-                </UCard>
-
-                <UCard
-                    v-if="page.props.wallet"
-                    variant="subtle"
-                >
-                    <template #header>
-                        <div class="flex items-baseline justify-between gap-2">
-                            <h3 class="text-sm font-semibold">
-                                Credits
-                            </h3>
-                            <span class="font-mono text-sm text-highlighted">{{ page.props.wallet.balance.toLocaleString() }}</span>
-                        </div>
-                    </template>
-
-                    <div
-                        v-if="topupPercent !== null"
-                        class="mb-3 h-[3px] overflow-hidden rounded-full bg-accented"
-                    >
-                        <div
-                            class="h-full rounded-full bg-primary"
-                            :style="`width:${topupPercent}%`"
-                        />
-                    </div>
-                    <p
-                        v-if="page.props.wallet.auto_topup_threshold"
-                        class="mb-3 text-xs text-muted"
-                    >
-                        Auto top-up fires at {{ page.props.wallet.auto_topup_threshold.toLocaleString() }}.
-                    </p>
-                    <UButton
-                        :to="relativeUrl(organizationBilling.edit.url({ project: page.props.currentProject!.slug }))"
-                        color="neutral"
-                        variant="subtle"
-                        block
-                        label="Top up"
-                    />
-                </UCard>
-            </div>
-        </div>
+        </section>
     </div>
-
-    <UModal
-        v-model:open="reviewOpen"
-        :ui="{ overlay: 'z-50', content: 'z-50 max-w-6xl' }"
-    >
-        <template #content>
-            <ConversationPanel
-                v-if="reviewConversation"
-                :conversation="reviewConversation"
-                :sent="false"
-                @close="reviewOpen = false"
-            />
-            <div
-                v-else
-                class="max-h-[85vh] overflow-y-auto p-4"
-            >
-                <RedditThreadCard
-                    v-if="reviewThread"
-                    :thread="reviewThread"
-                    @rework="reviewOpen = false"
-                />
-                <SocialPostCard
-                    v-else-if="reviewSocialPost"
-                    :post="reviewSocialPost"
-                    :accounts="review.socialAccounts.filter(account => account.platform === reviewSocialPost!.platform)"
-                    @rework="reviewOpen = false"
-                />
-                <ArticleCard
-                    v-else-if="reviewArticle"
-                    :article="reviewArticle"
-                    expanded
-                    @rework="reviewOpen = false"
-                />
-            </div>
-        </template>
-    </UModal>
 </template>

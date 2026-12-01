@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuideBanner from '@/components/GuideBanner.vue'
 import { Form, Head, router, usePage } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
@@ -33,13 +34,6 @@ function remove () {
         onFinish: () => removing.value = false
     })
 }
-
-const STEPS = [
-    'Create a free account on composio.dev.',
-    'Create a project for Eveil, or use the default one, so it holds nothing else.',
-    'In the developer dashboard (platform.composio.dev), open Settings, then Project Settings, and copy the API key from the API Keys section. It starts with ak_. Not the ck_ key under Sessions & API Key in the Connect space: that one is for MCP clients.',
-    'Paste it below.'
-]
 </script>
 
 <template>
@@ -47,18 +41,10 @@ const STEPS = [
 
     <div class="space-y-4">
         <div class="space-y-2">
-            <p class="text-sm text-muted">
-                Services such as Instagram connect through Composio, whose apps are
-                already approved by each service: you never have to create one of
-                your own. The connections live in your own Composio account, under
-                its free plan. Step by step in the
-                <a
-                    href="https://docs.eveil.cloud/product/integrations"
-                    target="_blank"
-                    rel="noopener"
-                    class="text-primary"
-                >documentation</a>.
-            </p>
+            <GuideBanner
+                summary="One free Composio key connects services such as Instagram, with no app to create."
+                guide="product/integrations#step-by-step"
+            />
 
             <UAlert
                 v-if="page.props.status"
@@ -105,15 +91,6 @@ const STEPS = [
                     {{ configured ? 'Replace the key' : 'Add your key' }}
                 </h2>
             </template>
-
-            <ol class="mb-4 list-decimal space-y-1 ps-5 text-sm text-muted">
-                <li
-                    v-for="step in STEPS"
-                    :key="step"
-                >
-                    {{ step }}
-                </li>
-            </ol>
 
             <UAlert
                 v-if="configured && connections > 0"

@@ -7,13 +7,13 @@
         meta="Last updated: 14/09/2026 · Controller: DRICLE LLP (OC453390), 5 Brayford Square, London E1 0SG, United Kingdom"
     >
         <x-slot:toc>
-            <a href="#collect" style="color:rgba(232,236,242,.7);font-size:14px">1. What we collect</a>
-            <a href="#prospects" style="color:rgba(232,236,242,.7);font-size:14px">2. Prospect data</a>
-            <a href="#mailboxes" style="color:rgba(232,236,242,.7);font-size:14px">3. Mailbox credentials</a>
-            <a href="#ai" style="color:rgba(232,236,242,.7);font-size:14px">4. AI processing</a>
-            <a href="#subprocessors" style="color:rgba(232,236,242,.7);font-size:14px">5. Subprocessors</a>
-            <a href="#rights" style="color:rgba(232,236,242,.7);font-size:14px">6. Your rights</a>
-            <a href="#selfhost" style="color:rgba(232,236,242,.7);font-size:14px">7. Self-hosted instances</a>
+            <a href="#collect" style="color:rgb(var(--m-ink)/.7);font-size:14px">1. What we collect</a>
+            <a href="#prospects" style="color:rgb(var(--m-ink)/.7);font-size:14px">2. Prospect data</a>
+            <a href="#mailboxes" style="color:rgb(var(--m-ink)/.7);font-size:14px">3. Mailbox credentials</a>
+            <a href="#ai" style="color:rgb(var(--m-ink)/.7);font-size:14px">4. AI processing</a>
+            <a href="#subprocessors" style="color:rgb(var(--m-ink)/.7);font-size:14px">5. Subprocessors</a>
+            <a href="#rights" style="color:rgb(var(--m-ink)/.7);font-size:14px">6. Your rights</a>
+            <a href="#selfhost" style="color:rgb(var(--m-ink)/.7);font-size:14px">7. Self-hosted instances</a>
         </x-slot:toc>
 
         <h2 id="collect" class="legal-h2">1. What we collect</h2>
@@ -32,19 +32,19 @@
         <p class="legal-p">On a self-hosted instance, the operator supplies their own AI provider key and chooses the provider and model for each agent; nothing is sent to Eveil or to any provider we choose on the operator's behalf. Provider keys are encrypted at rest the same way mailbox credentials are.</p>
 
         <h2 id="subprocessors" class="legal-h2">5. Subprocessors</h2>
-        <div style="border:1px solid rgba(232,236,242,.1);border-radius:12px;overflow:hidden;margin-bottom:16px">
+        <div style="border:1px solid rgb(var(--m-ink)/.1);border-radius:12px;overflow:hidden;margin-bottom:16px">
             <table style="width:100%;border-collapse:collapse;font-size:14.5px;text-align:left">
                 <thead>
-                    <tr style="background:rgba(232,236,242,.04)">
-                        <th style="padding:12px 16px;font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:rgba(232,236,242,.45);font-weight:500">Subprocessor</th>
-                        <th style="padding:12px 16px;font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:rgba(232,236,242,.45);font-weight:500">Purpose</th>
-                        <th style="padding:12px 16px;font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:rgba(232,236,242,.45);font-weight:500">Region</th>
+                    <tr style="background:rgb(var(--m-ink)/.04)">
+                        <th style="padding:12px 16px;font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--m-ink)/.45);font-weight:500">Subprocessor</th>
+                        <th style="padding:12px 16px;font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--m-ink)/.45);font-weight:500">Purpose</th>
+                        <th style="padding:12px 16px;font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--m-ink)/.45);font-weight:500">Region</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08)">[Infrastructure host]</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);color:rgba(232,236,242,.62)">Application hosting and backups</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);color:rgba(232,236,242,.62)">[region]</td></tr>
-                    <tr><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08)">Stripe</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);color:rgba(232,236,242,.62)">Payments, invoices, and saved payment methods. Card details are held by Stripe; Eveil stores only a customer and payment method reference</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);color:rgba(232,236,242,.62)">EU / US</td></tr>
-                    <tr><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08)">Anthropic</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);color:rgba(232,236,242,.62)">AI agent inference (site analysis, targeting, writing, LinkedIn, X and Bluesky post drafting, Reddit reply drafting, reply handling)</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);color:rgba(232,236,242,.62)">US</td></tr>
+                    <tr><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08)">[Infrastructure host]</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">Application hosting and backups</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">[region]</td></tr>
+                    <tr><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08)">Stripe</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">Payments, invoices, and saved payment methods. Card details are held by Stripe; Eveil stores only a customer and payment method reference</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">EU / US</td></tr>
+                    <tr><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08)">Anthropic</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">AI agent inference (site analysis, targeting, writing, LinkedIn, X and Bluesky post drafting, Reddit reply drafting, reply handling)</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">US</td></tr>
                 </tbody>
             </table>
         </div>

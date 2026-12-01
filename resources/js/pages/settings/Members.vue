@@ -79,7 +79,7 @@ function removeMember (member: Member) {
                     class="space-y-2"
                 >
                     <div class="flex flex-wrap items-center gap-3">
-                        <div class="min-w-0 flex-1">
+                        <div class="min-w-0 flex-1 basis-56 break-words">
                             <p class="font-medium">
                                 {{ member.name }}
                                 <span

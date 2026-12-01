@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuideBanner from '@/components/GuideBanner.vue'
 import { Form, Head, router, usePage } from '@inertiajs/vue3'
 import { ref } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
@@ -41,12 +42,10 @@ const STATUS = {
 
     <div class="space-y-6">
         <div class="space-y-2">
-            <p class="text-sm text-muted">
-                Personal-profile posting only, via LinkedIn's official API. No
-                automation of connection requests or messages: publishing a post
-                is the only thing this connects. The posting cadence is set from
-                the LinkedIn posts queue, not here.
-            </p>
+            <GuideBanner
+                summary="Publishes your posts on your personal profile. Nothing else."
+                guide="product/linkedin#connecting-an-account"
+            />
 
             <UAlert
                 v-if="page.props.status"
@@ -78,7 +77,7 @@ const STATUS = {
                         >
                             {{ account.status === 'expired' ? 'Expired' : 'Expires' }}
                             {{ new Date(account.linkedin_token_expires_at).toLocaleDateString() }}.
-                            LinkedIn connections last 60 days, then need a reconnect.
+                            Reconnect every 60 days.
                         </p>
                     </div>
 

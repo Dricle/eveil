@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
 import { Form, Head, router, usePage, usePoll } from '@inertiajs/vue3'
 import { computed, reactive, ref, watch } from 'vue'
 import LaunchItemRow from '@/components/LaunchItemRow.vue'
@@ -68,29 +69,23 @@ const venue = reactive({ name: '', url: '', kind: 'directory', is_paid: false, p
 <template>
     <Head title="Launch" />
 
-    <div class="space-y-4 p-6">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h2 class="font-medium">
-                    Launch
-                </h2>
-                <p class="text-sm text-muted">
-                    Every place your product can be posted: launch platforms, communities,
-                    review sites and directories. Most have no API, so you post yourself:
-                    Eveil writes the copy for each one and keeps track of where you posted.
-                </p>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <UButton
-                    label="Add a venue"
-                    icon="i-lucide-plus"
-                    color="neutral"
-                    variant="subtle"
-                    @click="addOpen = true"
-                />
-            </div>
-        </div>
+    <div class="space-y-4 p-4 md:p-6">
+        <PageHeader
+            title="Launch"
+            description="Places to post your product. Eveil writes the copy, you post it, Eveil keeps track."
+        >
+            <template #actions>
+                <div class="flex items-center gap-2">
+                    <UButton
+                        label="Add a venue"
+                        icon="i-lucide-plus"
+                        color="neutral"
+                        variant="subtle"
+                        @click="addOpen = true"
+                    />
+                </div>
+            </template>
+        </PageHeader>
 
         <div class="space-y-2">
             <p class="text-sm text-muted">

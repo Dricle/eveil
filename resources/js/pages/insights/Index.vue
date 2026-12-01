@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
@@ -221,27 +222,23 @@ function markAllRead () {
 <template>
     <Head title="Insights" />
 
-    <div class="space-y-4 p-6">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h2 class="font-medium">
-                    Insights
-                </h2>
-                <p class="text-sm text-muted">
-                    What Eveil noticed while reading Reddit and your competitors' sites.
-                </p>
-            </div>
-
-            <UButton
-                icon="i-lucide-check-check"
-                color="neutral"
-                variant="subtle"
-                :label="unreadCount ? `Mark all read (${unreadCount})` : 'All read'"
-                :disabled="!unreadCount"
-                :loading="markingAll"
-                @click="markAllRead"
-            />
-        </div>
+    <div class="space-y-4 p-4 md:p-6">
+        <PageHeader
+            title="Insights"
+            description="What Eveil noticed on Reddit and your competitors' sites."
+        >
+            <template #actions>
+                <UButton
+                    icon="i-lucide-check-check"
+                    color="neutral"
+                    variant="subtle"
+                    :label="unreadCount ? `Mark all read (${unreadCount})` : 'All read'"
+                    :disabled="!unreadCount"
+                    :loading="markingAll"
+                    @click="markAllRead"
+                />
+            </template>
+        </PageHeader>
 
         <UTabs
             v-model="kind"
@@ -263,7 +260,7 @@ function markAllRead () {
                     v-model="competitor"
                     :items="[{ label: 'Every competitor', value: 'all' }, ...competitors.map(name => ({ label: name, value: name }))]"
                     size="sm"
-                    class="w-48"
+                    class="w-full sm:w-48"
                 />
                 <UButton
                     v-if="kind === 'article' && counts.article"

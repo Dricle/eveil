@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T00:00:00Z",
+  "title": "Design System: Eveil",
+  "extensions": {
+    "colorMeta": {
+      "dawn-cyan": { "role": "primary", "displayName": "Dawn Cyan", "tonalRamp": ["oklch(30.2% 0.056 229.695)", "oklch(39.8% 0.07 227.392)", "oklch(45% 0.085 224.283)", "oklch(52% 0.105 223.128)", "oklch(60.9% 0.126 221.723)", "oklch(71.5% 0.143 215.221)", "oklch(78.9% 0.154 211.53)", "oklch(91.7% 0.08 205.041)"] },
+      "dawn-violet": { "role": "secondary", "displayName": "Dawn Violet", "tonalRamp": ["#1c2244", "#2c3668", "#414f94", "#5c6cc0", "#7c8ce4", "#a8b8ff", "#c6d0ff", "#e8ecff"] },
+      "predawn-ink": { "role": "neutral", "displayName": "Pre-dawn Ink", "tonalRamp": ["oklch(14.8% 0.004 228.8)", "oklch(21.8% 0.008 223.9)", "oklch(27.5% 0.011 216.9)", "oklch(37.8% 0.015 216)", "oklch(45% 0.017 213.2)", "oklch(56% 0.021 213.5)", "oklch(72.3% 0.014 214.4)", "oklch(92.5% 0.005 214.3)"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Marketing hero only." },
+      "label": { "displayName": "Label", "purpose": "Eyebrows, field labels, table headers." }
+    },
+    "shadows": [
+      { "name": "product-frame", "value": "0 40px 120px -40px rgba(111,211,236,.35)", "purpose": "Marketing hero screenshot." },
+      { "name": "hero-form", "value": "0 20px 60px -20px rgba(111,211,236,.25)", "purpose": "Marketing URL form." },
+      { "name": "floating-mock", "value": "0 20px 50px -25px rgba(0,0,0,.8)", "purpose": "Marketing illustrative cards." }
+    ],
+    "motion": [
+      { "name": "lift", "value": "transform .25s ease, border-color .25s ease", "purpose": "Marketing card hover." },
+      { "name": "reveal", "value": "opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1)", "purpose": "Marketing scroll entrance." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "App Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single main action of an app view.",
+      "html": "<button class=\"ds-btn\">Run discovery</button>",
+      "css": ".ds-btn{background:oklch(78.9% 0.154 211.53);color:oklch(16.5% 0.006 228);border:0;border-radius:6px;padding:6px 10px;font:500 14px Geist,system-ui,sans-serif;cursor:pointer}.ds-btn:hover{opacity:.75}.ds-btn:focus-visible{outline:2px solid oklch(78.9% 0.154 211.53);outline-offset:2px}"
+    },
+    {
+      "name": "App Quiet Button",
+      "kind": "button",
+      "description": "Default secondary action in the app.",
+      "html": "<button class=\"ds-quiet\">New campaign</button>",
+      "css": ".ds-quiet{background:oklch(22.5% 0.007 224);color:oklch(92.5% 0.005 214.3);border:1px solid oklch(32% 0.012 217);border-radius:6px;padding:6px 10px;font:500 14px Geist,system-ui,sans-serif;cursor:pointer}.ds-quiet:hover{background:oklch(28% 0.011 219)}.ds-quiet:focus-visible{outline:2px solid oklch(78.9% 0.154 211.53);outline-offset:2px}"
+    },
+    {
+      "name": "Marketing CTA",
+      "kind": "button",
+      "refersTo": "button-site-cta",
+      "description": "Public site call to action.",
+      "html": "<button class=\"ds-cta\">Start free</button>",
+      "css": ".ds-cta{background:#6fd3ec;color:#06222c;border:0;border-radius:8px;padding:12px 22px;font:600 15px Sora,sans-serif;cursor:pointer}.ds-cta:hover{background:#a8e6f6}.ds-cta:focus-visible{outline:2px solid #6fd3ec;outline-offset:3px}"
+    },
+    {
+      "name": "Marketing Field",
+      "kind": "input",
+      "refersTo": "field-site",
+      "description": "URL field on the public site.",
+      "html": "<input class=\"ds-field\" type=\"url\" aria-label=\"Your product URL\" placeholder=\"https://yourproduct.com\">",
+      "css": ".ds-field{border:1px solid rgba(232,236,242,.16);background:#0b0e14;color:#e8ecf2;border-radius:9px;padding:12px 14px;font:400 15px 'Geist Mono',monospace}.ds-field:focus{border-color:#6fd3ec;outline:none}"
+    },
+    {
+      "name": "App Nav Item",
+      "kind": "nav",
+      "description": "Sidebar item with a waiting count.",
+      "html": "<a class=\"ds-nav\" href=\"#\" aria-current=\"page\">Inbox<span class=\"ds-count\">6</span></a>",
+      "css": ".ds-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;width:200px;padding:8px 12px;border-radius:8px;background:rgba(34,211,238,.08);box-shadow:inset 2px 0 0 oklch(78.9% 0.154 211.53);color:#e8ecf2;font:500 14px Geist,system-ui,sans-serif;text-decoration:none}.ds-nav:hover{background:rgba(34,211,238,.14)}.ds-nav:focus-visible{outline:2px solid oklch(78.9% 0.154 211.53)}.ds-count{background:oklch(78.9% 0.154 211.53);color:oklch(16.5% 0.006 228);border-radius:9999px;padding:0 6px;font-size:12px}"
+    },
+    {
+      "name": "Marketing Channel Chip",
+      "kind": "chip",
+      "description": "Pill naming a channel.",
+      "html": "<span class=\"ds-chip\">Cold email</span>",
+      "css": ".ds-chip{display:inline-block;border:1px solid rgba(232,236,242,.12);background:#101520;color:rgba(232,236,242,.82);border-radius:9999px;padding:7px 16px;font:400 14px Geist,system-ui,sans-serif}"
+    },
+    {
+      "name": "App Stat Card",
+      "kind": "card",
+      "refersTo": "card-app",
+      "description": "Flat figure block.",
+      "html": "<div class=\"ds-stat\"><span>Replies</span><strong>27</strong><small>8.5% of sends</small></div>",
+      "css": ".ds-stat{display:flex;flex-direction:column;gap:6px;width:200px;padding:16px;border-radius:8px;border:1px solid oklch(24% 0.009 219);background:oklch(19.5% 0.007 224);color:#fff;font:400 14px Geist,system-ui,sans-serif}.ds-stat span,.ds-stat small{color:oklch(72.3% 0.014 214.4)}.ds-stat strong{font:400 24px 'Geist Mono',monospace}"
+    }
+  ],
+  "narrative": {
+    "northStar": "First Light",
+    "overview": "The mark is a sun rising over a horizon. The interface behaves the same way: a quiet ground, and one cool light on whatever woke up or wants the person looking. Calm, plain, exact.\n\nTwo surfaces share the system. The app (Inertia, Vue, Nuxt UI) is an operating console: dense, flat, full width, small text, tabular figures. The marketing site (Blade) may glow and move. The app does not.\n\nTwo audiences are equally important: technical solo founders and business marketing people. Both themes therefore matter. Every surface offers light and dark and follows the system preference. Today the app does (Nuxt UI color mode). The marketing site does too, through --m-* variables.",
+    "keyCharacteristics": ["One accent, Dawn Cyan, spent on action and attention.", "Tonal layers and 1px borders carry depth in the app.", "Mono type for figures, addresses and eyebrow labels.", "Status is said in words, with color as support.", "Light and dark, chosen by the system."],
+    "rules": [
+      { "name": "The One Light Rule", "body": "One solid cyan button per view. Everything else is subtle, outline, ghost or link.", "section": "colors" },
+      { "name": "The Semantic Token Rule", "body": "In the app, color comes from Nuxt UI tokens, never raw hex, so both themes work without extra classes.", "section": "colors" },
+      { "name": "The Readable Light Rule", "body": "WCAG 2.2 AA in both themes. Muted text on the site never goes below site-text at 68 percent alpha. The app light theme uses the cyan 700 step as primary, because the 500 step on white does not reach AA.", "section": "colors" },
+      { "name": "The Sora Stays Outside Rule", "body": "No Sora in the app.", "section": "typography" },
+      { "name": "The Counted Things Rule", "body": "Figures, credits, timers and email addresses are set in mono so they line up and read as data.", "section": "typography" },
+      { "name": "The Glow Stays Outside Rule", "body": "No glow, hover lift, gradient text or ambient motion in the app. Motion there reports state and nothing else.", "section": "elevation" }
+    ],
+    "dos": ["Do ship light and dark for anything new, following the system preference.", "Do use Nuxt UI semantic tokens in the app.", "Do keep one solid cyan action per view.", "Do pair every status color with words.", "Do honor reduced motion."],
+    "donts": ["Don't add glows, lifts, gradient text or decorative motion to the app.", "Don't use Sora in the app.", "Don't wrap an app page in a centred max width.", "Don't write a literal color in a marketing view: use the --m-* variables so both themes follow.", "Don't hardcode hex in app components."]
+  }
+}

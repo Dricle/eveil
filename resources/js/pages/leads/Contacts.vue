@@ -180,19 +180,19 @@ function sourceLabel (contact: Contact) {
                     v-model="table.search.value"
                     icon="i-lucide-search"
                     placeholder="Search name, role, address, company"
-                    class="w-80"
+                    class="w-full sm:w-80"
                 />
 
                 <USelect
                     v-model="status"
                     :items="STATUS_OPTIONS"
-                    class="w-52"
+                    class="w-full sm:w-52"
                 />
 
                 <USelect
                     v-model="source"
                     :items="SOURCE_OPTIONS"
-                    class="w-56"
+                    class="w-full sm:w-56"
                 />
 
                 <UButton

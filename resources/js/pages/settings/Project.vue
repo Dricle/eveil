@@ -33,205 +33,243 @@ watch(() => props.project, (project) => {
     dailyLeadLimit.value = project.daily_lead_limit
     leadLimit.value = project.lead_limit
 })
+
+// One thing at a time: four short screens instead of one long scroll. Panels
+// are hidden, not removed, so a half-typed field survives a tab switch.
+const TABS = [
+    { label: 'General', value: 'general', icon: 'i-lucide-folder-cog' },
+    { label: 'Channels', value: 'channels', icon: 'i-lucide-radio' },
+    { label: 'Brand', value: 'brand', icon: 'i-lucide-palette' },
+    { label: 'Danger zone', value: 'danger', icon: 'i-lucide-triangle-alert' }
+]
+const tab = ref('general')
 </script>
 
 <template>
     <Head title="Project" />
 
     <div class="space-y-4">
-        <UCard>
-            <template #header>
-                <h2 class="font-medium">
-                    Project
-                </h2>
-                <p class="mt-1 text-sm text-muted">
-                    Changing the address re-reads the site and rebuilds the
-                    knowledge base.
-                </p>
-            </template>
-
-            <Form
-                v-slot="{ errors, processing, recentlySuccessful }"
-                v-bind="projectRoutes.update.form({ project: project.slug })"
-                class="space-y-4"
-            >
-                <UFormField
-                    label="Name"
-                    name="name"
-                    :error="errors.name"
-                >
-                    <UInput
-                        v-model="name"
-                        name="name"
-                        required
-                        class="w-full"
-                    />
-                </UFormField>
-
-                <UFormField
-                    label="Website"
-                    name="url"
-                    :error="errors.url"
-                >
-                    <UInput
-                        v-model="url"
-                        name="url"
-                        required
-                        class="w-full"
-                    />
-                </UFormField>
-
-                <!-- Continuous discovery's throttle: how far it may go
-                     before it stops on its own, for today and forever. -->
-                <UFormField
-                    label="New leads per day"
-                    name="daily_lead_limit"
-                    :error="errors.daily_lead_limit"
-                    help="Discovery and contact-finding pause for the rest of the day once this many new leads have been found today. Leave empty for no daily cap. Counts every lead on the project, however it was found."
-                >
-                    <UInput
-                        v-model="dailyLeadLimit"
-                        type="number"
-                        name="daily_lead_limit"
-                        min="1"
-                        placeholder="No daily cap"
-                        class="w-full"
-                    />
-                </UFormField>
-
-                <UFormField
-                    label="New leads, ever"
-                    name="lead_limit"
-                    :error="errors.lead_limit"
-                    help="Discovery and contact-finding stop for good once the project has this many leads in total. Leave empty for no lifetime cap."
-                >
-                    <UInput
-                        v-model="leadLimit"
-                        type="number"
-                        name="lead_limit"
-                        min="1"
-                        placeholder="No lifetime cap"
-                        class="w-full"
-                    />
-                </UFormField>
-
-                <div class="flex items-center gap-3">
-                    <UButton
-                        type="submit"
-                        :loading="processing"
-                        label="Save"
-                    />
-                    <span
-                        v-if="recentlySuccessful"
-                        class="text-sm text-muted"
-                    >Saved.</span>
-                </div>
-            </Form>
-        </UCard>
-
-        <UCard>
-            <template #header>
-                <h2 class="font-medium">
-                    Channels
-                </h2>
-                <p class="mt-1 text-sm text-muted">
-                    Where this project reaches buyers. Each channel's own
-                    screen sets how often it runs.
-                </p>
-            </template>
-
-            <ChannelCards :channels="channels" />
-        </UCard>
-
-        <BrandAssets
-            :assets="project.brand_assets"
-            :brand-style="project.brand_style"
-            :slug="project.slug"
+        <UTabs
+            v-model="tab"
+            :items="TABS"
+            :content="false"
+            class="overflow-x-auto"
+            :ui="{ list: 'w-max min-w-full', trigger: 'shrink-0 grow-0', label: 'overflow-visible' }"
         />
 
-        <UCard class="border-error/60 bg-error/5">
-            <template #header>
-                <h2 class="flex items-center gap-1.5 font-medium text-error">
-                    <UIcon
-                        name="i-lucide-triangle-alert"
-                        class="size-4"
+        <div
+            v-show="tab === 'general'"
+            class="space-y-4"
+        >
+            <UCard>
+                <template #header>
+                    <h2 class="font-medium">
+                        Project
+                    </h2>
+                    <p class="mt-1 text-sm text-muted">
+                        Changing the address re-reads the site and rebuilds the
+                        knowledge base.
+                    </p>
+                </template>
+
+                <Form
+                    v-slot="{ errors, processing, recentlySuccessful }"
+                    v-bind="projectRoutes.update.form({ project: project.slug })"
+                    class="space-y-4"
+                >
+                    <UFormField
+                        label="Name"
+                        name="name"
+                        :error="errors.name"
+                    >
+                        <UInput
+                            v-model="name"
+                            name="name"
+                            required
+                            class="w-full"
+                        />
+                    </UFormField>
+
+                    <UFormField
+                        label="Website"
+                        name="url"
+                        :error="errors.url"
+                    >
+                        <UInput
+                            v-model="url"
+                            name="url"
+                            required
+                            class="w-full"
+                        />
+                    </UFormField>
+
+                    <!-- Continuous discovery's throttle: how far it may go
+                         before it stops on its own, for today and forever. -->
+                    <UFormField
+                        label="New leads per day"
+                        name="daily_lead_limit"
+                        :error="errors.daily_lead_limit"
+                        help="Discovery and contact-finding pause for the rest of the day once this many new leads have been found today. Leave empty for no daily cap. Counts every lead on the project, however it was found."
+                    >
+                        <UInput
+                            v-model="dailyLeadLimit"
+                            type="number"
+                            name="daily_lead_limit"
+                            min="1"
+                            placeholder="No daily cap"
+                            class="w-full"
+                        />
+                    </UFormField>
+
+                    <UFormField
+                        label="New leads, ever"
+                        name="lead_limit"
+                        :error="errors.lead_limit"
+                        help="Discovery and contact-finding stop for good once the project has this many leads in total. Leave empty for no lifetime cap."
+                    >
+                        <UInput
+                            v-model="leadLimit"
+                            type="number"
+                            name="lead_limit"
+                            min="1"
+                            placeholder="No lifetime cap"
+                            class="w-full"
+                        />
+                    </UFormField>
+
+                    <div class="flex items-center gap-3">
+                        <UButton
+                            type="submit"
+                            :loading="processing"
+                            label="Save"
+                        />
+                        <span
+                            v-if="recentlySuccessful"
+                            class="text-sm text-muted"
+                        >Saved.</span>
+                    </div>
+                </Form>
+            </UCard>
+        </div>
+
+        <div
+            v-show="tab === 'channels'"
+            class="space-y-4"
+        >
+            <UCard>
+                <template #header>
+                    <h2 class="font-medium">
+                        Channels
+                    </h2>
+                    <p class="mt-1 text-sm text-muted">
+                        Where this project reaches buyers. Each channel's own
+                        screen sets how often it runs.
+                    </p>
+                </template>
+
+                <ChannelCards :channels="channels" />
+            </UCard>
+        </div>
+
+        <div
+            v-show="tab === 'brand'"
+            class="space-y-4"
+        >
+            <BrandAssets
+                :assets="project.brand_assets"
+                :brand-style="project.brand_style"
+                :slug="project.slug"
+            />
+        </div>
+
+        <div
+            v-show="tab === 'danger'"
+            class="space-y-4"
+        >
+            <UCard class="border-error/60 bg-error/5">
+                <template #header>
+                    <h2 class="flex items-center gap-1.5 font-medium text-error">
+                        <UIcon
+                            name="i-lucide-triangle-alert"
+                            class="size-4"
+                        />
+                        Delete all companies
+                    </h2>
+                </template>
+
+                <p class="text-sm text-muted">
+                    Deletes every company found for this project, along with
+                    their notes and fit scores. Leads are untouched - a discovery
+                    run finds them again from nothing. This cannot be undone.
+                </p>
+
+                <template #footer>
+                    <UButton
+                        color="error"
+                        variant="solid"
+                        icon="i-lucide-triangle-alert"
+                        label="Delete all companies"
+                        @click="confirmingCompanyDelete = true"
                     />
-                    Delete all companies
-                </h2>
-            </template>
+                </template>
+            </UCard>
 
-            <p class="text-sm text-muted">
-                Deletes every company found for this project, along with
-                their notes and fit scores. Leads are untouched - a discovery
-                run finds them again from nothing. This cannot be undone.
-            </p>
+            <UCard class="border-error/60 bg-error/5">
+                <template #header>
+                    <h2 class="flex items-center gap-1.5 font-medium text-error">
+                        <UIcon
+                            name="i-lucide-triangle-alert"
+                            class="size-4"
+                        />
+                        Delete all leads
+                    </h2>
+                </template>
 
-            <template #footer>
-                <UButton
-                    color="error"
-                    variant="solid"
-                    icon="i-lucide-triangle-alert"
-                    label="Delete all companies"
-                    @click="confirmingCompanyDelete = true"
-                />
-            </template>
-        </UCard>
+                <p class="text-sm text-muted">
+                    Deletes every lead found for this project, along with their
+                    notes and message history. Companies are untouched. This
+                    cannot be undone.
+                </p>
 
-        <UCard class="border-error/60 bg-error/5">
-            <template #header>
-                <h2 class="flex items-center gap-1.5 font-medium text-error">
-                    <UIcon
-                        name="i-lucide-triangle-alert"
-                        class="size-4"
+                <template #footer>
+                    <UButton
+                        color="error"
+                        variant="solid"
+                        icon="i-lucide-triangle-alert"
+                        label="Delete all leads"
+                        @click="confirmingLeadDelete = true"
                     />
-                    Delete all leads
-                </h2>
-            </template>
+                </template>
+            </UCard>
 
-            <p class="text-sm text-muted">
-                Deletes every lead found for this project, along with their
-                notes and message history. Companies are untouched. This
-                cannot be undone.
-            </p>
+            <UCard class="border-error/60 bg-error/5">
+                <template #header>
+                    <h2 class="flex items-center gap-1.5 font-medium text-error">
+                        <UIcon
+                            name="i-lucide-triangle-alert"
+                            class="size-4"
+                        />
+                        Delete this project
+                    </h2>
+                </template>
 
-            <template #footer>
-                <UButton
-                    color="error"
-                    variant="solid"
-                    icon="i-lucide-triangle-alert"
-                    label="Delete all leads"
-                    @click="confirmingLeadDelete = true"
-                />
-            </template>
-        </UCard>
+                <p class="text-sm text-muted">
+                    Deleting <strong>{{ project.name }}</strong> also
+                    deletes its leads, companies and campaigns. This cannot be
+                    undone.
+                </p>
 
-        <UCard class="border-error/60 bg-error/5">
-            <template #header>
-                <h2 class="flex items-center gap-1.5 font-medium text-error">
-                    <UIcon
-                        name="i-lucide-triangle-alert"
-                        class="size-4"
+                <template #footer>
+                    <UButton
+                        color="error"
+                        variant="solid"
+                        icon="i-lucide-triangle-alert"
+                        label="Delete project"
+                        @click="confirmingDelete = true"
                     />
-                    Delete this project
-                </h2>
-            </template>
-
-            <p class="text-sm text-muted">
-                Deleting <strong>{{ project.name }}</strong> also
-                deletes its leads, companies and campaigns. This cannot be
-                undone.
-            </p>
-
-            <template #footer>
-                <UButton
-                    color="error"
-                    variant="solid"
-                    icon="i-lucide-triangle-alert"
-                    label="Delete project"
-                    @click="confirmingDelete = true"
-                />
-            </template>
-        </UCard>
+                </template>
+            </UCard>
+        </div>
     </div>
 
     <UModal

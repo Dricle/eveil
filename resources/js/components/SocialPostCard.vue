@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, router, usePage } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
+import PostPreview from '@/components/PostPreview.vue'
 import { openEvieChat } from '@/composables/useChatPanel'
 import { PLATFORM_LABEL, PLATFORM_LIMIT, postLength } from '@/lib/social'
 import { relativeUrl } from '@/lib/utils'
@@ -229,6 +230,15 @@ function promote () {
         onFinish: () => promoting.value = false
     })
 }
+
+// The one picture or video that actually goes out, which is what the preview
+// shows. The others stay below, to pick from.
+const publishedMedia = computed(() => {
+    const image = props.post.image_url ?? props.post.images?.find(item => item.selected)?.url ?? null
+    const video = props.post.video_url && (props.post.publish_video || !image) ? props.post.video_url : null
+
+    return { image, video }
+})
 </script>
 
 <template>
@@ -349,15 +359,63 @@ function promote () {
             {{ post.evidence }}
         </p>
 
+        <Form
+            v-if="editing"
+            v-slot="{ errors, processing }"
+            v-bind="socialPostRoutes.update.form({ project: slug, social_post: post.id })"
+            class="space-y-2"
+            :options="{ preserveScroll: true }"
+            @success="editing = false"
+        >
+            <UFormField
+                name="body"
+                :error="errors.body"
+            >
+                <UTextarea
+                    v-model="editBody"
+                    name="body"
+                    :rows="4"
+                    class="w-full"
+                />
+            </UFormField>
+            <UButton
+                type="submit"
+                size="xs"
+                label="Save"
+                :loading="processing"
+            />
+        </Form>
+
+        <PostPreview
+            :platform="post.platform"
+            :body="editing ? editBody : post.body"
+            :account="post.social_account ?? activeAccounts[0] ?? accounts[0]"
+            :image-url="publishedMedia.video ? null : publishedMedia.image"
+            :video-url="publishedMedia.video"
+            :video-size="post.video_size"
+            :published-at="post.published_at"
+        />
+
+        <p
+            v-if="post.status === 'draft'"
+            class="text-xs"
+            :class="length > limit ? 'text-error' : 'text-dimmed'"
+        >
+            {{ length }} / {{ limit }}
+        </p>
+
         <div
             v-if="post.image_url || post.platform === 'instagram' || post.video_url || post.making_video || post.status === 'draft'"
             class="space-y-2"
         >
             <!-- Every picture drawn and the video, side by side: on a draft, the
                  one ringed is what goes out, and a click picks another. -->
-            <div class="flex flex-wrap items-start gap-3">
+            <div
+                v-if="choosing || post.drawing_image || (post.making_video && !post.video_url)"
+                class="flex flex-wrap items-start gap-3"
+            >
                 <figure
-                    v-for="image in shownImages"
+                    v-for="image in (choosing ? shownImages : [])"
                     :key="image.id"
                     class="relative size-56 shrink-0 overflow-hidden rounded-lg ring-2 transition"
                     :class="mediaRing(isPicked('image', image.id))"
@@ -411,7 +469,7 @@ function promote () {
                 </div>
 
                 <figure
-                    v-if="post.video_url && (choosing || post.publish_video || !shownImages.length)"
+                    v-if="post.video_url && choosing"
                     class="relative h-56 shrink-0 overflow-hidden rounded-lg bg-black ring-2 transition"
                     :class="mediaRing(isPicked('video'))"
                     :style="{ aspectRatio: `${post.video_size[0]} / ${post.video_size[1]}` }"
@@ -518,47 +576,6 @@ function promote () {
                 />
             </div>
         </div>
-
-        <Form
-            v-if="editing"
-            v-slot="{ errors, processing }"
-            v-bind="socialPostRoutes.update.form({ project: slug, social_post: post.id })"
-            class="space-y-2"
-            :options="{ preserveScroll: true }"
-            @success="editing = false"
-        >
-            <UFormField
-                name="body"
-                :error="errors.body"
-            >
-                <UTextarea
-                    v-model="editBody"
-                    name="body"
-                    :rows="4"
-                    class="w-full"
-                />
-            </UFormField>
-            <UButton
-                type="submit"
-                size="xs"
-                label="Save"
-                :loading="processing"
-            />
-        </Form>
-        <p
-            v-else
-            class="whitespace-pre-line text-sm"
-        >
-            {{ post.body }}
-        </p>
-
-        <p
-            v-if="post.status === 'draft'"
-            class="text-xs"
-            :class="length > limit ? 'text-error' : 'text-dimmed'"
-        >
-            {{ length }} / {{ limit }}
-        </p>
 
         <a
             v-if="post.url"

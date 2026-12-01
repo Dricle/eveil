@@ -9,7 +9,7 @@ You set this up once per organization. Every project in the organization then us
 1. **Create a Composio account.** Go to [composio.dev](https://composio.dev) and sign up. The free plan is enough: publishing a post takes a handful of calls.
 2. **Pick the project for Eveil.** Composio groups connections into projects inside your Composio organization. Use the default one, or create one just for Eveil if you also use Composio for something else, so the key you give Eveil reaches nothing else.
 3. **Copy the project's API key.** In Composio's developer dashboard ([platform.composio.dev](https://platform.composio.dev)), open **Settings → Project Settings** and copy the key from the **API Keys** section. It starts with `ak_`. Two other keys look similar and do not work here: the `ck_` key under **Sessions & API Key** in Composio's **Connect** space (it is for MCP clients such as Claude), and an organization access token (it opens every project you have). Eveil refuses a `ck_` key when you paste it.
-4. **Paste it into Eveil.** Open **Settings → Composio** (under the Organization group) and paste the key. It is encrypted and never shown again.
+4. **Paste it into Eveil.** Open **Settings → Composio** (under the Connections group) and paste the key. It is encrypted and never shown again.
 5. **Connect the service.** For Instagram, open **Settings → Instagram** and click **Connect an Instagram account**: you authorize it on Composio's page, then come back to Eveil. See [Posting to X, Bluesky and Instagram](/product/social).
 
 ## Changing or removing the key

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3'
+import { Link, router, usePage } from '@inertiajs/vue3'
 import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import AppLogo from '@/components/AppLogo.vue'
 import ChatPanel from '@/components/chat/ChatPanel.vue'
 import ChatToggleButton from '@/components/chat/ChatToggleButton.vue'
@@ -32,6 +32,14 @@ import targets from '@/routes/targets'
 const page = usePage()
 
 const open = ref(true)
+
+// Below `lg` the sidebar is a slide-over: picking a page has to close it, or
+// the page just chosen stays hidden behind it.
+watch(() => page.url, () => {
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+        open.value = false
+    }
+})
 
 // `chatOpen` itself lives in `useChatPanel` (a module-scoped singleton, not a
 // local ref): a page outside this layout - the Dashboard's "Discuss with
@@ -112,46 +120,42 @@ const items = computed<NavigationMenuItem[]>(() => {
                 ? { label: navCounts.value.insights, color: 'primary', variant: 'solid' }
                 : undefined
         },
+        { label: 'Email', type: 'label' },
         {
-            label: 'Email',
-            icon: 'i-lucide-mail',
-            defaultOpen: true,
-            children: [
-                {
-                    label: 'Targets',
-                    icon: 'i-lucide-crosshair',
-                    to: relativeUrl(targets.index.url({ project: project.slug })),
-                    active: isCurrent(targets.index.url({ project: project.slug })) || page.url.startsWith(`/app/${project.slug}/discovery-runs`),
-                    badge: navCounts.value?.targets
-                        ? { label: navCounts.value.targets, color: 'neutral', variant: 'ghost' }
-                        : undefined
-                },
-                {
-                    label: 'Leads',
-                    icon: 'i-lucide-building-2',
-                    to: relativeUrl(companies.index.url({ project: project.slug })),
-                    active: isCurrent(companies.index.url({ project: project.slug })),
-                    badge: navCounts.value?.leads
-                        ? { label: navCounts.value.leads, color: 'neutral', variant: 'ghost' }
-                        : undefined
-                },
-                {
-                    label: 'Campaigns',
-                    icon: 'i-lucide-send',
-                    to: relativeUrl(campaigns.index.url({ project: project.slug })),
-                    active: isCurrent(campaigns.index.url({ project: project.slug }))
-                },
-                {
-                    label: 'Inbox',
-                    icon: 'i-lucide-inbox',
-                    to: relativeUrl(inbox.url({ project: project.slug })),
-                    active: isCurrent(inbox.url({ project: project.slug })),
-                    badge: navCounts.value?.inbox
-                        ? { label: navCounts.value.inbox, color: 'primary', variant: 'solid' }
-                        : undefined
-                }
-            ]
+            label: 'Targets',
+            icon: 'i-lucide-crosshair',
+            to: relativeUrl(targets.index.url({ project: project.slug })),
+            active: isCurrent(targets.index.url({ project: project.slug })) || page.url.startsWith(`/app/${project.slug}/discovery-runs`),
+            badge: navCounts.value?.targets
+                ? { label: navCounts.value.targets, color: 'neutral', variant: 'ghost' }
+                : undefined
         },
+        {
+            label: 'Leads',
+            icon: 'i-lucide-building-2',
+            to: relativeUrl(companies.index.url({ project: project.slug })),
+            active: isCurrent(companies.index.url({ project: project.slug })),
+            badge: navCounts.value?.leads
+                ? { label: navCounts.value.leads, color: 'neutral', variant: 'ghost' }
+                : undefined
+        },
+        {
+            label: 'Campaigns',
+            icon: 'i-lucide-send',
+            to: relativeUrl(campaigns.index.url({ project: project.slug })),
+            active: isCurrent(campaigns.index.url({ project: project.slug }))
+        },
+        {
+            label: 'Inbox',
+            icon: 'i-lucide-inbox',
+            to: relativeUrl(inbox.url({ project: project.slug })),
+            active: isCurrent(inbox.url({ project: project.slug })),
+            badge: navCounts.value?.inbox
+                ? { label: navCounts.value.inbox, color: 'primary', variant: 'solid' }
+                : undefined
+        },
+
+        { label: 'Channels', type: 'label' },
 
         // One entry per network, so a first-time user sees at a glance where
         // Eveil posts. All of them open the same queue page.
@@ -202,6 +206,8 @@ const items = computed<NavigationMenuItem[]>(() => {
                 : undefined
         },
 
+        { label: 'Setup', type: 'label' },
+
         {
             label: 'Settings',
             icon: 'i-lucide-settings',
@@ -212,6 +218,30 @@ const items = computed<NavigationMenuItem[]>(() => {
         }
     ]
 })
+
+// The phone bar carries what gets done away from a desk: see what happened,
+// clear what waits, answer. Everything else is behind "Menu".
+const bottomBar = computed(() => {
+    const project = page.props.currentProject
+
+    if (project === null) {
+        return []
+    }
+
+    const home = relativeUrl(dashboard.url({ project: project.slug }))
+    const replies = relativeUrl(inbox.url({ project: project.slug }))
+
+    return [
+        { label: 'Home', icon: 'i-lucide-house', to: home, active: page.url === home },
+        { label: 'To review', icon: 'i-lucide-list-checks', to: `${home}#review`, active: page.url === `${home}#review` },
+        { label: 'Inbox', icon: 'i-lucide-inbox', to: replies, active: page.url.startsWith(replies), count: navCounts.value?.inbox }
+    ]
+})
+
+// The full banner for a broken mailbox lives on the dashboard only: the pill
+// in the top bar already says it everywhere else, and a banner on every screen
+// pushed the actual page below the fold.
+const brokenAlerts = computed(() => page.component === 'Dashboard' ? page.props.setup?.broken ?? [] : [])
 
 // The project list is the switcher, not a nav entry: every screen below the
 // dashboard belongs to one project, so choosing it is context, not navigation.
@@ -324,11 +354,11 @@ const userMenu = computed<DropdownMenuItem[][]>(() => [
 <template>
     <!-- h-screen rather than the docs' flex-1: this layout IS the page frame,
          there is no outer flex parent to grow inside of. -->
-    <div class="flex h-screen w-full">
+    <div class="flex h-dvh w-full">
         <USidebar
             v-model:open="open"
             collapsible="icon"
-            :ui="{ container: 'h-full bg-[oklch(14.2%_0.005_229)]' }"
+            :ui="{ footer: 'flex-col items-stretch', container: 'h-full bg-muted dark:bg-[oklch(14.2%_0.005_229)]' }"
         >
             <template #header>
                 <!-- The mark, not a switcher: an organization and a project
@@ -350,6 +380,15 @@ const userMenu = computed<DropdownMenuItem[][]>(() => [
             />
 
             <template #footer>
+                <!-- Follows the system until somebody picks otherwise. The
+                     collapsed sidebar has no room for the select. -->
+                <UColorModeSelect
+                    v-if="open"
+                    class="w-full"
+                    aria-label="Theme"
+                />
+                <UColorModeButton v-else />
+
                 <UDropdownMenu
                     :items="userMenu"
                     class="w-full"
@@ -368,9 +407,10 @@ const userMenu = computed<DropdownMenuItem[][]>(() => [
 
         <div class="flex min-w-0 flex-1 flex-col overflow-hidden bg-default">
             <div
-                class="flex h-[52px] shrink-0 items-center gap-1 border-b border-default px-4"
+                class="flex h-[52px] shrink-0 items-center gap-1 border-b border-default px-2 md:px-4"
             >
                 <UButton
+                    :class="{ 'max-md:hidden': bottomBar.length }"
                     icon="i-lucide-panel-left"
                     color="neutral"
                     variant="ghost"
@@ -391,13 +431,13 @@ const userMenu = computed<DropdownMenuItem[][]>(() => [
                             variant="ghost"
                             size="sm"
                             trailing-icon="i-lucide-chevron-down"
-                            class="min-w-0 max-w-48 gap-1.5 font-medium text-muted"
+                            class="max-w-48 min-w-0 gap-1.5 font-medium text-muted max-sm:shrink-0"
                             :ui="{ trailingIcon: 'size-3 opacity-50', label: 'truncate' }"
                         >
                             <span class="grid size-[18px] shrink-0 place-items-center rounded-[5px] bg-accented text-[9.5px] font-semibold text-toned">
                                 {{ currentOrganization?.name.charAt(0).toUpperCase() }}
                             </span>
-                            <span class="truncate">{{ currentOrganization?.name ?? 'No organization' }}</span>
+                            <span class="truncate max-sm:sr-only">{{ currentOrganization?.name ?? 'No organization' }}</span>
                         </UButton>
 
                         <template #item-leading="{ item }">
@@ -470,8 +510,8 @@ const userMenu = computed<DropdownMenuItem[][]>(() => [
                     </UDropdownMenu>
 
                     <template v-if="currentSectionLabel">
-                        <span class="text-dimmed">/</span>
-                        <span class="shrink-0 px-1.5 text-muted">{{ currentSectionLabel }}</span>
+                        <span class="text-dimmed max-lg:hidden">/</span>
+                        <span class="shrink-0 px-1.5 text-muted max-lg:hidden">{{ currentSectionLabel }}</span>
                     </template>
                 </div>
 
@@ -482,7 +522,7 @@ const userMenu = computed<DropdownMenuItem[][]>(() => [
                      that stopped itself is easy to miss on a page that never
                      mentions mailboxes, so it gets a permanent pill here on
                      top of the full alert below. -->
-                <div class="ml-auto flex items-center gap-2">
+                <div class="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
                     <!-- Evie is a project's chat, not the app's: every chat
                          route lives under `{project:slug}`, so the panel has
                          nothing to talk to on a page reachable with none
@@ -498,6 +538,8 @@ const userMenu = computed<DropdownMenuItem[][]>(() => [
                         :label="page.props.setup.broken.length === 1
                             ? '1 mailbox paused'
                             : `${page.props.setup.broken.length} mailboxes paused`"
+                        :aria-label="`${page.props.setup.broken.length} mailbox(es) paused`"
+                        :ui="{ label: 'max-lg:hidden' }"
                         icon="i-lucide-mail-warning"
                         color="error"
                         variant="subtle"
@@ -509,6 +551,7 @@ const userMenu = computed<DropdownMenuItem[][]>(() => [
                         v-if="page.props.wallet"
                         :href="relativeUrl(organizationBilling.edit.url({ project: page.props.currentProject!.slug }))"
                         :label="`${page.props.wallet.balance.toLocaleString()} credits`"
+                        class="max-sm:hidden"
                         icon="i-lucide-coins"
                         color="neutral"
                         variant="subtle"
@@ -523,7 +566,7 @@ const userMenu = computed<DropdownMenuItem[][]>(() => [
                      queue, and without a mailbox a campaign can be written and
                      activated and still never send anything. -->
                 <div
-                    v-if="page.props.setup?.provider || page.props.setup?.mailbox || page.props.setup?.broken?.length"
+                    v-if="page.props.setup?.provider || page.props.setup?.mailbox || brokenAlerts.length"
                     class="space-y-2 px-4 pt-4"
                 >
                     <UAlert
@@ -553,7 +596,7 @@ const userMenu = computed<DropdownMenuItem[][]>(() => [
                          printed verbatim because it names the setting to
                          change; a paraphrase of it would not. -->
                     <UAlert
-                        v-for="mailbox in page.props.setup?.broken ?? []"
+                        v-for="mailbox in brokenAlerts"
                         :key="mailbox.id"
                         color="error"
                         variant="subtle"
@@ -570,6 +613,44 @@ const userMenu = computed<DropdownMenuItem[][]>(() => [
 
                 <slot />
             </div>
+
+            <nav
+                v-if="bottomBar.length"
+                aria-label="Main"
+                class="flex shrink-0 border-t border-default bg-default pb-[env(safe-area-inset-bottom)] md:hidden"
+            >
+                <Link
+                    v-for="item in bottomBar"
+                    :key="item.label"
+                    :href="item.to"
+                    :aria-current="item.active ? 'page' : undefined"
+                    class="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium"
+                    :class="item.active ? 'text-primary' : 'text-muted'"
+                >
+                    <span class="relative">
+                        <UIcon
+                            :name="item.icon"
+                            class="size-5"
+                        />
+                        <span
+                            v-if="item.count"
+                            class="absolute -top-1.5 left-3 rounded-full bg-primary px-1 text-[10px] leading-4 text-inverted"
+                        >{{ item.count }}</span>
+                    </span>
+                    {{ item.label }}
+                </Link>
+                <button
+                    type="button"
+                    class="flex min-h-14 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted"
+                    @click="open = !open"
+                >
+                    <UIcon
+                        name="i-lucide-menu"
+                        class="size-5"
+                    />
+                    Menu
+                </button>
+            </nav>
         </div>
 
         <ChatPanel

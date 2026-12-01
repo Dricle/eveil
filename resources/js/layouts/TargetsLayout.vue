@@ -2,6 +2,7 @@
 import { router, usePage } from '@inertiajs/vue3'
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { computed, ref } from 'vue'
+import SectionLayout from '@/components/SectionLayout.vue'
 import { relativeUrl } from '@/lib/utils'
 import targets from '@/routes/targets'
 import type { TargetProfile } from '@/types'
@@ -72,8 +73,11 @@ const subtitle = computed(() => {
 </script>
 
 <template>
-    <div class="flex h-full flex-1">
-        <aside class="flex w-72 shrink-0 flex-col overflow-y-auto border-e border-default">
+    <SectionLayout
+        back-label="All target profiles"
+        aside-class="md:w-72"
+    >
+        <template #aside>
             <div class="p-3 pb-1">
                 <h3 class="font-semibold text-highlighted">
                     Target profiles
@@ -173,21 +177,19 @@ const subtitle = computed(() => {
                     />
                 </UDropdownMenu>
             </div>
-        </aside>
+        </template>
 
-        <div class="min-w-0 flex-1 space-y-4 overflow-y-auto p-4">
-            <UAlert
-                v-if="derivationError"
-                color="error"
-                variant="subtle"
-                icon="i-lucide-triangle-alert"
-                title="The last derivation failed"
-                :description="derivationError"
-            />
+        <UAlert
+            v-if="derivationError"
+            color="error"
+            variant="subtle"
+            icon="i-lucide-triangle-alert"
+            title="The last derivation failed"
+            :description="derivationError"
+        />
 
-            <slot />
-        </div>
-    </div>
+        <slot />
+    </SectionLayout>
 
     <UModal
         v-model:open="confirmingReplace"

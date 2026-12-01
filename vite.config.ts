@@ -41,8 +41,19 @@ export default defineConfig({
                     secondary: 'violet',
                     neutral: 'mist'
                 },
+                // One tab style across the app.
+                tabs: {
+                    defaultVariants: {
+                        variant: 'link'
+                    }
+                },
                 // Menus portal into <body> with no z-index of their own, so the
                 // sidebar's fixed `z-10` container paints over them.
+                selectMenu: {
+                    slots: {
+                        content: 'z-50'
+                    }
+                },
                 dropdownMenu: {
                     slots: {
                         content: 'z-20'

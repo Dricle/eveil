@@ -203,13 +203,13 @@ function preview (step: Step) {
 <template>
     <Head :title="campaign.name" />
 
-    <div class="space-y-6 p-6">
+    <div class="space-y-6 p-4 md:p-6">
         <CampaignHeader
             :campaign="campaign"
             tab="sequence"
         />
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div class="space-y-3">
                 <div
                     v-for="(step, index) in campaign.steps"

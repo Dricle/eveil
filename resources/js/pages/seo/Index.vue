@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
 import { Form, Head, router, usePage, usePoll } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import ArticleCard from '@/components/ArticleCard.vue'
@@ -57,51 +58,47 @@ function generate () {
 <template>
     <Head title="SEO" />
 
-    <div class="space-y-4 p-6">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h2 class="font-medium">
-                    SEO articles
-                </h2>
-                <p class="text-sm text-muted">
-                    Articles for your own blog, on what your buyers search for and
-                    your site does not answer yet. Copy one into your blog, then
-                    mark it published with the address it went live at.
-                </p>
-            </div>
+    <div class="space-y-4 p-4 md:p-6">
+        <PageHeader
+            title="SEO articles"
+            description="Articles on what your buyers search for. Copy one into your blog, then mark it published."
+        >
+            <template #actions>
+                <div class="flex max-w-full flex-wrap items-end gap-3">
+                    <Form
+                        v-slot="{ processing }"
+                        v-bind="articleRoutes.cadence.form({ project: page.props.currentProject!.slug })"
+                        class="flex max-w-full flex-wrap items-end gap-3"
+                    >
+                        <UFormField label="New article">
+                            <USelect
+                                v-model="cadence"
+                                name="article_frequency"
+                                :items="FREQUENCIES"
+                                class="w-44"
+                            />
+                        </UFormField>
 
-            <div class="flex items-end gap-3">
-                <Form
-                    v-slot="{ processing }"
-                    v-bind="articleRoutes.cadence.form({ project: page.props.currentProject!.slug })"
-                    class="flex items-end gap-3"
-                >
-                    <UFormField label="New article">
-                        <USelect
-                            v-model="cadence"
-                            name="article_frequency"
-                            :items="FREQUENCIES"
-                            class="w-44"
+                        <UButton
+                            type="submit"
+                            label="Save"
+                            color="neutral"
+                            variant="subtle"
+                            :loading="processing"
                         />
-                    </UFormField>
+                    </Form>
 
                     <UButton
-                        type="submit"
-                        label="Save"
-                        :loading="processing"
+                        icon="i-lucide-pen-line"
+                        color="neutral"
+                        variant="subtle"
+                        label="Write one now"
+                        :loading="generating"
+                        @click="generate"
                     />
-                </Form>
-
-                <UButton
-                    icon="i-lucide-pen-line"
-                    color="neutral"
-                    variant="subtle"
-                    label="Write one now"
-                    :loading="generating"
-                    @click="generate"
-                />
-            </div>
-        </div>
+                </div>
+            </template>
+        </PageHeader>
 
         <UAlert
             v-if="page.props.status"

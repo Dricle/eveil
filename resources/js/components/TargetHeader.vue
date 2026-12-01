@@ -68,7 +68,7 @@ const items = computed<NavigationMenuItem[]>(() => props.profile === null
                         label="Edited by you"
                     />
                 </div>
-                <h2 class="truncate text-lg font-semibold text-highlighted">
+                <h2 class="line-clamp-2 text-lg font-semibold text-highlighted">
                     {{ profile?.name ?? 'New profile' }}
                 </h2>
             </div>
@@ -92,6 +92,7 @@ const items = computed<NavigationMenuItem[]>(() => props.profile === null
         <UNavigationMenu
             v-if="profile"
             :items="items"
+            highlight
         />
     </div>
 </template>

@@ -150,7 +150,7 @@ async function copy () {
                 class="size-4 animate-spin text-muted"
             />
 
-            <div class="ml-auto flex items-center gap-2">
+            <div class="ml-auto flex flex-wrap items-center gap-2">
                 <template v-if="item.state !== 'dismissed'">
                     <UButton
                         :label="item.draft ? 'Rewrite copy' : 'Write copy'"
@@ -169,12 +169,14 @@ async function copy () {
                         <UButton
                             label="Mark posted"
                             icon="i-lucide-check"
+                            color="neutral"
+                            variant="subtle"
                             size="sm"
                         />
 
                         <template #content>
                             <form
-                                class="flex w-80 flex-col gap-2 p-3"
+                                class="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 p-3"
                                 @submit.prevent="markPosted"
                             >
                                 <UFormField

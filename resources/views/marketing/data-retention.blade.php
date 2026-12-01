@@ -7,30 +7,30 @@
         meta="Last updated: 14/09/2026 · Periods below are Eveil's own policy, not a third-party standard"
     >
         <x-slot:toc>
-            <a href="#defaults" style="color:rgba(232,236,242,.7);font-size:14px">1. Default periods</a>
-            <a href="#purge" style="color:rgba(232,236,242,.7);font-size:14px">2. Enforcement</a>
-            <a href="#erasure" style="color:rgba(232,236,242,.7);font-size:14px">3. Erasure and the hash</a>
-            <a href="#suppression" style="color:rgba(232,236,242,.7);font-size:14px">4. Suppression layers</a>
-            <a href="#operator" style="color:rgba(232,236,242,.7);font-size:14px">5. Operator tuning</a>
+            <a href="#defaults" style="color:rgb(var(--m-ink)/.7);font-size:14px">1. Default periods</a>
+            <a href="#purge" style="color:rgb(var(--m-ink)/.7);font-size:14px">2. Enforcement</a>
+            <a href="#erasure" style="color:rgb(var(--m-ink)/.7);font-size:14px">3. Erasure and the hash</a>
+            <a href="#suppression" style="color:rgb(var(--m-ink)/.7);font-size:14px">4. Suppression layers</a>
+            <a href="#operator" style="color:rgb(var(--m-ink)/.7);font-size:14px">5. Operator tuning</a>
         </x-slot:toc>
 
         <h2 id="defaults" class="legal-h2" style="margin-bottom:16px">1. Default periods</h2>
-        <div style="border:1px solid rgba(232,236,242,.1);border-radius:12px;overflow:hidden;margin-bottom:32px">
+        <div style="border:1px solid rgb(var(--m-ink)/.1);border-radius:12px;overflow:hidden;margin-bottom:32px">
             <table style="width:100%;border-collapse:collapse;font-size:14.5px;text-align:left">
                 <thead>
-                    <tr style="background:rgba(232,236,242,.04)">
-                        <th style="padding:12px 16px;font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:rgba(232,236,242,.45);font-weight:500">Data</th>
-                        <th style="padding:12px 16px;font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:rgba(232,236,242,.45);font-weight:500">Kept for</th>
-                        <th style="padding:12px 16px;font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:rgba(232,236,242,.45);font-weight:500">Then</th>
+                    <tr style="background:rgb(var(--m-ink)/.04)">
+                        <th style="padding:12px 16px;font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--m-ink)/.45);font-weight:500">Data</th>
+                        <th style="padding:12px 16px;font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--m-ink)/.45);font-weight:500">Kept for</th>
+                        <th style="padding:12px 16px;font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--m-ink)/.45);font-weight:500">Then</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08)">Uncontacted prospects</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);font-family:'Geist Mono',monospace;font-size:13px;color:#6fd3ec">6 months</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);color:rgba(232,236,242,.62)">Deleted outright</td></tr>
-                    <tr><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08)">Contacted prospects</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);font-family:'Geist Mono',monospace;font-size:13px;color:#6fd3ec">3 years after last contact</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);color:rgba(232,236,242,.62)">Deleted outright</td></tr>
-                    <tr><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08)">Reply threads</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);font-family:'Geist Mono',monospace;font-size:13px;color:#6fd3ec">Tied to the lead</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);color:rgba(232,236,242,.62)">Subject and body cleared when the lead is</td></tr>
-                    <tr><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08)">AI agent run payloads (input/output)</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);font-family:'Geist Mono',monospace;font-size:13px;color:#6fd3ec">90 days</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);color:rgba(232,236,242,.62)">Cleared; run metadata (model, duration, cost) stays</td></tr>
-                    <tr><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08)">Suppression entries</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);font-family:'Geist Mono',monospace;font-size:13px;color:#6fd3ec">Indefinite</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);color:rgba(232,236,242,.62)">Never removed; checked before every send</td></tr>
-                    <tr><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08)">Closed accounts</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);font-family:'Geist Mono',monospace;font-size:13px;color:#6fd3ec">[not yet decided]</td><td style="padding:13px 16px;border-top:1px solid rgba(232,236,242,.08);color:rgba(232,236,242,.62)">[not yet decided]</td></tr>
+                    <tr><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08)">Uncontacted prospects</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);font-family:'Geist Mono',monospace;font-size:13px;color:var(--m-accent)">6 months</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">Deleted outright</td></tr>
+                    <tr><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08)">Contacted prospects</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);font-family:'Geist Mono',monospace;font-size:13px;color:var(--m-accent)">3 years after last contact</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">Deleted outright</td></tr>
+                    <tr><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08)">Reply threads</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);font-family:'Geist Mono',monospace;font-size:13px;color:var(--m-accent)">Tied to the lead</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">Subject and body cleared when the lead is</td></tr>
+                    <tr><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08)">AI agent run payloads (input/output)</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);font-family:'Geist Mono',monospace;font-size:13px;color:var(--m-accent)">90 days</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">Cleared; run metadata (model, duration, cost) stays</td></tr>
+                    <tr><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08)">Suppression entries</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);font-family:'Geist Mono',monospace;font-size:13px;color:var(--m-accent)">Indefinite</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">Never removed; checked before every send</td></tr>
+                    <tr><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08)">Closed accounts</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);font-family:'Geist Mono',monospace;font-size:13px;color:var(--m-accent)">[not yet decided]</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">[not yet decided]</td></tr>
                 </tbody>
             </table>
         </div>

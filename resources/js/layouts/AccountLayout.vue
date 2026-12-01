@@ -2,6 +2,8 @@
 import { usePage } from '@inertiajs/vue3'
 import type { NavigationMenuItem } from '@nuxt/ui'
 import { computed } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
+import SectionLayout from '@/components/SectionLayout.vue'
 import { relativeUrl } from '@/lib/utils'
 import { deleteMethod, password, profile, twoFactor } from '@/routes/account'
 import assistants from '@/routes/account/assistants'
@@ -32,21 +34,23 @@ const items = computed<NavigationMenuItem[]>(() =>
 </script>
 
 <template>
-    <div class="flex h-full flex-1">
-        <aside class="w-64 shrink-0 border-e border-default p-4">
-            <UNavigationMenu
-                :items="items"
-                orientation="vertical"
-                :ui="{ link: 'p-1.5 overflow-hidden' }"
-            />
-        </aside>
+    <SectionLayout back-label="Account menu">
+        <template #aside>
+            <div class="p-4">
+                <UNavigationMenu
+                    :items="items"
+                    orientation="vertical"
+                    :ui="{ link: 'p-1.5 overflow-hidden' }"
+                />
+            </div>
+        </template>
 
-        <div class="min-w-0 flex-1 space-y-4 overflow-y-auto p-4">
-            <h2 class="font-medium">
-                {{ title }}
-            </h2>
+        <PageHeader :title="title" />
 
+        <!-- Cards stay full width, the fields inside them do not: an input
+             stretched across a wide screen is hard to read back. -->
+        <div class="space-y-4 [&_form]:max-w-3xl">
             <slot />
         </div>
-    </div>
+    </SectionLayout>
 </template>

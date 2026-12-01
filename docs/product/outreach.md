@@ -27,4 +27,6 @@ Every change is listed on the Email campaigns page with its reason. Those that w
 
 Some limits always apply: an audience is not paused before 150 people have been written to, a version is not retired before 100, your only active audience is never paused, one email test runs at a time per campaign, and at most one new audience is proposed a week.
 
+You can also ask Evie, or an assistant connected over MCP, how outreach is doing, and tell it to approve or reject a change. It asks you to confirm first.
+
 To undo a pause, switch the audience back on under Targets and the campaign back on.

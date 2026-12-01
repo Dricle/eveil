@@ -70,6 +70,7 @@ class Toolbelt
         AddLaunchVenue::class,
         GetAdPerformance::class,
         GetOutreachPerformance::class,
+        DecideOutreachDecision::class,
     ];
 
     /**

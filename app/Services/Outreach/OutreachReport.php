@@ -83,6 +83,7 @@ class OutreachReport
                 ->limit(30)
                 ->get()
                 ->map(fn (OutreachDecision $decision): array => [
+                    'id' => $decision->id,
                     'date' => $decision->created_at?->toDateString(),
                     'type' => $decision->type->value,
                     'about' => $decision->subject(),

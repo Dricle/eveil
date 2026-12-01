@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\KnownClientController;
 use App\Http\Controllers\Api\LaunchSubmissionController;
 use App\Http\Controllers\Api\LaunchTagsController;
 use App\Http\Controllers\Api\LaunchVenueController;
+use App\Http\Controllers\Api\OutreachDecisionController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\RecommendationController;
 use App\Http\Controllers\Api\RedditReplyController;
@@ -44,7 +45,7 @@ Route::prefix('v1')
 
         Route::prefix('projects/{project:slug}')
             ->middleware('token.project')
-            ->whereNumber(['company', 'contact', 'campaign', 'note', 'target_profile', 'discovery_run', 'social_post', 'article', 'idea', 'reddit_reply'])
+            ->whereNumber(['company', 'contact', 'campaign', 'note', 'target_profile', 'discovery_run', 'social_post', 'article', 'idea', 'reddit_reply', 'outreach_decision'])
             ->group(function (): void {
                 Route::get('knowledge-base', [KnowledgeBaseController::class, 'show'])->name('knowledge-base.show');
                 Route::put('knowledge-base', [KnowledgeBaseController::class, 'update'])->name('knowledge-base.update');
@@ -91,6 +92,9 @@ Route::prefix('v1')
                 Route::delete('campaigns/{campaign}', [CampaignController::class, 'destroy'])->name('campaigns.destroy');
                 Route::get('campaigns/{campaign}/leads', [CampaignLeadController::class, 'index'])->name('campaigns.leads.index');
                 Route::post('campaigns/{campaign}/enrolments', [CampaignEnrolmentController::class, 'store'])->name('campaigns.enrolments.store');
+
+                Route::get('outreach-decisions', [OutreachDecisionController::class, 'index'])->name('outreach-decisions.index');
+                Route::patch('outreach-decisions/{outreach_decision}', [OutreachDecisionController::class, 'update'])->name('outreach-decisions.update');
 
                 Route::get('social-posts', [SocialPostController::class, 'index'])->name('social-posts.index');
                 Route::post('social-posts', [SocialPostController::class, 'store'])->name('social-posts.store');

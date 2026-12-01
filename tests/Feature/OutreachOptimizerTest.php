@@ -4,6 +4,7 @@ use App\Actions\ApplyOutreachDecision;
 use App\Actions\DispatchDueSends;
 use App\Actions\ReviewOutreach;
 use App\Ai\Agents\OutreachStrategist;
+use App\Ai\Tools\DecideOutreachDecision;
 use App\Enums\AdDecisionStatus;
 use App\Enums\AutonomyLevel;
 use App\Enums\CampaignStatus;
@@ -26,6 +27,8 @@ use App\Services\Outreach\OutreachProposals;
 use App\Support\Settings;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
+use Laravel\Ai\Tools\Request;
 
 /**
  * People written to by a campaign, long enough ago to count, the first
@@ -230,4 +233,31 @@ it('reviews only once there is something to learn from, and reports it to the ag
 
     OutreachStrategist::assertPrompted(fn ($prompt) => str_contains($prompt->prompt, '"positive_rate": 20'));
     Notification::assertNotSentTo($this->project->notifiableUsers(), OutreachDecisionsAwaiting::class);
+});
+
+it('answers a waiting decision through the tool Evie and MCP share', function () {
+    $mine = OutreachDecision::factory()->create(['project_id' => $this->project->id]);
+    $theirs = OutreachDecision::factory()->create();
+    $tool = new DecideOutreachDecision($this->project);
+
+    $tool->handle(new Request(['decision_id' => $theirs->id, 'decision' => 'approve']));
+    $tool->handle(new Request(['decision_id' => $mine->id, 'decision' => 'approve']));
+
+    expect($mine->refresh()->status)->toBe(AdDecisionStatus::Applied)
+        ->and(OutreachDecision::query()->withoutGlobalScopes()->find($theirs->id)->status)->toBe(AdDecisionStatus::Proposed);
+});
+
+it('lists and answers decisions over the API, inside the token project', function () {
+    $mine = OutreachDecision::factory()->create(['project_id' => $this->project->id]);
+    $theirs = OutreachDecision::factory()->create();
+    $token = Str::after($this->project->organization->createToken('test')->plainTextToken, '|');
+
+    $this->withToken($token)->getJson(route('api.outreach-decisions.index', $this->project))
+        ->assertOk()
+        ->assertJsonPath('data.*.id', [$mine->id]);
+    $this->patchJson(route('api.outreach-decisions.update', [$this->project, $theirs->id]), ['decision' => 'approve'])
+        ->assertNotFound();
+    $this->patchJson(route('api.outreach-decisions.update', [$this->project, $mine->id]), ['decision' => 'reject'])
+        ->assertOk()
+        ->assertJsonPath('status', 'rejected');
 });

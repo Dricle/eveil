@@ -102,6 +102,29 @@ const ADS = [
     }
 ]
 
+// One row per channel. The explanation shown is the picked level's only: five
+// channels times three paragraphs was a page nobody read to the end.
+const CHANNELS = [
+    { field: 'email_autonomy_level', name: 'Emails', icon: 'i-lucide-mail', levels: EMAIL, note: 'Emails only ever go out from mailboxes you connected, and anything you set aside stays set aside.' },
+    { field: 'linkedin_autonomy_level', name: 'LinkedIn', icon: 'line-md:linkedin', levels: LINKEDIN, note: null },
+    { field: 'bluesky_autonomy_level', name: 'Bluesky', icon: 'line-md:bluesky', levels: BLUESKY, note: null },
+    { field: 'instagram_autonomy_level', name: 'Instagram', icon: 'line-md:instagram', levels: INSTAGRAM, note: null },
+    { field: 'ads_autonomy_level', name: 'Ads', icon: 'i-lucide-megaphone', levels: ADS, note: 'Eveil never spends past your monthly budget, and pausing or lowering spend never waits for you.' }
+] as const
+
+const FIXED = [
+    { name: 'X', icon: 'line-md:twitter-x', text: 'Eveil drafts posts, you post them yourself: publishing through X\'s API is paid per post.' },
+    { name: 'Reddit', icon: 'line-md:reddit', text: 'Eveil drafts replies, you post them yourself: posting on its own could get your account banned.' }
+]
+
+function description (channel: typeof CHANNELS[number]): string {
+    return channel.levels.find(level => level.value === form[channel.field])?.description ?? ''
+}
+
+function pick (channel: typeof CHANNELS[number], value: string): void {
+    Object.assign(form, { [channel.field]: value })
+}
+
 function save () {
     form.put(autonomyRoutes.update.url({ project: page.props.currentProject!.slug }), {
         preserveScroll: true,
@@ -114,115 +137,75 @@ function save () {
     <Head title="Autonomy" />
 
     <div class="space-y-4">
-        <UCard>
-            <template #header>
-                <h2 class="font-medium">
-                    Emails
-                </h2>
-                <p class="mt-1 text-sm text-muted">
-                    Emails only ever go out from mailboxes you connected, and
-                    anything you set aside stays set aside, whatever you pick.
+        <p class="text-sm text-muted">
+            How much Eveil does before asking you, channel by channel.
+        </p>
+
+        <ul class="divide-y divide-default rounded-xl ring ring-default">
+            <li
+                v-for="channel in CHANNELS"
+                :key="channel.field"
+                class="space-y-2 p-4"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="flex items-center gap-2.5 font-medium text-highlighted">
+                        <UIcon
+                            :name="channel.icon"
+                            class="size-5 shrink-0 text-muted"
+                        />
+                        {{ channel.name }}
+                    </h3>
+
+                    <UFieldGroup
+                        role="group"
+                        :aria-label="`${channel.name} autonomy`"
+                    >
+                        <UButton
+                            v-for="level in channel.levels"
+                            :key="level.value"
+                            type="button"
+                            size="sm"
+                            :label="level.label"
+                            :aria-pressed="form[channel.field] === level.value"
+                            :color="form[channel.field] === level.value ? 'primary' : 'neutral'"
+                            :variant="form[channel.field] === level.value ? 'solid' : 'outline'"
+                            @click="pick(channel, level.value)"
+                        />
+                    </UFieldGroup>
+                </div>
+
+                <p class="max-w-[75ch] text-sm text-muted">
+                    {{ description(channel) }}
+                    <template v-if="channel.note">
+                        {{ channel.note }}
+                    </template>
                 </p>
-            </template>
 
-            <UFormField :error="form.errors.email_autonomy_level">
-                <URadioGroup
-                    v-model="form.email_autonomy_level"
-                    :items="EMAIL"
-                />
-            </UFormField>
-        </UCard>
-
-        <UCard>
-            <template #header>
-                <h2 class="font-medium">
-                    LinkedIn
-                </h2>
-            </template>
-
-            <UFormField :error="form.errors.linkedin_autonomy_level">
-                <URadioGroup
-                    v-model="form.linkedin_autonomy_level"
-                    :items="LINKEDIN"
-                />
-            </UFormField>
-        </UCard>
-
-        <UCard>
-            <template #header>
-                <h2 class="font-medium">
-                    Bluesky
-                </h2>
-            </template>
-
-            <UFormField :error="form.errors.bluesky_autonomy_level">
-                <URadioGroup
-                    v-model="form.bluesky_autonomy_level"
-                    :items="BLUESKY"
-                />
-            </UFormField>
-        </UCard>
-
-        <UCard>
-            <template #header>
-                <h2 class="font-medium">
-                    Instagram
-                </h2>
-            </template>
-
-            <UFormField :error="form.errors.instagram_autonomy_level">
-                <URadioGroup
-                    v-model="form.instagram_autonomy_level"
-                    :items="INSTAGRAM"
-                />
-            </UFormField>
-        </UCard>
-
-        <UCard>
-            <template #header>
-                <h2 class="font-medium">
-                    Ads
-                </h2>
-                <p class="mt-1 text-sm text-muted">
-                    Whatever you pick, Eveil never spends past the monthly budget
-                    you set on each ad account, and pausing or lowering spend
-                    never waits for you.
+                <p
+                    v-if="form.errors[channel.field]"
+                    class="text-sm text-error"
+                >
+                    {{ form.errors[channel.field] }}
                 </p>
-            </template>
+            </li>
 
-            <UFormField :error="form.errors.ads_autonomy_level">
-                <URadioGroup
-                    v-model="form.ads_autonomy_level"
-                    :items="ADS"
-                />
-            </UFormField>
-        </UCard>
-
-        <UCard>
-            <template #header>
-                <h2 class="font-medium">
-                    X
-                </h2>
-            </template>
-
-            <p class="text-sm text-muted">
-                Always supervised. Eveil drafts posts, you post them yourself:
-                publishing through X's API is paid per post.
-            </p>
-        </UCard>
-
-        <UCard>
-            <template #header>
-                <h2 class="font-medium">
-                    Reddit
-                </h2>
-            </template>
-
-            <p class="text-sm text-muted">
-                Always supervised. Eveil drafts replies, you post them yourself:
-                posting on its own could get your account banned.
-            </p>
-        </UCard>
+            <li
+                v-for="channel in FIXED"
+                :key="channel.name"
+                class="flex flex-wrap items-center gap-x-4 gap-y-1 p-4 text-sm"
+            >
+                <h3 class="flex w-32 items-center gap-2.5 font-medium text-highlighted">
+                    <UIcon
+                        :name="channel.icon"
+                        class="size-5 shrink-0 text-muted"
+                    />
+                    {{ channel.name }}
+                </h3>
+                <p class="min-w-0 flex-1 basis-60 text-muted">
+                    Always supervised. {{ channel.text }}
+                </p>
+            </li>
+        </ul>
 
         <UButton
             label="Save"

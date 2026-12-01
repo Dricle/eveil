@@ -23,7 +23,7 @@ A thread is never turned into a topic when an article or a page of your site alr
 
 ## How often
 
-Pick a cadence at the top of the SEO page: off (the default), daily, weekly, every two weeks or monthly. **Write one now** writes one straight away. You get an email when a scheduled article is ready, and it also shows on the Dashboard under "things to review".
+Pick a cadence at the top of the SEO page: off (the default), daily, weekly, every two weeks or monthly. **Write one now** writes one straight away. You get an email when a scheduled article is ready, and it also shows on the Dashboard under "Waiting for you".
 
 You can also ask [Evie](/product/evie): tell her "we just shipped X" and she'll offer to write both a LinkedIn post and an article about it.
 

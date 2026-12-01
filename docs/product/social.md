@@ -8,7 +8,7 @@ Eveil drafts posts for X, Bluesky and Instagram with the same writer as [LinkedI
 
 ## Connecting Bluesky
 
-From **Settings → Bluesky**, under the Organization group, enter your handle and an **app password**. Create one in Bluesky under Settings, Privacy and security, App passwords. It is not your account password: you can revoke it there at any time, and it cannot change your account. The account belongs to your organization, like a mailbox: grant it to whichever projects should post through it. The project you connect it from is granted straight away.
+From **Settings → Bluesky**, under the Connections group, enter your handle and an **app password**. Create one in Bluesky under Settings, Privacy and security, App passwords. It is not your account password: you can revoke it there at any time, and it cannot change your account. The account belongs to your organization, like a mailbox: grant it to whichever projects should post through it. The project you connect it from is granted straight away.
 
 If Bluesky ever refuses the app password (you revoked it, or your handle moved), the account shows **Reconnect needed** and its drafts wait. Connect it again with a new app password to fix it.
 
@@ -91,6 +91,8 @@ Under **Settings → Project → Visual identity**, add the images every generat
 
 Each image is drawn from your logo, up to three style examples, and up to three illustrations picked for that post. Asking for a new image keeps the same picks. Images already drawn do not change when you edit the library.
 ## Reviewing a draft
+
+Each post is shown the way its network will display it: your text, the picture or video that goes out with it, and the account it goes out from. It is an approximation: the network decides the final layout, and no likes or comments are made up.
 
 Each draft shows why it was written beside the text. You can edit it, publish it (Bluesky, Instagram) or post it and mark it posted (X), reject it, or delete it. **Reject** keeps the draft and optionally asks why; that reason is fed back to the writer next time. **Delete** removes it with no trace. You also get an email when a new draft is waiting, unless Evie wrote it in a conversation you are already in.
 

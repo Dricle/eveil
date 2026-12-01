@@ -223,7 +223,7 @@ function switchAll (provider: string) {
                         :items="models[line.provider] ?? []"
                         create-item="always"
                         placeholder="Empty means the provider's own default"
-                        class="w-72"
+                        class="w-full sm:w-72"
                         @create="(value: string) => line.model = value"
                     />
                 </UFormField>

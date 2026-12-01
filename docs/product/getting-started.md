@@ -22,7 +22,7 @@ When your site names competitors, Eveil then reads their sites too and lists the
 
 Eveil finds and qualifies companies matching a target profile, extracts contacts, and drafts outreach. You review and approve — the step builder underneath is there when you need manual control, not required for the default flow.
 
-Everything waiting on you, whatever the channel, is listed on the Dashboard under "things to review": Reddit reply drafts, LinkedIn post drafts, and email replies still marked todo in the inbox. Click one to open it right there, with the same actions its own page gives you (approve, edit, reject, answer); once it's handled it drops off the list. An email reply left in todo for a day also sends you a reminder email, once per reply.
+Everything waiting on you, whatever the channel, is listed on the Dashboard under "Waiting for you": Reddit reply drafts, LinkedIn post drafts, and email replies still marked todo in the inbox. Pick one to read it right there, with the same actions its own page gives you (approve, edit, reject, answer); once it's handled it drops off the list. An email reply left in todo for a day also sends you a reminder email, once per reply.
 
 A search that comes up completely empty on its first attempt gets one automatic retry with a different source before it's reported as a dead end — a blocked directory or an unlucky query isn't mistaken for "there's nobody here." You can also ask [Evie](/product/evie) to point a search at a specific angle, or start a fresh one exploring something new. See [How discovery finds companies](/product/discovery) for what's actually happening behind that step.
 
@@ -33,3 +33,7 @@ Every email Eveil writes — the opening line of a sequence, a personalised repl
 Outreach sends through a mailbox you connect (Settings → Mailboxes), never through a shared relay. Replies land in Eveil's unified inbox — see [Statuses and the inbox](/product/statuses) for how conversations are filed once they arrive.
 
 Two things Eveil will flag at the top of every screen until they're done, since neither announces itself otherwise: no AI provider key connected (Settings → App settings → Provider — superadmin only), and no mailbox on the project yet (Settings → Mailboxes). A campaign activates without a mailbox connected; it just sits there until one exists.
+
+A mailbox that stops sending is shown by a pill in the top bar on every screen, with the full reason on the Dashboard.
+
+On a phone, the sidebar becomes a bar at the bottom: **Home**, **To review** (everything waiting for your approval), **Inbox**, and **Menu** for the rest.

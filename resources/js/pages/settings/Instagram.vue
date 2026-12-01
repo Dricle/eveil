@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuideBanner from '@/components/GuideBanner.vue'
 import { Form, Head, router, usePage } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
@@ -86,6 +87,12 @@ const STATUS = {
     expired: { color: 'warning' as const, label: 'Reconnect needed' },
     error: { color: 'error' as const, label: 'Reconnect needed' }
 }
+
+const METHODS = [
+    { label: 'Composio (quick)', value: 'composio', icon: 'i-lucide-zap' },
+    { label: 'Your own Meta app', value: 'meta', icon: 'i-lucide-wrench' }
+]
+const method = ref('composio')
 </script>
 
 <template>
@@ -93,19 +100,10 @@ const STATUS = {
 
     <div class="space-y-6">
         <div class="space-y-2">
-            <p class="text-sm text-muted">
-                Instagram posts are published with an image Eveil generates for
-                each one. Only Business and Creator accounts can publish: switch a
-                personal account in Instagram under Settings, Account type and
-                tools. The posting cadence is set from the Instagram posts queue.
-            </p>
-            <p class="text-sm text-muted">
-                There are two ways to connect an account. <strong>Composio</strong> is
-                the quick one: no app to create. <strong>Your own Meta app</strong> takes
-                more setup but no third party sits in between. An account can be
-                connected both ways: <strong>your Meta app always takes priority</strong>,
-                and Composio is only used when the Meta app cannot publish.
-            </p>
+            <GuideBanner
+                summary="Needs a Business or Creator account. Composio is the quick way to connect."
+                :guide="method === 'meta' ? 'product/social#connecting-instagram-through-your-own-meta-app' : 'product/social#connecting-instagram'"
+            />
 
             <UAlert
                 v-if="page.props.status"
@@ -230,145 +228,138 @@ const STATUS = {
             </p>
         </div>
 
-        <UCard>
-            <template #header>
-                <h3 class="font-medium">
-                    Connect through Composio
-                </h3>
-                <p class="mt-1 text-sm text-muted">
-                    The quick way: Composio's Meta app is already approved, you
-                    only authorize your account on its page. Used as the fallback
-                    when an account is also connected through your own Meta app.
-                </p>
-            </template>
+        <UTabs
+            v-model="method"
+            :items="METHODS"
+            :content="false"
+        />
 
-            <UAlert
-                v-if="!configured"
-                class="mb-4"
-                color="warning"
-                variant="subtle"
-                icon="i-lucide-triangle-alert"
-                title="Add your Composio key first"
-                description="Composio connects through your organization's own Composio account. It takes a few minutes and is free."
-                :actions="[{ label: 'Set up Composio', href: composioRoutes.edit.url({ project: slug }), color: 'warning', variant: 'outline' }]"
-            />
-
-            <!-- A real redirect to Composio's page, not an Inertia visit. -->
-            <UButton
-                :href="composioRoutes.connect.url({ project: slug, toolkit: 'instagram' })"
-                external
-                icon="i-lucide-plug"
-                label="Connect through Composio"
-                :disabled="!configured"
-            />
-        </UCard>
-
-        <UCard>
-            <template #header>
-                <div class="flex flex-wrap items-center gap-2">
+        <div v-show="method === 'composio'">
+            <UCard>
+                <template #header>
                     <h3 class="font-medium">
-                        Connect through your own Meta app
+                        Connect through Composio
                     </h3>
-                    <UBadge
-                        color="primary"
-                        variant="subtle"
-                        label="Takes priority over Composio"
-                    />
-                </div>
-                <p class="mt-1 text-sm text-muted">
-                    No third party in between. Create an app on Meta's developer
-                    site with the Instagram product, add your account as a tester,
-                    and paste its Instagram app id and secret here. Meta fetches each
-                    image itself, so this instance's images must be reachable from the
-                    internet. Step by step in the
-                    <a
-                        href="https://docs.eveil.cloud/product/social#connecting-instagram-through-your-own-meta-app"
-                        target="_blank"
-                        rel="noopener"
-                        class="text-primary"
-                    >documentation</a>.
-                </p>
-            </template>
+                    <p class="mt-1 text-sm text-muted">
+                        Authorize your account on Composio's page.
+                    </p>
+                </template>
 
-            <div class="space-y-4">
-                <UFormField
-                    label="Redirect URI"
-                    description="Add it under Instagram, Business login settings, OAuth redirect URIs, in your Meta app."
-                >
-                    <div class="flex max-w-xl items-center gap-2">
-                        <UInput
-                            :model-value="metaApp.redirect_uri"
-                            readonly
-                            class="w-full"
-                        />
-                        <UButton
-                            icon="i-lucide-copy"
-                            color="neutral"
-                            variant="subtle"
-                            aria-label="Copy the redirect URI"
-                            @click="copyRedirectUri"
-                        />
-                    </div>
-                </UFormField>
+                <UAlert
+                    v-if="!configured"
+                    class="mb-4"
+                    color="warning"
+                    variant="subtle"
+                    icon="i-lucide-triangle-alert"
+                    title="Add your Composio key first"
+                    description="Composio connects through your organization's own Composio account. It takes a few minutes and is free."
+                    :actions="[{ label: 'Set up Composio', href: composioRoutes.edit.url({ project: slug }), color: 'warning', variant: 'outline' }]"
+                />
 
-                <Form
-                    v-slot="{ errors, processing }"
-                    v-bind="platformAppRoutes.update.form({ project: slug, platform: 'instagram' })"
-                    class="space-y-4"
-                    :options="{ preserveScroll: true }"
-                    @success="toast.add({ title: 'Meta app saved', color: 'success' })"
-                >
-                    <UFormField
-                        label="Instagram app ID"
-                        name="client_id"
-                        :error="errors.client_id"
-                    >
-                        <UInput
-                            v-model="metaClientId"
-                            name="client_id"
-                            class="w-full max-w-md"
-                        />
-                    </UFormField>
-
-                    <UFormField
-                        label="Instagram app secret"
-                        name="client_secret"
-                        :description="metaApp.client_id ? 'Leave empty to keep the saved one.' : undefined"
-                        :error="errors.client_secret"
-                    >
-                        <UInput
-                            name="client_secret"
-                            type="password"
-                            class="w-full max-w-md"
-                        />
-                    </UFormField>
-
-                    <div class="flex flex-wrap gap-2">
-                        <UButton
-                            type="submit"
-                            :loading="processing"
-                            label="Save the app"
-                        />
-                        <UButton
-                            v-if="metaApp.client_id"
-                            color="error"
-                            variant="ghost"
-                            label="Remove the app"
-                            :loading="busy === 'meta-app'"
-                            @click="removeMetaApp"
-                        />
-                    </div>
-                </Form>
-
+                <!-- A real redirect to Composio's page, not an Inertia visit. -->
                 <UButton
-                    :href="instagramRoutes.meta.connect.url({ project: slug })"
+                    :href="composioRoutes.connect.url({ project: slug, toolkit: 'instagram' })"
                     external
                     icon="i-lucide-plug"
-                    label="Connect through your Meta app"
-                    :disabled="!metaApp.available"
+                    label="Connect through Composio"
+                    :disabled="!configured"
                 />
-            </div>
-        </UCard>
+            </UCard>
+        </div>
+
+        <div v-show="method === 'meta'">
+            <UCard>
+                <template #header>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="font-medium">
+                            Connect through your own Meta app
+                        </h3>
+                    </div>
+                    <p class="mt-1 text-sm text-muted">
+                        No third party, more setup. Takes priority over Composio. Images must be reachable from the internet.
+                    </p>
+                </template>
+
+                <div class="space-y-4">
+                    <UFormField
+                        label="Redirect URI"
+                        description="Add it to your Meta app."
+                    >
+                        <div class="flex max-w-xl items-center gap-2">
+                            <UInput
+                                :model-value="metaApp.redirect_uri"
+                                readonly
+                                class="w-full"
+                            />
+                            <UButton
+                                icon="i-lucide-copy"
+                                color="neutral"
+                                variant="subtle"
+                                aria-label="Copy the redirect URI"
+                                @click="copyRedirectUri"
+                            />
+                        </div>
+                    </UFormField>
+
+                    <Form
+                        v-slot="{ errors, processing }"
+                        v-bind="platformAppRoutes.update.form({ project: slug, platform: 'instagram' })"
+                        class="space-y-4"
+                        :options="{ preserveScroll: true }"
+                        @success="toast.add({ title: 'Meta app saved', color: 'success' })"
+                    >
+                        <UFormField
+                            label="Instagram app ID"
+                            name="client_id"
+                            :error="errors.client_id"
+                        >
+                            <UInput
+                                v-model="metaClientId"
+                                name="client_id"
+                                class="w-full max-w-md"
+                            />
+                        </UFormField>
+
+                        <UFormField
+                            label="Instagram app secret"
+                            name="client_secret"
+                            :description="metaApp.client_id ? 'Leave empty to keep the saved one.' : undefined"
+                            :error="errors.client_secret"
+                        >
+                            <UInput
+                                name="client_secret"
+                                type="password"
+                                class="w-full max-w-md"
+                            />
+                        </UFormField>
+
+                        <div class="flex flex-wrap gap-2">
+                            <UButton
+                                type="submit"
+                                :loading="processing"
+                                label="Save the app"
+                            />
+                            <UButton
+                                v-if="metaApp.client_id"
+                                color="error"
+                                variant="ghost"
+                                label="Remove the app"
+                                :loading="busy === 'meta-app'"
+                                @click="removeMetaApp"
+                            />
+                        </div>
+                    </Form>
+
+                    <UButton
+                        :href="instagramRoutes.meta.connect.url({ project: slug })"
+                        external
+                        icon="i-lucide-plug"
+                        label="Connect through your Meta app"
+                        :disabled="!metaApp.available"
+                    />
+                </div>
+            </UCard>
+        </div>
     </div>
 
     <UModal

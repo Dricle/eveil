@@ -4,7 +4,7 @@ import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { computed, ref, watch } from 'vue'
 import ChatJobChip from '@/components/chat/ChatJobChip.vue'
-import { pendingMessage } from '@/composables/useChatPanel'
+import { chatOpen, pendingMessage } from '@/composables/useChatPanel'
 import { useEvieChat } from '@/composables/useEvieChat'
 
 defineProps<{ open: boolean }>()
@@ -93,9 +93,9 @@ function renderMarkdown (text: string): string {
 <template>
     <div
         class="flex h-full flex-col overflow-hidden border-l border-default bg-default transition-[width] duration-200"
-        :class="open ? 'w-96' : 'w-0'"
+        :class="open ? 'w-96 max-md:fixed max-md:inset-0 max-md:z-30 max-md:w-full' : 'w-0'"
     >
-        <div class="flex w-96 min-w-96 flex-1 flex-col overflow-hidden text-sm">
+        <div class="flex w-96 min-w-96 flex-1 flex-col overflow-hidden text-sm max-md:w-full max-md:min-w-0">
             <div class="flex h-[52px] shrink-0 items-center gap-2 border-b border-default px-4">
                 <UIcon
                     name="i-lucide-sparkles"
@@ -112,6 +112,15 @@ function renderMarkdown (text: string): string {
                     class="ml-auto"
                     :disabled="messages.length === 0"
                     @click="clear"
+                />
+                <UButton
+                    class="md:hidden"
+                    icon="i-lucide-x"
+                    color="neutral"
+                    variant="ghost"
+                    size="xs"
+                    aria-label="Close chat"
+                    @click="chatOpen = false"
                 />
             </div>
 

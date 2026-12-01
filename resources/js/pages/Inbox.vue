@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
@@ -146,26 +147,22 @@ function delivery (conversation: Conversation) {
 <template>
     <Head title="Inbox" />
 
-    <div class="space-y-4 p-4">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h2 class="font-medium">
-                    Inbox
-                </h2>
-                <p class="text-sm text-muted">
-                    {{ filters.folder === 'sent'
-                        ? 'Everything written to somebody, answered or not. A mail the server refused is here too, marked as such: the attempt is worth knowing about, and it is not the same thing as one that arrived.'
-                        : 'Everyone who answered, across every mailbox, filed by where the conversation stands. An agent read each reply and did something about it; the rest is where you filed it after.' }}
-                </p>
-            </div>
-
-            <USelect
-                v-model="campaign"
-                :items="CAMPAIGN_OPTIONS"
-                class="w-64"
-                @update:model-value="value => go({ campaign: value })"
-            />
-        </div>
+    <div class="space-y-4 p-4 md:p-6">
+        <PageHeader
+            title="Inbox"
+            :description="filters.folder === 'sent'
+                ? 'Every mail written, answered or not, including the ones the server refused.'
+                : 'Everyone who answered, sorted by where the conversation stands.'"
+        >
+            <template #actions>
+                <USelect
+                    v-model="campaign"
+                    :items="CAMPAIGN_OPTIONS"
+                    class="w-full sm:w-64"
+                    @update:model-value="value => go({ campaign: value })"
+                />
+            </template>
+        </PageHeader>
 
         <!-- One folder per status, plus `sent`: a mailbox's folder list,
              not a single feed. `replied` is the front door - nothing

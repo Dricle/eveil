@@ -10,9 +10,9 @@ defineEmits<{ 'update:open': [value: boolean] }>()
         :variant="open ? 'solid' : 'subtle'"
         size="sm"
         aria-label="Toggle Evie chat"
+        :ui="{ label: 'max-md:hidden' }"
         class="relative"
+        label="Chat with Evie"
         @click="$emit('update:open', !open)"
-    >
-        Chat with Evie
-    </UButton>
+    />
 </template>

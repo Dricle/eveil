@@ -71,13 +71,13 @@ function correct (host: Host, kind: string) {
                 v-model="search"
                 icon="i-lucide-search"
                 placeholder="Search a host"
-                class="w-64"
+                class="w-full sm:w-64"
             />
 
             <USelect
                 v-model="kind"
                 :items="[{ label: 'Every kind', value: 'all' }, ...kinds.map(value => ({ label: value, value }))]"
-                class="w-56"
+                class="w-full sm:w-56"
             />
         </div>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuideBanner from '@/components/GuideBanner.vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
 import { ref } from 'vue'
 import MailboxForm from '@/components/MailboxForm.vue'
@@ -67,13 +68,10 @@ function verdict (mailbox: Mailbox) {
     <Head title="Mailboxes" />
 
     <div class="space-y-4">
-        <p class="text-sm text-muted">
-            Mail goes out through your own mailbox, over plain SMTP, and
-            replies are read back over IMAP. Nothing is relayed through a
-            third party, so what arrives is a message from you. A mailbox
-            belongs to your organization; each project you tick below may
-            send through it.
-        </p>
+        <GuideBanner
+            summary="Mail goes out from your own mailbox, and replies are read back from it."
+            guide="product/mailboxes#step-by-step"
+        />
 
         <!-- Impossible to miss on purpose: every mail going to one address
              looks like outreach working until you check the recipient. -->
@@ -83,7 +81,7 @@ function verdict (mailbox: Mailbox) {
             variant="subtle"
             icon="i-lucide-flask-conical"
             title="Test mode: every outreach mail goes to one address"
-            :description="`OUTREACH_REDIRECT_TO is set to ${redirectTo}, so nothing reaches a prospect. The sender, the SMTP connection and the thread are real. Only the recipient is replaced, and the intended one is in the subject. Replies you write still come back to the mailbox below.`"
+            :description="`Nothing reaches a prospect: every mail goes to ${redirectTo}, with the intended recipient in the subject. Everything else is real, and replies you write still come back to the mailbox below. Set by OUTREACH_REDIRECT_TO.`"
         />
 
         <UAlert
@@ -123,7 +121,7 @@ function verdict (mailbox: Mailbox) {
             class="space-y-2 rounded-lg p-4 ring ring-default"
         >
             <div class="flex flex-wrap items-center gap-3">
-                <div class="min-w-0 flex-1">
+                <div class="min-w-0 flex-1 basis-64 break-words">
                     <p class="font-medium">
                         {{ mailbox.from_name }} &lt;{{ mailbox.from_email }}&gt;
                     </p>

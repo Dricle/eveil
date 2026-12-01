@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
 import { Head, router, usePage, usePoll } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
+import ResultsStrip from '@/components/ResultsStrip.vue'
 import CampaignSwitch from '@/components/CampaignSwitch.vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { relativeUrl } from '@/lib/utils'
@@ -61,7 +63,8 @@ const SOURCE_LABEL: Record<string, string> = {
     'import': 'Imported',
     'manual': 'Added by hand',
     'web_search': 'Web search',
-    'degoog': 'Web search (degoog)',
+    'degoog': 'Web search (second engine)',
+    'directory': 'Business directory',
     'overpass': 'Map (OpenStreetMap)',
     'registry': 'Company registry',
     'reddit': 'Reddit',
@@ -76,6 +79,35 @@ function rate (count: number, of: number): string {
 }
 
 const inSequence = computed(() => props.campaigns.reduce((sum, campaign) => sum + campaign.live_leads_count, 0))
+
+const results = computed(() => [
+    { icon: 'i-lucide-users', value: inSequence.value, label: 'people being emailed' },
+    { icon: 'i-lucide-send', value: props.stats.sent_this_week, label: 'sent this week' },
+    { icon: 'i-lucide-reply', value: props.stats.replies, label: 'replies' },
+    { icon: 'i-lucide-star', value: props.stats.positive, label: 'interested', note: `${props.stats.awaiting} waiting on you`, good: true }
+])
+
+const STATUS_ICON: Record<CampaignStatus, string> = {
+    draft: 'i-lucide-pencil-line',
+    active: 'i-lucide-send',
+    paused: 'i-lucide-pause',
+    completed: 'i-lucide-circle-check',
+    archived: 'i-lucide-archive'
+}
+
+function figures (campaign: Campaign) {
+    return [
+        { icon: 'i-lucide-send', value: campaign.sent_count, label: 'sent' },
+        { icon: 'i-lucide-reply', value: campaign.replies_count, label: 'replies' },
+        { icon: 'i-lucide-messages-square', value: campaign.discussion_count, label: 'talking' },
+        { icon: 'i-lucide-trophy', value: campaign.won_count, label: 'won' }
+    ]
+}
+
+const tabs = computed(() => [
+    { label: 'All', value: 'all', badge: props.campaigns.length },
+    ...visibleStatuses.value.map(status => ({ label: STATUS_META[status].label, value: status as string, badge: statusCounts.value[status] }))
+])
 
 // A folder per status, the way the inbox filters by folder: only statuses
 // actually present get a chip, so a fresh project never shows four empty ones.
@@ -124,47 +156,43 @@ function timing (campaign: Campaign): string | null {
 <template>
     <Head title="Email Campaigns" />
 
-    <div class="space-y-6 p-6">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h2 class="font-medium">
-                    Email Campaigns
-                </h2>
-                <p class="text-sm text-muted">
-                    The agent writes the sequence from your product and the segment
-                    it is aimed at. Nothing sends until you activate it.
-                </p>
-            </div>
+    <div class="space-y-6 p-4 md:p-6">
+        <PageHeader
+            title="Email campaigns"
+            description="Eveil writes the emails for each audience. Nothing sends until you switch a campaign on."
+        >
+            <template #actions>
+                <div class="flex max-w-full flex-wrap items-end gap-2">
+                    <USelect
+                        v-model="profile"
+                        :items="profiles.map(p => ({ label: p.name, value: p.id }))"
+                        placeholder="For which audience"
+                        aria-label="Audience"
+                        class="w-full sm:w-64"
+                    />
 
-            <div class="flex items-end gap-2">
-                <USelect
-                    v-model="profile"
-                    :items="profiles.map(p => ({ label: p.name, value: p.id }))"
-                    placeholder="For which segment"
-                    class="w-64"
-                />
+                    <UButton
+                        icon="i-lucide-sparkles"
+                        :loading="writing"
+                        :disabled="writing || !profile"
+                        :label="writing ? 'Writing…' : 'Write emails'"
+                        @click="router.post(campaignRoutes.generate.url({ project: page.props.currentProject!.slug }), { target_profile: profile })"
+                    />
 
-                <UButton
-                    icon="i-lucide-sparkles"
-                    :loading="writing"
-                    :disabled="writing || !profile"
-                    :label="writing ? 'Writing…' : 'Write a sequence'"
-                    @click="router.post(campaignRoutes.generate.url({ project: page.props.currentProject!.slug }), { target_profile: profile })"
-                />
-
-                <!-- One click for every segment that has none. Doing it one
-                     at a time is work the app should be doing. -->
-                <UButton
-                    v-if="uncovered.length"
-                    icon="i-lucide-layers"
-                    color="neutral"
-                    variant="subtle"
-                    :disabled="writing"
-                    :label="`Write the ${uncovered.length} missing`"
-                    @click="router.post(campaignRoutes.generate.missing.url({ project: page.props.currentProject!.slug }))"
-                />
-            </div>
-        </div>
+                    <!-- One click for every segment that has none. Doing it one
+                         at a time is work the app should be doing. -->
+                    <UButton
+                        v-if="uncovered.length"
+                        icon="i-lucide-layers"
+                        color="neutral"
+                        variant="subtle"
+                        :disabled="writing"
+                        :label="`Write all ${uncovered.length} missing`"
+                        @click="router.post(campaignRoutes.generate.missing.url({ project: page.props.currentProject!.slug }))"
+                    />
+                </div>
+            </template>
+        </PageHeader>
 
         <!-- Starting a sequence from this list can succeed and still enrol
              nobody. The row's own counters read as zero either way, so the
@@ -185,9 +213,9 @@ function timing (campaign: Campaign): string | null {
             variant="subtle"
             icon="i-lucide-triangle-alert"
             :title="uncovered.length === 1
-                ? 'One segment has no sequence'
-                : `${uncovered.length} segments have no sequence`"
-            :description="`Nothing is ever written to ${uncovered.map(item => item.name).join(', ')}. The searches keep finding companies for them, and none of those companies can be mailed until a sequence exists.`"
+                ? 'One audience has no emails yet'
+                : `${uncovered.length} audiences have no emails yet`"
+            :description="`Nobody can be emailed in: ${uncovered.map(item => item.name).join(', ')}.`"
         >
             <template #actions>
                 <UButton
@@ -227,51 +255,7 @@ function timing (campaign: Campaign): string | null {
         </div>
 
         <template v-else>
-            <!-- What the sequences have produced, not how far people have
-                 got in any one of them - that funnel lives on the campaign
-                 it belongs to. Same shape as the dashboard's own strip. -->
-            <div class="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-default ring ring-default sm:grid-cols-5">
-                <div class="bg-elevated p-4">
-                    <p class="mb-1.5 text-xs text-muted">
-                        In sequence
-                    </p>
-                    <p class="font-mono text-2xl text-highlighted">
-                        {{ inSequence.toLocaleString() }}
-                    </p>
-                </div>
-                <div class="bg-elevated p-4">
-                    <p class="mb-1.5 text-xs text-muted">
-                        Sent this week
-                    </p>
-                    <p class="font-mono text-2xl text-highlighted">
-                        {{ stats.sent_this_week.toLocaleString() }}
-                    </p>
-                </div>
-                <div class="bg-elevated p-4">
-                    <p class="mb-1.5 text-xs text-muted">
-                        Replies
-                    </p>
-                    <p class="font-mono text-2xl text-highlighted">
-                        {{ stats.replies.toLocaleString() }}
-                    </p>
-                </div>
-                <div class="bg-elevated p-4">
-                    <p class="mb-1.5 text-xs text-muted">
-                        Positive
-                    </p>
-                    <p class="font-mono text-2xl text-success">
-                        {{ stats.positive.toLocaleString() }}
-                    </p>
-                </div>
-                <div class="bg-elevated p-4">
-                    <p class="mb-1.5 text-xs text-muted">
-                        Awaiting you
-                    </p>
-                    <p class="font-mono text-2xl text-warning">
-                        {{ stats.awaiting.toLocaleString() }}
-                    </p>
-                </div>
-            </div>
+            <ResultsStrip :steps="results" />
 
             <!-- Which way of finding people gets answers: only worth a table
                  once there are two sources to compare. -->
@@ -321,136 +305,100 @@ function timing (campaign: Campaign): string | null {
                 </table>
             </div>
 
-            <!-- A folder per status, same pattern as the inbox's own filter
-                 row: only statuses actually present get a chip. -->
-            <div class="flex flex-wrap items-center gap-2">
-                <UButton
-                    size="sm"
-                    :color="filter === 'all' ? 'primary' : 'neutral'"
-                    :variant="filter === 'all' ? 'subtle' : 'outline'"
-                    class="rounded-full"
-                    @click="filter = 'all'"
-                >
-                    All
-                    <span class="text-xs opacity-60">{{ campaigns.length }}</span>
-                </UButton>
-                <UButton
-                    v-for="status in visibleStatuses"
-                    :key="status"
-                    size="sm"
-                    :color="filter === status ? 'primary' : 'neutral'"
-                    :variant="filter === status ? 'subtle' : 'outline'"
-                    class="rounded-full"
-                    @click="filter = status"
-                >
-                    {{ STATUS_META[status].label }}
-                    <span class="text-xs opacity-60">{{ statusCounts[status] }}</span>
-                </UButton>
-            </div>
+            <UTabs
+                v-model="filter"
+                :items="tabs"
+                :content="false"
+                class="overflow-x-auto"
+                :ui="{ list: 'w-max min-w-full', trigger: 'shrink-0 grow-0' }"
+            />
 
-            <div class="grid gap-3">
-                <article
+            <ul class="divide-y divide-default rounded-xl ring ring-default">
+                <li
                     v-for="campaign in filteredCampaigns"
                     :key="campaign.id"
-                    class="rounded-lg p-4 ring ring-default"
+                    class="flex flex-wrap items-center gap-x-5 gap-y-3 p-4"
                 >
-                    <!-- Row 1: status, name, and whatever time is most
-                         relevant right now - the next send for an active
-                         campaign, when it was last touched otherwise. -->
-                    <div class="mb-1.5 flex flex-wrap items-baseline gap-2.5">
-                        <UBadge
-                            :color="STATUS_META[campaign.status].color"
-                            variant="subtle"
-                            class="rounded-full"
-                        >
-                            <span
-                                v-if="campaign.status === 'active'"
-                                class="mr-1 inline-block size-1.5 rounded-full bg-current"
-                            />
-                            {{ STATUS_META[campaign.status].label }}
-                        </UBadge>
-
-                        <ULink
-                            :href="relativeUrl(campaignRoutes.show.url({ project: page.props.currentProject!.slug, campaign: campaign.id }))"
-                            class="min-w-0 font-semibold text-highlighted"
-                        >
-                            {{ campaign.name }}
-                        </ULink>
-
-                        <span class="ml-auto shrink-0 text-xs text-dimmed">
-                            {{ timing(campaign) ?? `Updated ${new Date(campaign.updated_at).toLocaleString()}` }}
-                        </span>
+                    <div class="flex min-w-0 flex-1 basis-80 items-start gap-3">
+                        <UIcon
+                            :name="STATUS_ICON[campaign.status]"
+                            class="mt-0.5 size-5 shrink-0"
+                            :class="campaign.status === 'active' ? 'text-success' : campaign.status === 'paused' ? 'text-warning' : 'text-muted'"
+                        />
+                        <div class="min-w-0">
+                            <ULink
+                                :href="relativeUrl(campaignRoutes.show.url({ project: page.props.currentProject!.slug, campaign: campaign.id }))"
+                                class="font-semibold text-highlighted"
+                            >
+                                {{ campaign.name }}
+                            </ULink>
+                            <p class="text-xs text-muted">
+                                {{ STATUS_META[campaign.status].label }} · {{ campaign.steps_count }} steps · {{ campaign.live_leads_count }} people
+                                <template v-if="timing(campaign)">
+                                    · {{ timing(campaign) }}
+                                </template>
+                            </p>
+                            <p
+                                v-if="campaign.target_profile?.name"
+                                class="mt-0.5 flex items-center gap-1.5 text-xs text-muted"
+                            >
+                                <UIcon
+                                    :name="campaign.target_profile.type === 'partner' ? 'i-lucide-handshake' : 'i-lucide-crosshair'"
+                                    class="size-3.5 shrink-0"
+                                />
+                                <span class="truncate">{{ campaign.target_profile.name }}</span>
+                            </p>
+                        </div>
                     </div>
 
-                    <!-- Row 2: the segment this sequence targets, and where
-                         it stands - a plain line, not a badge, so it reads
-                         alongside the count rather than competing with the
-                         status pill above it. -->
-                    <div class="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                    <!-- A draft has nothing to report yet: say what to do
+                         instead of four zeroes. -->
+                    <p
+                        v-if="campaign.status === 'draft'"
+                        class="text-sm text-warning"
+                    >
+                        Read it, then switch it on.
+                    </p>
+                    <div
+                        v-else
+                        class="flex flex-wrap gap-4 text-sm"
+                    >
                         <span
-                            v-if="campaign.target_profile?.name"
-                            class="inline-flex min-w-0 items-center gap-1.5"
+                            v-for="figure in figures(campaign)"
+                            :key="figure.label"
+                            class="flex items-center gap-1.5 text-muted"
                         >
                             <UIcon
-                                :name="campaign.target_profile.type === 'partner' ? 'i-lucide-handshake' : 'i-lucide-crosshair'"
-                                class="size-3.5 shrink-0 opacity-70"
+                                :name="figure.icon"
+                                class="size-4 shrink-0"
                             />
-                            <span class="truncate">{{ campaign.target_profile.name }}</span>
+                            <span class="font-mono text-highlighted">{{ figure.value }}</span>
+                            {{ figure.label }}
                         </span>
                         <span
-                            v-if="campaign.target_profile?.name"
-                            class="opacity-40"
-                        >·</span>
-                        <span><span class="font-mono text-toned">{{ campaign.live_leads_count }}</span> in sequence</span>
-                        <span class="opacity-40">·</span>
-                        <span>{{ campaign.steps_count }} steps</span>
+                            v-if="campaign.days_to_close !== null"
+                            class="text-muted"
+                        >{{ campaign.days_to_close }}d to close</span>
                     </div>
 
-                    <!-- Row 3: what happened, and the one thing to do about
-                         it - a draft has nothing to report yet, so it gets a
-                         plain warning instead of a zero. -->
-                    <div class="flex flex-wrap items-center gap-2 text-xs">
-                        <span
-                            v-if="campaign.status === 'draft'"
-                            class="text-warning"
-                        >
-                            Nothing has been sent yet. Read it before you switch it on.
-                        </span>
-                        <template v-else>
-                            <span class="text-muted"><span class="font-mono text-toned">{{ campaign.sent_count }}</span> sent</span>
-                            <span class="text-dimmed opacity-40">·</span>
-                            <span class="text-muted"><span class="font-mono text-toned">{{ campaign.replies_count }}</span> replies</span>
-                            <span class="text-dimmed opacity-40">·</span>
-                            <span class="text-muted"><span class="font-mono text-toned">{{ campaign.discussion_count }}</span> in discussion</span>
-                            <span class="text-dimmed opacity-40">·</span>
-                            <span :class="campaign.won_count ? 'text-success' : 'text-muted'"><span class="font-mono">{{ campaign.won_count }}</span> won</span>
-                            <template v-if="campaign.days_to_close !== null">
-                                <span class="text-dimmed opacity-40">·</span>
-                                <span class="text-muted"><span class="font-mono text-toned">{{ campaign.days_to_close }}</span>d to close</span>
-                            </template>
-                        </template>
+                    <div class="ms-auto flex flex-wrap items-center gap-2">
+                        <!-- Approved people join active campaigns on their
+                             own, except on a supervised project, where the
+                             user decides when. -->
+                        <UButton
+                            v-if="campaign.status === 'active' && autonomyLevel === 'supervised'"
+                            icon="i-lucide-refresh-cw"
+                            color="neutral"
+                            size="sm"
+                            variant="ghost"
+                            label="Add approved people now"
+                            @click="router.post(campaignRoutes.enrol.url({ project: page.props.currentProject!.slug, campaign: campaign.id }), {}, { preserveScroll: true })"
+                        />
 
-                        <span class="ml-auto flex flex-wrap items-center gap-2">
-                            <!-- `eveil:enrol-due` already adds newly-approved
-                                 people to every active campaign on its own
-                                 tick, EXCEPT on a supervised project: there
-                                 the user decides when, on purpose, so that is
-                                 the only case this needs a manual way in. -->
-                            <UButton
-                                v-if="campaign.status === 'active' && autonomyLevel === 'supervised'"
-                                icon="i-lucide-refresh-cw"
-                                color="neutral"
-                                size="sm"
-                                variant="ghost"
-                                label="Add approved people now"
-                                @click="router.post(campaignRoutes.enrol.url({ project: page.props.currentProject!.slug, campaign: campaign.id }), {}, { preserveScroll: true })"
-                            />
-
-                            <CampaignSwitch :campaign="campaign" />
-                        </span>
+                        <CampaignSwitch :campaign="campaign" />
                     </div>
-                </article>
-            </div>
+                </li>
+            </ul>
         </template>
     </div>
 </template>

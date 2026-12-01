@@ -45,7 +45,8 @@ const items = computed<NavigationMenuItem[]>(() => [
         <div class="flex flex-wrap items-center gap-3">
             <UInput
                 v-model="name"
-                class="w-80"
+                class="w-full font-semibold sm:w-96"
+                aria-label="Campaign name"
                 @blur="router.put(campaignRoutes.update.url({ project: page.props.currentProject!.slug, campaign: campaign.id }), { name }, { preserveScroll: true })"
             />
 
@@ -69,7 +70,10 @@ const items = computed<NavigationMenuItem[]>(() => [
             />
         </div>
 
-        <UNavigationMenu :items="items" />
+        <UNavigationMenu
+            :items="items"
+            highlight
+        />
 
         <!-- Starting a sequence can succeed and still enrol nobody. The
              endpoint says which of the two reasons applies, and until now

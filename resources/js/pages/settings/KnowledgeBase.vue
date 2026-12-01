@@ -84,6 +84,15 @@ function confirmRetry () {
     retryRepo(confirmingRetryRepo.value)
     confirmingRetryRepoId.value = null
 }
+
+// The portrait first: it is what every email and post is written from.
+const tabs = computed(() => [
+    { label: 'What Eveil knows', value: 'portrait', icon: 'i-lucide-book-open' },
+    { label: 'Open questions', value: 'questions', icon: 'i-lucide-circle-help', badge: props.project.open_questions?.length || undefined },
+    { label: 'Code', value: 'code', icon: 'i-lucide-git-branch' },
+    { label: 'Ideas', value: 'ideas', icon: 'i-lucide-lightbulb', badge: openRecommendations.value.length || undefined }
+])
+const tab = ref('portrait')
 </script>
 
 <template>
@@ -141,228 +150,270 @@ function confirmRetry () {
             </template>
         </UAlert>
 
-        <OpenQuestions
-            :questions="project.open_questions"
-            title="Open questions"
+        <UTabs
+            v-model="tab"
+            :items="tabs"
+            :content="false"
+            class="overflow-x-auto"
+            :ui="{ list: 'w-max min-w-full', trigger: 'shrink-0 grow-0', label: 'overflow-visible' }"
         />
 
-        <UCard>
-            <template #header>
-                <h2 class="font-medium">
-                    Code repositories
-                </h2>
-                <p class="mt-1 text-sm text-muted">
-                    Source often names capabilities the site never mentions, or
-                    contradicts something it oversells. GitHub only, for now.
-                    The model roams the repo itself, deciding what to open:
-                    600 credits per link or re-run.
-                </p>
-            </template>
+        <div
+            v-show="tab === 'questions'"
+            class="space-y-4"
+        >
+            <OpenQuestions
+                :questions="project.open_questions"
+                title="Open questions"
+            />
+        </div>
 
-            <Form
-                v-slot="{ errors, processing, recentlySuccessful }"
-                v-bind="projectRoutes.update.form({ project: project.slug })"
-                class="mb-4 flex items-start gap-3 border-b border-default pb-4"
-                @success="githubToken = ''"
-            >
-                <input
-                    type="hidden"
-                    name="name"
-                    :value="project.name"
+        <div
+            v-show="tab === 'code'"
+            class="space-y-4"
+        >
+            <UCard>
+                <template #header>
+                    <h2 class="font-medium">
+                        Code repositories
+                    </h2>
+                    <p class="mt-1 text-sm text-muted">
+                        Source often names capabilities the site never mentions, or
+                        contradicts something it oversells. GitHub only, for now.
+                        The model roams the repo itself, deciding what to open:
+                        600 credits per link or re-run.
+                    </p>
+                </template>
+
+                <Form
+                    v-slot="{ errors, processing, recentlySuccessful }"
+                    v-bind="projectRoutes.update.form({ project: project.slug })"
+                    class="mb-4 flex items-start gap-3 border-b border-default pb-4"
+                    @success="githubToken = ''"
                 >
-                <input
-                    type="hidden"
-                    name="url"
-                    :value="project.url"
-                >
-                <UFormField
-                    class="flex-1"
-                    label="GitHub token"
-                    name="github_token"
-                    :error="errors.github_token"
-                    help="Leave blank to keep the one stored. Only needed to read a private repository: a fine-grained personal access token scoped to just that repo is safest."
-                >
-                    <UInput
-                        v-model="githubToken"
+                    <input
+                        type="hidden"
+                        name="name"
+                        :value="project.name"
+                    >
+                    <input
+                        type="hidden"
+                        name="url"
+                        :value="project.url"
+                    >
+                    <UFormField
+                        class="flex-1"
+                        label="GitHub token"
                         name="github_token"
-                        type="password"
-                        :placeholder="project.has_github_token ? '••••••••••••' : 'github_pat_…'"
-                        class="w-full"
+                        :error="errors.github_token"
+                        help="Leave blank to keep the one stored. Only needed to read a private repository: a fine-grained personal access token scoped to just that repo is safest."
+                    >
+                        <UInput
+                            v-model="githubToken"
+                            name="github_token"
+                            type="password"
+                            :placeholder="project.has_github_token ? '••••••••••••' : 'github_pat_…'"
+                            class="w-full"
+                        />
+                    </UFormField>
+                    <UButton
+                        type="submit"
+                        class="mt-6"
+                        :loading="processing"
+                        label="Save"
                     />
-                </UFormField>
-                <UButton
-                    type="submit"
-                    class="mt-6"
-                    :loading="processing"
-                    label="Save"
-                />
-                <span
-                    v-if="recentlySuccessful"
-                    class="mt-8 text-sm text-muted"
-                >Saved.</span>
-            </Form>
+                    <span
+                        v-if="recentlySuccessful"
+                        class="mt-8 text-sm text-muted"
+                    >Saved.</span>
+                </Form>
 
-            <div
-                v-if="!project.code_repositories.length"
-                class="text-sm text-muted"
-            >
-                No repository linked yet.
-            </div>
-
-            <div
-                v-else
-                class="space-y-2"
-            >
                 <div
-                    v-for="repo in project.code_repositories"
-                    :key="repo.id"
-                    class="flex items-center justify-between gap-3 rounded-lg bg-elevated p-3 text-sm"
+                    v-if="!project.code_repositories.length"
+                    class="text-sm text-muted"
                 >
-                    <div class="min-w-0">
-                        <a
-                            :href="repo.url"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="truncate font-medium hover:underline"
-                        >{{ repo.name }}</a>
-                        <p class="text-xs text-dimmed">
-                            <template v-if="repo.last_analysis?.running">
-                                Exploring… {{ repo.last_analysis.pages_read }} file(s) read so far
-                            </template>
-                            <template v-else-if="retryingRepoId === repo.id">
-                                Retrying…
-                            </template>
-                            <template v-else-if="repo.last_analysis?.status === 'failed'">
-                                {{ repo.last_analysis.error ?? 'Could not be read.' }}
-                            </template>
-                            <template v-else-if="repo.last_analysis">
-                                Explored, {{ repo.last_analysis.pages_read }} file(s) read.
-                            </template>
-                            <template v-else>
-                                Not read yet.
-                            </template>
-                        </p>
-                    </div>
-
-                    <div class="flex shrink-0 items-center gap-1">
-                        <UButton
-                            v-if="repo.last_analysis?.summary"
-                            type="button"
-                            color="neutral"
-                            variant="ghost"
-                            icon="i-lucide-file-text"
-                            size="sm"
-                            label="Result"
-                            @click="resultRepoId = repo.id"
-                        />
-                        <UButton
-                            v-if="repo.last_analysis?.running !== true"
-                            type="button"
-                            :color="repo.last_analysis?.status === 'failed' ? 'error' : 'neutral'"
-                            variant="ghost"
-                            icon="i-lucide-rotate-cw"
-                            size="sm"
-                            :label="repo.last_analysis?.status === 'failed' ? 'Retry' : 'Re-analyze'"
-                            :loading="retryingRepoId === repo.id"
-                            :disabled="retryingRepoId === repo.id"
-                            @click="confirmingRetryRepoId = repo.id"
-                        />
-                        <UButton
-                            type="button"
-                            color="error"
-                            variant="ghost"
-                            icon="i-lucide-trash-2"
-                            size="sm"
-                            @click="router.delete(repositories.destroy.url({ project: project.slug, codeRepository: repo.id }))"
-                        />
-                    </div>
+                    No repository linked yet.
                 </div>
-            </div>
 
-            <template #footer>
-                <UButton
-                    type="button"
-                    icon="i-lucide-plus"
-                    label="Link a repository"
-                    @click="confirmingLink = true"
-                />
-            </template>
-        </UCard>
-
-        <UCard v-if="openRecommendations.length">
-            <template #header>
-                <h2 class="font-medium">
-                    Ideas
-                </h2>
-                <p class="mt-1 text-sm text-muted">
-                    Acquisition levers and features competitors have that the product is
-                    missing, each grounded in something specific the portrait, the repo or
-                    a competitor's site actually shows. Still open ones only - the
-                    Dashboard is where you mark one done or discuss it with Evie.
-                </p>
-            </template>
-
-            <div class="space-y-3">
                 <div
-                    v-for="idea in openRecommendations"
-                    :key="idea.key"
-                    class="rounded-lg bg-elevated p-3"
+                    v-else
+                    class="space-y-2"
                 >
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="font-medium">
-                            {{ idea.idea }}
-                        </p>
-                        <div class="flex shrink-0 gap-1.5">
-                            <UBadge
-                                v-if="idea.kind === 'feature'"
-                                color="info"
-                                variant="subtle"
+                    <div
+                        v-for="repo in project.code_repositories"
+                        :key="repo.id"
+                        class="flex items-center justify-between gap-3 rounded-lg bg-elevated p-3 text-sm"
+                    >
+                        <div class="min-w-0">
+                            <a
+                                :href="repo.url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="truncate font-medium hover:underline"
+                            >{{ repo.name }}</a>
+                            <p class="text-xs text-dimmed">
+                                <template v-if="repo.last_analysis?.running">
+                                    Exploring… {{ repo.last_analysis.pages_read }} file(s) read so far
+                                </template>
+                                <template v-else-if="retryingRepoId === repo.id">
+                                    Retrying…
+                                </template>
+                                <template v-else-if="repo.last_analysis?.status === 'failed'">
+                                    {{ repo.last_analysis.error ?? 'Could not be read.' }}
+                                </template>
+                                <template v-else-if="repo.last_analysis">
+                                    Explored, {{ repo.last_analysis.pages_read }} file(s) read.
+                                </template>
+                                <template v-else>
+                                    Not read yet.
+                                </template>
+                            </p>
+                        </div>
+
+                        <div class="flex shrink-0 items-center gap-1">
+                            <UButton
+                                v-if="repo.last_analysis?.summary"
+                                type="button"
+                                color="neutral"
+                                variant="ghost"
+                                icon="i-lucide-file-text"
                                 size="sm"
-                                label="Missing feature"
+                                label="Result"
+                                @click="resultRepoId = repo.id"
                             />
-                            <UBadge
-                                :color="idea.impact === 'high' ? 'success' : idea.impact === 'medium' ? 'warning' : 'neutral'"
-                                variant="subtle"
+                            <UButton
+                                v-if="repo.last_analysis?.running !== true"
+                                type="button"
+                                :color="repo.last_analysis?.status === 'failed' ? 'error' : 'neutral'"
+                                variant="ghost"
+                                icon="i-lucide-rotate-cw"
                                 size="sm"
-                                :label="`${idea.impact} impact`"
+                                :label="repo.last_analysis?.status === 'failed' ? 'Retry' : 'Re-analyze'"
+                                :loading="retryingRepoId === repo.id"
+                                :disabled="retryingRepoId === repo.id"
+                                @click="confirmingRetryRepoId = repo.id"
                             />
-                            <UBadge
-                                :color="idea.effort === 'low' ? 'success' : idea.effort === 'medium' ? 'warning' : 'neutral'"
-                                variant="subtle"
+                            <UButton
+                                type="button"
+                                color="error"
+                                variant="ghost"
+                                icon="i-lucide-trash-2"
                                 size="sm"
-                                :label="`${idea.effort} effort`"
+                                @click="router.delete(repositories.destroy.url({ project: project.slug, codeRepository: repo.id }))"
                             />
                         </div>
                     </div>
-                    <p class="mt-1 text-sm text-muted">
-                        {{ idea.evidence }}
-                    </p>
                 </div>
-            </div>
-        </UCard>
 
-        <template v-if="project.knowledge_base">
-            <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
-                <UBadge
-                    v-if="project.edited_by_user"
-                    color="primary"
-                    variant="subtle"
-                    icon="i-lucide-pencil"
-                    label="Edited by you"
-                />
-                <span v-if="project.edited_by_user">
-                    A later analysis will not overwrite this.
-                </span>
-                <span v-else-if="project.knowledge_base.confidence !== undefined">
-                    Written from {{ project.last_analysis?.pages_read ?? 0 }} pages,
-                    confidence {{ project.knowledge_base.confidence }}/100.
-                </span>
-            </div>
-
-            <UCard>
-                <KnowledgeBaseForm :knowledge-base="project.knowledge_base" />
+                <template #footer>
+                    <UButton
+                        type="button"
+                        icon="i-lucide-plus"
+                        label="Link a repository"
+                        @click="confirmingLink = true"
+                    />
+                </template>
             </UCard>
-        </template>
+        </div>
+
+        <div
+            v-show="tab === 'ideas'"
+            class="space-y-4"
+        >
+            <p
+                v-if="!openRecommendations.length"
+                class="text-sm text-muted"
+            >
+                No open idea right now.
+            </p>
+
+            <UCard v-if="openRecommendations.length">
+                <template #header>
+                    <h2 class="font-medium">
+                        Ideas
+                    </h2>
+                    <p class="mt-1 text-sm text-muted">
+                        Acquisition levers and features competitors have that the product is
+                        missing, each grounded in something specific the portrait, the repo or
+                        a competitor's site actually shows. Still open ones only - the
+                        Dashboard is where you mark one done or discuss it with Evie.
+                    </p>
+                </template>
+
+                <div class="space-y-3">
+                    <div
+                        v-for="idea in openRecommendations"
+                        :key="idea.key"
+                        class="rounded-lg bg-elevated p-3"
+                    >
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="font-medium">
+                                {{ idea.idea }}
+                            </p>
+                            <div class="flex shrink-0 gap-1.5">
+                                <UBadge
+                                    v-if="idea.kind === 'feature'"
+                                    color="info"
+                                    variant="subtle"
+                                    size="sm"
+                                    label="Missing feature"
+                                />
+                                <UBadge
+                                    :color="idea.impact === 'high' ? 'success' : idea.impact === 'medium' ? 'warning' : 'neutral'"
+                                    variant="subtle"
+                                    size="sm"
+                                    :label="`${idea.impact} impact`"
+                                />
+                                <UBadge
+                                    :color="idea.effort === 'low' ? 'success' : idea.effort === 'medium' ? 'warning' : 'neutral'"
+                                    variant="subtle"
+                                    size="sm"
+                                    :label="`${idea.effort} effort`"
+                                />
+                            </div>
+                        </div>
+                        <p class="mt-1 text-sm text-muted">
+                            {{ idea.evidence }}
+                        </p>
+                    </div>
+                </div>
+            </UCard>
+        </div>
+
+        <div
+            v-show="tab === 'portrait'"
+            class="space-y-4"
+        >
+            <p
+                v-if="!project.knowledge_base"
+                class="text-sm text-muted"
+            >
+                Nothing yet: the site has not been read.
+            </p>
+
+            <template v-if="project.knowledge_base">
+                <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
+                    <UBadge
+                        v-if="project.edited_by_user"
+                        color="primary"
+                        variant="subtle"
+                        icon="i-lucide-pencil"
+                        label="Edited by you"
+                    />
+                    <span v-if="project.edited_by_user">
+                        A later analysis will not overwrite this.
+                    </span>
+                    <span v-else-if="project.knowledge_base.confidence !== undefined">
+                        Written from {{ project.last_analysis?.pages_read ?? 0 }} pages,
+                        confidence {{ project.knowledge_base.confidence }}/100.
+                    </span>
+                </div>
+
+                <UCard>
+                    <KnowledgeBaseForm :knowledge-base="project.knowledge_base" />
+                </UCard>
+            </template>
+        </div>
     </div>
 
     <UModal

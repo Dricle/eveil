@@ -133,7 +133,7 @@ const selected = ref(props.providers[0]?.name ?? 'anthropic')
                     <USelect
                         v-model="selected"
                         :items="labs"
-                        class="w-64"
+                        class="w-full sm:w-64"
                     />
                     <input
                         type="hidden"

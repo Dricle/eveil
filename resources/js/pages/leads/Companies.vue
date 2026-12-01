@@ -3,6 +3,7 @@ import { Form, Head, router, usePage, usePoll } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import LeadsLayout from '@/layouts/LeadsLayout.vue'
+import ListDetail from '@/components/ListDetail.vue'
 import SearchingBanner from '@/components/SearchingBanner.vue'
 import { useTableQuery } from '@/lib/table'
 import { relativeUrl } from '@/lib/utils'
@@ -167,6 +168,30 @@ function contactState (company: Company): 'found' | 'looking' | 'none' | 'unread
     return null
 }
 
+// The picked company. With none picked, a wide screen shows the first one,
+// and a phone shows only the list.
+const picked = ref<number | null>(null)
+const current = computed(() => props.companies.data.find(company => company.id === picked.value) ?? props.companies.data[0] ?? null)
+const sheetOpen = computed(() => picked.value !== null && current.value?.id === picked.value)
+
+function status (company: Company) {
+    if (company.excluded) {
+        return { label: 'Set aside', icon: 'i-lucide-circle-minus', class: 'text-muted' }
+    }
+
+    return company.approved
+        ? { label: 'Approved', icon: 'i-lucide-circle-check', class: 'text-success' }
+        : { label: 'Waiting for your yes', icon: 'i-lucide-clock', class: 'text-warning' }
+}
+
+const CONTACT_STATE = {
+    looking: 'Looking for people',
+    none: 'No contact found yet',
+    unreadable: 'Website could not be read'
+}
+
+const pillTabs = computed(() => PILLS.map(pill => ({ label: pill.label, value: pill.key, badge: props.counts[pill.key] })))
+
 // Selection lives in the browser only, never in the URL: it is a scratch pad
 // for the bulk toolbar, and it is cleared the moment the list underneath it
 // changes shape.
@@ -270,19 +295,19 @@ function findContacts (company: Company) {
                     v-model="table.search.value"
                     icon="i-lucide-search"
                     placeholder="Search name, domain, industry, size, location"
-                    class="w-96"
+                    class="w-full sm:w-96"
                 />
 
                 <USelect
                     v-model="profile"
                     :items="PROFILE_OPTIONS"
-                    class="w-48"
+                    class="w-full sm:w-48"
                 />
 
                 <USelect
                     v-model="minScore"
                     :items="SCORE_OPTIONS"
-                    class="w-40"
+                    class="w-full sm:w-40"
                 />
 
                 <UButton
@@ -355,23 +380,14 @@ function findContacts (company: Company) {
             </div>
         </div>
 
-        <!-- The status pills. One is always active, `view` above holds
-             which. -->
-        <div class="flex flex-wrap items-center gap-2">
-            <UButton
-                v-for="pill in PILLS"
-                :key="pill.key"
-                :label="`${pill.label} ${counts[pill.key]}`"
-                size="sm"
-                :color="view === pill.key ? 'primary' : 'neutral'"
-                :variant="view === pill.key ? 'subtle' : 'outline'"
-                class="rounded-full"
-                @click="view = pill.key"
-            />
-            <p class="ml-auto text-xs text-dimmed">
-                Sorted by fit
-            </p>
-        </div>
+        <!-- One view is always active, `view` above holds which. -->
+        <UTabs
+            v-model="view"
+            :items="pillTabs"
+            :content="false"
+            class="overflow-x-auto"
+            :ui="{ list: 'w-max min-w-full', trigger: 'shrink-0 grow-0', label: 'overflow-visible' }"
+        />
 
         <!-- The header checkbox picks or clears the whole page; the bulk
              actions only appear once something is picked. -->
@@ -421,212 +437,202 @@ function findContacts (company: Company) {
             </div>
         </div>
 
-        <div class="grid gap-2">
-            <div
-                v-for="company in companies.data"
-                :key="company.id"
-                class="grid grid-cols-[auto_1fr] items-start gap-3 rounded-lg p-3.5 ring transition-colors"
-                :class="selected.includes(company.id) ? 'bg-elevated ring-primary/40' : 'bg-elevated/60 ring-default'"
-            >
-                <UCheckbox
-                    :model-value="selected.includes(company.id)"
-                    class="mt-0.5"
-                    @update:model-value="toggle(company.id)"
-                />
-
-                <div class="min-w-0 space-y-1.5">
-                    <div class="flex flex-wrap items-baseline gap-2">
-                        <ULink
-                            :href="relativeUrl(companyRoutes.show.url({ project: page.props.currentProject!.slug, company: company.id }))"
-                            class="font-semibold text-highlighted"
-                        >{{ company.name }}</ULink>
-
-                        <ULink
-                            v-if="company.website"
-                            :href="company.website"
-                            target="_blank"
-                            rel="noopener"
-                            class="min-w-0 truncate font-mono text-xs text-dimmed"
-                        >{{ company.domain }}</ULink>
-                        <span
-                            v-else-if="company.domain"
-                            class="min-w-0 truncate font-mono text-xs text-dimmed"
-                        >{{ company.domain }}</span>
-                        <!-- No site of its own: the source is the only place
-                             to go check this one out, e.g. a registry record
-                             or a Reddit thread with no confirmed link yet. -->
-                        <ULink
-                            v-else-if="company.source_url"
-                            :href="company.source_url"
-                            target="_blank"
-                            rel="noopener"
-                            class="min-w-0 truncate font-mono text-xs text-dimmed"
-                        >View source</ULink>
-
-                        <span
-                            v-if="company.fit_score !== null"
-                            class="ml-auto flex shrink-0 items-center gap-1.5"
-                        >
-                            <span
-                                class="font-mono text-xs"
-                                :class="SCORE_CLASSES[scoreColor(company.fit_score)].text"
-                            >{{ company.fit_score }}</span>
-                            <span class="block h-[3px] w-8 overflow-hidden rounded-full bg-accented">
-                                <span
-                                    class="block h-full"
-                                    :class="SCORE_CLASSES[scoreColor(company.fit_score)].bar"
-                                    :style="{ width: `${company.fit_score}%` }"
-                                />
-                            </span>
-                        </span>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
-                        <template
-                            v-for="(part, index) in metaParts(company)"
-                            :key="index"
-                        >
-                            <span
-                                v-if="index > 0"
-                                class="opacity-40"
-                            >·</span>
-                            <span>{{ part }}</span>
-                        </template>
-                        <span
-                            v-if="metaParts(company).length"
-                            class="opacity-40"
-                        >·</span>
-                        <span class="text-dimmed">Found {{ day(company.discovered_at) }}</span>
-                    </div>
-
-                    <!-- The reason is not a note to ourselves: it is the
-                         line the first email opens with. -->
-                    <p
-                        v-if="best(company)"
-                        class="max-w-[88ch] text-sm text-toned"
+        <ListDetail
+            v-if="current"
+            :open="sheetOpen"
+            @close="picked = null"
+        >
+            <template #list>
+                <div
+                    v-for="company in companies.data"
+                    :key="company.id"
+                    class="flex items-center gap-3 px-3 first:rounded-t-xl"
+                    :class="company.id === current.id ? 'lg:bg-primary/10' : 'hover:bg-elevated'"
+                >
+                    <UCheckbox
+                        :model-value="selected.includes(company.id)"
+                        :aria-label="`Select ${company.name}`"
+                        @update:model-value="toggle(company.id)"
+                    />
+                    <button
+                        type="button"
+                        :aria-pressed="company.id === current.id"
+                        class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 text-left"
+                        @click="picked = company.id"
                     >
-                        {{ best(company)?.fit_reason }}
-                    </p>
-
-                    <div class="flex flex-wrap items-center gap-2 pt-0.5">
-                        <UBadge
-                            v-if="company.excluded"
-                            color="neutral"
-                            variant="subtle"
-                            icon="i-lucide-minus"
-                            label="Set aside"
-                        />
-                        <UBadge
-                            v-else-if="company.approved"
-                            color="success"
-                            variant="subtle"
-                            icon="i-lucide-check"
-                            label="Approved"
-                        />
-                        <UBadge
-                            v-else
-                            color="warning"
-                            variant="subtle"
-                            icon="i-lucide-clock"
-                            label="Awaiting approval"
-                        />
-
-                        <UBadge
-                            v-if="best(company)"
-                            color="neutral"
-                            variant="outline"
-                            :label="best(company)?.profile ?? 'Deleted profile'"
-                            class="max-w-64 truncate"
-                        />
-
-                        <!-- No per-row button to go looking: the search is
-                             dispatched the moment a company is kept,
-                             because forty companies is forty clicks
-                             nobody makes. This says where that search
-                             got to. -->
-                        <span
-                            v-if="contactState(company) === 'looking'"
-                            class="flex items-center gap-1 text-xs text-muted"
-                        >
-                            <UIcon
-                                name="i-lucide-search"
-                                class="animate-sweep size-3.5 text-primary"
-                            />
-                            Looking
+                        <span class="min-w-0 flex-1">
+                            <span class="block truncate text-sm font-medium text-highlighted">{{ company.name }}</span>
+                            <span class="block truncate text-xs text-muted">{{ company.industry ?? company.domain }}</span>
                         </span>
-                        <ULink
-                            v-else-if="contactState(company) === 'found'"
-                            :href="relativeUrl(contactRoutes.index.url({ project: page.props.currentProject!.slug }, { query: { company: company.id } }))"
-                            class="flex items-center gap-1 text-xs"
+                        <span
+                            v-if="company.contacts_count > 0"
+                            class="flex shrink-0 items-center gap-1 text-xs text-muted"
                         >
                             <UIcon
                                 name="i-lucide-users"
                                 class="size-3.5"
                             />
-                            {{ company.contacts_count }} contact{{ company.contacts_count === 1 ? '' : 's' }}
-                        </ULink>
+                            {{ company.contacts_count }}
+                        </span>
                         <span
-                            v-else-if="contactState(company) === 'none'"
-                            class="text-xs text-warning"
-                        >No contact found yet</span>
-                        <span
-                            v-else-if="contactState(company) === 'unreadable'"
-                            class="text-xs text-dimmed"
-                        >Unreadable</span>
+                            v-if="company.fit_score !== null"
+                            class="shrink-0 font-mono text-xs"
+                            :class="SCORE_CLASSES[scoreColor(company.fit_score)].text"
+                        >{{ company.fit_score }}</span>
+                        <UIcon
+                            :name="status(company).icon"
+                            :aria-label="status(company).label"
+                            role="img"
+                            class="size-4 shrink-0"
+                            :class="status(company).class"
+                        />
+                    </button>
+                </div>
+            </template>
 
-                        <div class="ml-auto flex flex-wrap gap-1.5">
-                            <UButton
-                                v-if="company.excluded"
-                                label="Put back"
-                                size="xs"
-                                color="neutral"
-                                variant="outline"
-                                @click="putBack(company)"
+            <template #detail>
+                <div class="space-y-4">
+                    <div class="space-y-1">
+                        <h3 class="text-xl font-semibold text-balance text-highlighted">
+                            {{ current.name }}
+                        </h3>
+                        <p
+                            class="flex items-center gap-1.5 text-sm"
+                            :class="status(current).class"
+                        >
+                            <UIcon
+                                :name="status(current).icon"
+                                class="size-4 shrink-0"
                             />
-                            <template v-else-if="!company.approved">
-                                <UButton
-                                    label="Approve"
-                                    size="xs"
-                                    @click="approve(company)"
-                                />
-                                <UButton
-                                    label="Set aside"
-                                    size="xs"
-                                    color="neutral"
-                                    variant="ghost"
-                                    @click="setAside(company)"
-                                />
-                            </template>
+                            {{ status(current).label }}
+                        </p>
+                    </div>
+
+                    <ul class="space-y-1.5 text-sm text-muted">
+                        <li
+                            v-if="current.website || current.source_url"
+                            class="flex items-center gap-2"
+                        >
+                            <UIcon
+                                name="i-lucide-globe"
+                                class="size-4 shrink-0"
+                            />
+                            <ULink
+                                :href="current.website ?? current.source_url!"
+                                target="_blank"
+                                rel="noopener"
+                                class="min-w-0 truncate text-primary"
+                            >{{ current.website ? current.domain : 'View source' }}</ULink>
+                        </li>
+                        <li
+                            v-if="metaParts(current).length"
+                            class="flex items-start gap-2"
+                        >
+                            <UIcon
+                                name="i-lucide-building-2"
+                                class="mt-0.5 size-4 shrink-0"
+                            />
+                            {{ metaParts(current).join(' · ') }}
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <UIcon
+                                name="i-lucide-users"
+                                class="size-4 shrink-0"
+                            />
+                            <ULink
+                                v-if="contactState(current) === 'found'"
+                                :href="relativeUrl(contactRoutes.index.url({ project: page.props.currentProject!.slug }, { query: { company: current.id } }))"
+                                class="text-primary"
+                            >{{ current.contacts_count }} contact{{ current.contacts_count === 1 ? '' : 's' }}</ULink>
+                            <span v-else>{{ contactState(current) ? CONTACT_STATE[contactState(current) as keyof typeof CONTACT_STATE] : 'Not searched for people yet' }}</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <UIcon
+                                name="i-lucide-calendar"
+                                class="size-4 shrink-0"
+                            />
+                            Found {{ day(current.discovered_at) }}
+                        </li>
+                    </ul>
+
+                    <!-- The reason is not a note to ourselves: it is the
+                         line the first email opens with. -->
+                    <div
+                        v-if="best(current)"
+                        class="space-y-1.5 rounded-lg bg-elevated p-4"
+                    >
+                        <p class="flex flex-wrap items-center gap-2 text-sm font-medium text-highlighted">
+                            <UIcon
+                                name="i-lucide-target"
+                                class="size-4 shrink-0 text-primary"
+                            />
+                            Why it fits
+                            <span
+                                class="font-mono"
+                                :class="SCORE_CLASSES[scoreColor(current.fit_score)].text"
+                            >{{ current.fit_score }}/100</span>
+                        </p>
+                        <p class="max-w-[70ch] text-sm text-toned">
+                            {{ best(current)?.fit_reason }}
+                        </p>
+                        <p class="text-xs text-muted">
+                            For: {{ best(current)?.profile ?? 'Deleted profile' }}
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <UButton
+                            v-if="current.excluded"
+                            icon="i-lucide-undo-2"
+                            label="Put back"
+                            color="neutral"
+                            variant="subtle"
+                            @click="putBack(current)"
+                        />
+                        <template v-else-if="!current.approved">
                             <UButton
-                                v-else-if="company.contacts_count > 0"
-                                label="Details"
-                                trailing-icon="i-lucide-arrow-right"
-                                size="xs"
+                                icon="i-lucide-check"
+                                label="Approve"
+                                @click="approve(current)"
+                            />
+                            <UButton
+                                icon="i-lucide-circle-minus"
+                                label="Set aside"
                                 color="neutral"
                                 variant="ghost"
-                                @click="router.get(companyRoutes.show.url({ project: page.props.currentProject!.slug, company: company.id }))"
+                                @click="setAside(current)"
                             />
-                            <UButton
-                                v-else-if="contactState(company) !== 'looking'"
-                                label="Find contacts"
-                                size="xs"
-                                color="neutral"
-                                variant="outline"
-                                @click="findContacts(company)"
-                            />
-                        </div>
+                        </template>
+                        <UButton
+                            v-else-if="current.contacts_count === 0 && contactState(current) !== 'looking'"
+                            icon="i-lucide-user-search"
+                            label="Find contacts"
+                            color="neutral"
+                            variant="subtle"
+                            @click="findContacts(current)"
+                        />
+                        <UButton
+                            trailing-icon="i-lucide-arrow-right"
+                            label="Full details"
+                            color="neutral"
+                            variant="ghost"
+                            :to="relativeUrl(companyRoutes.show.url({ project: page.props.currentProject!.slug, company: current.id }))"
+                        />
                     </div>
                 </div>
-            </div>
+            </template>
+        </ListDetail>
 
-            <p
-                v-if="!companies.data.length"
-                class="text-sm text-muted"
-            >
-                Nothing here. Run a search from Targets, or loosen the
-                filters above.
-            </p>
-        </div>
+        <p
+            v-else
+            class="flex items-center gap-3 rounded-xl p-5 text-sm text-muted ring ring-default"
+        >
+            <UIcon
+                name="i-lucide-search-x"
+                class="size-5 shrink-0"
+            />
+            Nothing here. Run a search from Targets, or loosen the filters above.
+        </p>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
             <span class="text-xs text-dimmed">Showing {{ companies.data.length }} of {{ companies.meta.total }} companies</span>

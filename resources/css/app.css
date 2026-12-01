@@ -21,6 +21,13 @@
  * matches it without per-component overrides. Unlayered, so it wins over
  * Nuxt UI's `@layer theme` block regardless of import order.
  */
+/*
+ * Light theme: the stock 500 step of cyan is too pale to read as text on white.
+ */
+:root:not(.dark) {
+    --ui-primary: var(--ui-color-primary-700);
+}
+
 .dark {
     --ui-bg: oklch(16.5% 0.006 228);
     --ui-bg-muted: oklch(19.5% 0.007 224);
@@ -59,5 +66,14 @@
 @media (prefers-reduced-motion: reduce) {
     .animate-sweep {
         animation: none;
+    }
+}
+
+/* Fingers, not a pointer: the compact `xs` and `sm` controls that suit a desk
+ * are too small to approve or reject anything on a phone. */
+@media (pointer: coarse) {
+    button:not([role='checkbox'], [role='switch'], [role='radio']) {
+        min-height: 2.5rem;
+        min-width: 2.5rem;
     }
 }

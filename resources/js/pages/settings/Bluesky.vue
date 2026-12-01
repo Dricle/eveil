@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuideBanner from '@/components/GuideBanner.vue'
 import { Form, Head, router, usePage } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
@@ -51,12 +52,10 @@ const STATUS = {
 
     <div class="space-y-6">
         <div class="space-y-2">
-            <p class="text-sm text-muted">
-                Bluesky posts are published through Bluesky's own API, with an app
-                password: create one in Bluesky under Settings, Privacy and security,
-                App passwords. It can be revoked there at any time and cannot change
-                your account. The posting cadence is set from the Bluesky posts queue.
-            </p>
+            <GuideBanner
+                summary="Connect with an app password, not your account password."
+                guide="product/social#connecting-bluesky"
+            />
 
             <UAlert
                 v-if="page.props.status"

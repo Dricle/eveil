@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
 import { Form, Head, router, usePage, usePoll } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
+import ListDetail from '@/components/ListDetail.vue'
 import SocialPostCard from '@/components/SocialPostCard.vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { PLATFORM_LABEL } from '@/lib/social'
@@ -49,11 +51,11 @@ const FREQUENCIES = [
     { label: 'Monthly', value: 'monthly' }
 ]
 
-const TABS = [
-    { label: 'Drafts', value: 'draft' },
-    { label: 'Published', value: 'published' },
-    { label: 'Rejected', value: 'rejected' }
-]
+const TABS = computed(() => [
+    { label: 'To approve', value: 'draft', icon: 'i-lucide-pencil-line' },
+    { label: 'Published', value: 'published', icon: 'i-lucide-circle-check' },
+    { label: 'Rejected', value: 'rejected', icon: 'i-lucide-circle-x' }
+].map(tab => ({ ...tab, badge: props.posts.filter(post => post.status === tab.value).length })))
 
 const DESCRIPTION: Record<SocialPlatform, string> = {
     linkedin: 'Posts for your own LinkedIn profile, published through LinkedIn\'s official API once you approve them.',
@@ -73,6 +75,26 @@ const connectUrl = computed(() => ({
 const activeTab = ref('draft')
 const filteredPosts = computed(() => props.posts.filter(post => post.status === activeTab.value))
 
+const SOURCE_ICON: Record<string, string> = {
+    draft: 'i-lucide-pencil-line',
+    published: 'i-lucide-circle-check',
+    rejected: 'i-lucide-circle-x'
+}
+
+// The picked post. With none picked, a wide screen shows the first one, and a
+// phone shows only the list.
+const picked = ref<number | null>(null)
+const current = computed(() => filteredPosts.value.find(post => post.id === picked.value) ?? filteredPosts.value[0] ?? null)
+const sheetOpen = computed(() => picked.value !== null && current.value?.id === picked.value)
+
+function firstLine (body: string) {
+    return body.split('\n')[0]
+}
+
+function day (value: string | null) {
+    return value === null ? '' : new Date(value).toLocaleDateString()
+}
+
 const generating = ref(false)
 
 function generate () {
@@ -87,49 +109,47 @@ function generate () {
 <template>
     <Head :title="`${label} posts`" />
 
-    <div class="space-y-4 p-6">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h2 class="font-medium">
-                    {{ label }} posts
-                </h2>
-                <p class="text-sm text-muted">
-                    {{ DESCRIPTION[platform] }}
-                </p>
-            </div>
+    <div class="space-y-4 p-4 md:p-6">
+        <PageHeader
+            :title="`${label} posts`"
+            :description="DESCRIPTION[platform]"
+        >
+            <template #actions>
+                <div class="flex flex-wrap items-end gap-3">
+                    <Form
+                        v-slot="{ processing }"
+                        v-bind="socialPostRoutes.cadence.form({ project: slug, platform })"
+                        class="flex max-w-full flex-wrap items-end gap-3"
+                    >
+                        <UFormField label="New post">
+                            <USelect
+                                v-model="frequency"
+                                name="frequency"
+                                :items="FREQUENCIES"
+                                class="w-44"
+                            />
+                        </UFormField>
 
-            <div class="flex flex-wrap items-end gap-3">
-                <Form
-                    v-slot="{ processing }"
-                    v-bind="socialPostRoutes.cadence.form({ project: slug, platform })"
-                    class="flex items-end gap-3"
-                >
-                    <UFormField label="New post">
-                        <USelect
-                            v-model="frequency"
-                            name="frequency"
-                            :items="FREQUENCIES"
-                            class="w-44"
+                        <UButton
+                            type="submit"
+                            label="Save"
+                            color="neutral"
+                            variant="subtle"
+                            :loading="processing"
                         />
-                    </UFormField>
+                    </Form>
 
                     <UButton
-                        type="submit"
-                        label="Save"
-                        :loading="processing"
+                        icon="i-lucide-sparkles"
+                        color="neutral"
+                        variant="outline"
+                        label="Write one now"
+                        :loading="generating"
+                        @click="generate"
                     />
-                </Form>
-
-                <UButton
-                    icon="i-lucide-sparkles"
-                    color="neutral"
-                    variant="outline"
-                    label="Write one now"
-                    :loading="generating"
-                    @click="generate"
-                />
-            </div>
-        </div>
+                </div>
+            </template>
+        </PageHeader>
 
         <UAlert
             v-if="connectUrl && !accounts.length"
@@ -166,20 +186,55 @@ function generate () {
             v-model="activeTab"
             :items="TABS"
             :content="false"
+            class="overflow-x-auto"
+            :ui="{ list: 'w-max min-w-full', trigger: 'shrink-0 grow-0', label: 'overflow-visible' }"
         />
 
-        <SocialPostCard
-            v-for="post in filteredPosts"
-            :key="post.id"
-            :post="post"
-            :accounts="accounts"
-        />
+        <ListDetail
+            v-if="current"
+            :open="sheetOpen"
+            @close="picked = null"
+        >
+            <template #list>
+                <button
+                    v-for="post in filteredPosts"
+                    :key="post.id"
+                    type="button"
+                    :aria-pressed="post.id === current.id"
+                    class="flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left first:rounded-t-xl"
+                    :class="post.id === current.id ? 'lg:bg-primary/10' : 'hover:bg-elevated'"
+                    @click="picked = post.id"
+                >
+                    <UIcon
+                        :name="SOURCE_ICON[post.status] ?? 'i-lucide-pencil-line'"
+                        class="mt-0.5 size-5 shrink-0"
+                        :class="post.status === 'published' ? 'text-success' : 'text-muted'"
+                    />
+                    <span class="min-w-0 flex-1">
+                        <span class="line-clamp-2 text-sm font-medium text-highlighted">{{ firstLine(post.body) }}</span>
+                        <span class="block text-xs text-muted">{{ day(post.published_at ?? post.created_at) }}</span>
+                    </span>
+                </button>
+            </template>
+
+            <template #detail>
+                <SocialPostCard
+                    :key="current.id"
+                    :post="current"
+                    :accounts="accounts"
+                />
+            </template>
+        </ListDetail>
 
         <p
-            v-if="!filteredPosts.length"
-            class="rounded-lg p-6 text-sm text-muted ring ring-default"
+            v-else
+            class="flex items-center gap-3 rounded-xl p-5 text-sm text-muted ring ring-default"
         >
-            No {{ activeTab }} posts.
+            <UIcon
+                name="i-lucide-inbox"
+                class="size-5 shrink-0"
+            />
+            {{ activeTab === 'draft' ? 'No post to approve. Write one now, or wait for the next scheduled draft.' : `No ${activeTab} posts.` }}
         </p>
     </div>
 </template>

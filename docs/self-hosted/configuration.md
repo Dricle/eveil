@@ -90,7 +90,7 @@ This needs its own LinkedIn Developer App, one per instance, the same bring-your
 3. Under **Auth**, add this instance's callback as an authorized redirect URL: `{APP_URL}/app/oauth/linkedin/callback`.
 4. Copy the **Client ID** and **Client Secret** into **App Settings → LinkedIn** (superadmin only, like the AI provider key — encrypted, never sent back to the browser).
 
-Once that's saved, any organization member connects their own profile from **Settings → LinkedIn** (under the Organization group, alongside Mailboxes) and grants it to whichever projects should post through it. The posting cadence is set per project from the **LinkedIn** posts queue instead (its own item in the main navigation). Every draft — from the knowledge-base rotation, a client win, relevant industry news, or drafted by asking Evie — lands in that same queue for review; nothing publishes without an explicit approve.
+Once that's saved, any organization member connects their own profile from **Settings → LinkedIn** (under the Connections group, alongside Mailboxes) and grants it to whichever projects should post through it. The posting cadence is set per project from the **LinkedIn** posts queue instead (its own item in the main navigation). Every draft — from the knowledge-base rotation, a client win, relevant industry news, or drafted by asking Evie — lands in that same queue for review; nothing publishes without an explicit approve.
 
 ### Performance polling (optional, a second app)
 

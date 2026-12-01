@@ -2,6 +2,7 @@
 import { Form, usePage } from '@inertiajs/vue3'
 import type { NavigationMenuItem } from '@nuxt/ui'
 import { computed, ref } from 'vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { relativeUrl } from '@/lib/utils'
 import companies from '@/routes/companies'
 import contacts from '@/routes/contacts'
@@ -26,20 +27,25 @@ const importing = ref(false)
     <div class="space-y-4 p-4">
         <!-- Section navigation lives in the section, not in the app bar:
              that bar belongs to the app. -->
-        <div class="flex flex-wrap items-center gap-3">
-            <UNavigationMenu
-                :items="items"
-                class="flex-1"
-            />
+        <PageHeader
+            title="Leads"
+            description="The companies Eveil found for you, and the people to write to."
+        >
+            <template #actions>
+                <UButton
+                    icon="i-lucide-upload"
+                    color="neutral"
+                    variant="subtle"
+                    label="Import CSV"
+                    @click="importing = true"
+                />
+            </template>
+        </PageHeader>
 
-            <UButton
-                icon="i-lucide-upload"
-                color="neutral"
-                variant="subtle"
-                label="Import CSV"
-                @click="importing = true"
-            />
-        </div>
+        <UNavigationMenu
+            :items="items"
+            highlight
+        />
 
         <slot />
     </div>

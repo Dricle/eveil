@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuideBanner from '@/components/GuideBanner.vue'
 import { Form, Head, router, usePage } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
@@ -80,11 +81,11 @@ function remove (platform: AdPlatformApp) {
     <Head title="Ad platforms" />
 
     <div class="space-y-6">
-        <p class="text-sm text-muted">
-            Each ad network only lets an approved developer app manage ads. Set
-            up your own app once per network, then connect this project's ad
-            accounts.
-        </p>
+        <GuideBanner
+            summary="Each network needs your own developer app, set up once. Pick a network, then follow its guide."
+            :href="platforms.find(platform => platform.value === activeTab)?.docs_url"
+            guide="product/ads"
+        />
 
         <div
             class="grid gap-3 sm:grid-cols-3"
@@ -167,14 +168,6 @@ function remove (platform: AdPlatformApp) {
                         :label="platform.connected_accounts > 0 ? 'Connect another account' : 'Connect ad accounts'"
                         :variant="platform.connected_accounts > 0 ? 'outline' : 'solid'"
                         icon="i-lucide-plug"
-                    />
-                    <UButton
-                        :href="platform.docs_url"
-                        target="_blank"
-                        color="neutral"
-                        variant="ghost"
-                        icon="i-lucide-book-open"
-                        label="Setup guide"
                     />
                 </div>
 

@@ -71,7 +71,7 @@
         ['icon' => 'ban', 'title' => 'No purchased database', 'text' => 'Every lead was found and read live.'],
         ['icon' => 'eye-off', 'title' => 'No tracking pixels', 'text' => 'No open rates, no rewritten links.'],
         ['icon' => 'bot', 'title' => 'No warm-up bot network', 'text' => 'Your real mailbox, at a human pace.'],
-        ['icon' => 'hand', 'title' => 'No LinkedIn automation', 'text' => 'Posts on your profile, never fake connection requests.'],
+        ['icon' => 'hand', 'title' => 'No LinkedIn automation', 'text' => 'Posts on your profile and your company page, never fake connection requests.'],
     ];
 
     $faqs = [

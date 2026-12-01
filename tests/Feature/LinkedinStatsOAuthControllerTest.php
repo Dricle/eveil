@@ -94,3 +94,36 @@ it('shows LinkedIn\'s own reason when the stats connection is refused', function
 
     expect($account->fresh()->hasStatsAccess())->toBeFalse();
 });
+
+it('adds the Company Pages the member may post as, on the same connection', function () {
+    [$user, $account] = statsOauthSetup();
+    app(LinkedinCredentials::class)->saveStats('stats-client-id', 'stats-secret');
+    Http::fake([
+        'linkedin.com/oauth/v2/accessToken' => Http::response(['access_token' => 'cm-token', 'expires_in' => 3600]),
+        'api.linkedin.com/rest/organizationAcls*' => Http::response(['elements' => [
+            ['role' => 'ADMINISTRATOR', 'organization' => 'urn:li:organization:1', 'state' => 'APPROVED'],
+            ['role' => 'CONTENT_ADMINISTRATOR', 'organization' => 'urn:li:organization:2', 'state' => 'APPROVED'],
+            ['role' => 'ANALYST', 'organization' => 'urn:li:organization:3', 'state' => 'APPROVED'],
+        ]]),
+        'api.linkedin.com/rest/organizations/1' => Http::response(['localizedName' => 'Acme', 'vanityName' => 'acme']),
+        'api.linkedin.com/rest/organizations/2' => Http::response(['localizedName' => 'Globex', 'vanityName' => 'globex']),
+    ]);
+
+    $this->actingAs($user)->get(route('settings.linkedin.stats.connect', $account));
+
+    $this->actingAs($user)
+        ->get(route('oauth.linkedin.stats.callback', ['code' => 'abc', 'state' => session('linkedin_stats_oauth_state')]))
+        ->assertSessionHas('status', 'Performance polling connected, and 2 Company Pages added.');
+
+    $pages = SocialAccount::query()->where('external_id', 'like', 'urn:li:organization:%')->orderBy('external_id')->get();
+
+    expect($pages)->toHaveCount(2)
+        ->and($pages[0])
+        ->organization_id->toBe($account->organization_id)
+        ->display_name->toBe('Acme')
+        ->handle->toBe('acme')
+        ->secret->toBe('cm-token')
+        ->and($pages[0]->isLinkedinPage())->toBeTrue()
+        ->and($pages[0]->hasStatsAccess())->toBeTrue()
+        ->and($pages[1]->display_name)->toBe('Globex');
+});

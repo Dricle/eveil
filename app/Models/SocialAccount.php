@@ -20,7 +20,7 @@ use RuntimeException;
 
 /**
  * An account Eveil publishes through: a LinkedIn member profile connected by
- * OAuth, or a Bluesky account connected with an app password. The
+ * OAuth, a LinkedIn Company Page that member administers, or a Bluesky account connected with an app password. The
  * ORGANIZATION owns it, same shape as `EmailAccount`: one identity is often
  * posted through by several products and never a third, so which projects
  * may use it is a grant on the pivot.
@@ -161,6 +161,17 @@ class SocialAccount extends Model
     public function hasStatsAccess(): bool
     {
         return $this->stats_secret !== null;
+    }
+
+    /**
+     * Whether this LinkedIn account is a Company Page rather than a member.
+     * A page's token comes from the Community Management app, the only one
+     * LinkedIn grants organization scopes to, so it posts and refreshes
+     * through that app, never the posting one.
+     */
+    public function isLinkedinPage(): bool
+    {
+        return $this->platform === SocialPlatform::Linkedin && str_starts_with($this->external_id, 'urn:li:organization:');
     }
 
     /**

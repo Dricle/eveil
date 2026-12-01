@@ -17,10 +17,11 @@ use App\Models\PlatformApp;
  * someone asks for it.
  *
  * The SECOND app (`stats*`) is for the Community Management API's restricted
- * `r_member_postAnalytics` (post-performance polling). LinkedIn does not allow
- * that product to live on the same app as Share on LinkedIn, so it is a
- * genuinely separate registration with its own review wait, never a wider
- * scope on the first. Entirely optional: nothing else depends on it.
+ * `r_member_postAnalytics` (post-performance polling) and the organization
+ * scopes (posting as a Company Page). LinkedIn does not allow that product
+ * to live on the same app as Share on LinkedIn, so it is a genuinely
+ * separate registration with its own review wait, never a wider scope on
+ * the first. Optional: without it, only member profiles post.
  */
 class LinkedinCredentials
 {

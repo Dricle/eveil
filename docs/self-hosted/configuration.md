@@ -81,12 +81,12 @@ The short videos that go out with a post can speak and carry music, made by [Ele
 
 ## LinkedIn posting
 
-Personal-profile posting only (publishing to your own feed) — no automated connection requests or messages, no replying to comments, and no Company Page posting: LinkedIn exposes no feed-read API to third-party apps at any tier, so none of those are buildable against the official API today.
+Posting to your own feed, and to the Company Pages you administer once the second app below is set up. No automated connection requests or messages, no replying to comments.
 
 This needs its own LinkedIn Developer App, one per instance, the same bring-your-own-key shape as the AI provider key above:
 
 1. Create an app at [linkedin.com/developers/apps](https://www.linkedin.com/developers/apps).
-2. Under **Products**, request **"Sign In with LinkedIn using OpenID Connect"** and **"Share on LinkedIn"**. Both are self-serve — no review wait, unlike Company Page access.
+2. Under **Products**, request **"Sign In with LinkedIn using OpenID Connect"** and **"Share on LinkedIn"**. Both are self-serve, no review wait.
 3. Under **Auth**, add this instance's callback as an authorized redirect URL: `{APP_URL}/app/oauth/linkedin/callback`.
 4. Copy the **Client ID** and **Client Secret** into **App Settings → LinkedIn** (superadmin only, like the AI provider key — encrypted, never sent back to the browser).
 
@@ -94,7 +94,7 @@ Once that's saved, any organization member connects their own profile from **Set
 
 ### Performance polling (optional, a second app)
 
-Eveil can check a published post's real like count once a day and, past a threshold, feed it back as a proven example — both for that same project's own writer and, if it clears the bar, into the instance-wide bank every project draws from. This needs `r_member_social_feed`, a restricted scope under LinkedIn's **Community Management API** product, granted to select developers only.
+Eveil can check a published post's real like count once a day and, past a threshold, feed it back as a proven example — both for that same project's own writer and, if it clears the bar, into the instance-wide bank every project draws from. The same app also lets members post as the Company Pages they administer. This needs `r_member_postAnalytics` and the organization scopes (`w_organization_social`, `r_organization_social`, `rw_organization_admin`), restricted scopes under LinkedIn's **Community Management API** product, granted to select developers only.
 
 LinkedIn does not allow the Community Management API product to live on the same Developer App as Share on LinkedIn, so this is a genuinely **second app**, not an extra scope on the one above:
 
@@ -103,7 +103,7 @@ LinkedIn does not allow the Community Management API product to live on the same
 3. Under **Auth**, add this instance's stats callback as an authorized redirect URL: `{APP_URL}/app/oauth/linkedin/stats/callback`.
 4. Copy this app's **Client ID** and **Client Secret** into **App Settings → LinkedIn**, in the separate "Community Management app" card.
 
-Once configured, a **"Connect performance polling"** button appears next to each connected account on **Settings → LinkedIn** — a second, independent OAuth step per account, since it's a different app registration. Accounts that never connect it are simply skipped by the daily poll, and the whole feature stays invisible on an instance that never sets up this second app. The like-count threshold is set from **App Settings → Post examples** (LinkedIn tab), where a superadmin can also add examples to the shared bank by hand.
+Once configured, a **"Connect performance polling and Company Pages"** button appears next to each connected account on **Settings → LinkedIn** — a second, independent OAuth step per account, since it's a different app registration. It also adds every Company Page that member administers as its own account, posting through this app. Accounts that never connect it are simply skipped by the daily poll, and the whole feature stays invisible on an instance that never sets up this second app. The like-count threshold is set from **App Settings → Post examples** (LinkedIn tab), where a superadmin can also add examples to the shared bank by hand.
 
 ## Instagram posting
 

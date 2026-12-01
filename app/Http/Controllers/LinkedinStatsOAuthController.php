@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SocialAccountStatus;
 use App\Enums\SocialPlatform;
 use App\Models\Project;
 use App\Models\SocialAccount;
+use App\Services\Linkedin\LinkedinClient;
 use App\Support\CurrentProject;
 use App\Support\LinkedinCredentials;
 use Illuminate\Http\RedirectResponse;
@@ -23,9 +25,21 @@ use Illuminate\Support\Str;
  * No fresh identity fetch on callback: it is the same member reconnecting
  * under a second app registration, and the account it belongs to already
  * travelled through in `state`.
+ *
+ * The same connection also brings in the Company Pages the member
+ * administers, each as its own LinkedIn `SocialAccount`: organization scopes
+ * live on this app only, so a page posts through this app's token while a
+ * member keeps posting through the first app's.
  */
 class LinkedinStatsOAuthController extends Controller
 {
+    /**
+     * Member post stats, plus posting as (and reading the stats of) the
+     * Company Pages the member administers: organization scopes only exist
+     * on the Community Management app.
+     */
+    private const SCOPES = 'r_member_postAnalytics w_organization_social r_organization_social rw_organization_admin';
+
     public function redirect(Request $request, int $socialAccount, CurrentProject $currentProject, LinkedinCredentials $credentials): RedirectResponse
     {
         $account = SocialAccount::query()
@@ -42,14 +56,14 @@ class LinkedinStatsOAuthController extends Controller
             'response_type' => 'code',
             'client_id' => $credentials->statsClientId(),
             'redirect_uri' => route('oauth.linkedin.stats.callback'),
-            'scope' => 'r_member_postAnalytics',
+            'scope' => self::SCOPES,
             'state' => $state,
         ]);
 
         return redirect("https://www.linkedin.com/oauth/v2/authorization?{$query}");
     }
 
-    public function callback(Request $request, LinkedinCredentials $credentials): RedirectResponse
+    public function callback(Request $request, LinkedinCredentials $credentials, LinkedinClient $linkedin): RedirectResponse
     {
         $state = $request->session()->pull('linkedin_stats_oauth_state');
         $accountId = $request->session()->pull('linkedin_stats_oauth_account_id');
@@ -85,15 +99,49 @@ class LinkedinStatsOAuthController extends Controller
             return to_route('settings.linkedin.index', ['project' => $project])->with('status', "LinkedIn did not grant performance-polling access: {$reason}");
         }
 
+        $accessToken = (string) $token->json('access_token');
+        $expiresAt = now()->addSeconds((int) $token->json('expires_in'));
+        $refreshExpiresAt = $token->json('refresh_token_expires_in') !== null
+            ? now()->addSeconds((int) $token->json('refresh_token_expires_in'))
+            : null;
+
         $account->update([
-            'stats_secret' => (string) $token->json('access_token'),
+            'stats_secret' => $accessToken,
             'stats_refresh_secret' => $token->json('refresh_token'),
-            'stats_secret_expires_at' => now()->addSeconds((int) $token->json('expires_in')),
-            'stats_refresh_secret_expires_at' => $token->json('refresh_token_expires_in') !== null
-                ? now()->addSeconds((int) $token->json('refresh_token_expires_in'))
-                : null,
+            'stats_secret_expires_at' => $expiresAt,
+            'stats_refresh_secret_expires_at' => $refreshExpiresAt,
         ]);
 
-        return to_route('settings.linkedin.index', ['project' => $project])->with('status', 'Performance polling connected.');
+        // A page shares the member's Community Management token: it posts
+        // with it and reads its own numbers with it, so both slots hold it.
+        $pages = $linkedin->administeredPages($accessToken);
+
+        foreach ($pages as $page) {
+            $account->organization->socialAccounts()->updateOrCreate(
+                ['platform' => SocialPlatform::Linkedin, 'external_id' => $page['urn']],
+                [
+                    'display_name' => $page['name'],
+                    'handle' => $page['vanity_name'],
+                    'secret' => $accessToken,
+                    'refresh_secret' => $token->json('refresh_token'),
+                    'secret_expires_at' => $expiresAt,
+                    'refresh_secret_expires_at' => $refreshExpiresAt,
+                    'stats_secret' => $accessToken,
+                    'stats_refresh_secret' => $token->json('refresh_token'),
+                    'stats_secret_expires_at' => $expiresAt,
+                    'stats_refresh_secret_expires_at' => $refreshExpiresAt,
+                    'status' => SocialAccountStatus::Active,
+                    'last_error' => null,
+                ],
+            );
+        }
+
+        $status = match (count($pages)) {
+            0 => 'Performance polling connected.',
+            1 => 'Performance polling connected, and 1 Company Page added.',
+            default => 'Performance polling connected, and '.count($pages).' Company Pages added.',
+        };
+
+        return to_route('settings.linkedin.index', ['project' => $project])->with('status', $status);
     }
 }

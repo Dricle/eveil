@@ -14,6 +14,8 @@ export type SocialAccount = {
     last_error: string | null
     /** LinkedIn only: whether the SEPARATE performance-polling app is connected. */
     has_stats_access: boolean
+    /** LinkedIn only: a Company Page rather than a member profile. */
+    is_linkedin_page: boolean
     /** Instagram only: connected through the organization's own Meta app. */
     via_meta_app?: boolean
     /** Instagram only: connected through Composio. */

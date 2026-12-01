@@ -75,8 +75,9 @@ unlimited mailboxes, unlimited leads, your data on your own machine.
   domain: what arrives is indistinguishable from something you typed.
 - **Posts to LinkedIn too, evidence-driven.** A knowledge-base fact, a client
   you just won, or relevant industry news, drafted and queued for your
-  approval before anything goes out - official API, personal profile, no
-  automation of connection requests or messages.
+  approval before anything goes out - official API, your profile and the
+  Company Pages you administer, no automation of connection requests or
+  messages.
 - **Posts to X and Bluesky.** Short posts from the same evidence, plus your
   own freshly published articles, one queue for both. Bluesky publishes
   through its free API with an app password; X you copy and post yourself,

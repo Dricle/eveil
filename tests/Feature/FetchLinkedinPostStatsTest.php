@@ -74,3 +74,20 @@ it('never checks a draft or a post older than 30 days', function () {
 
     Http::assertNothingSent();
 });
+
+it('reads a Company Page post through the organization share statistics', function () {
+    $page = SocialAccount::factory()->linkedinPage()->create(['external_id' => 'urn:li:organization:42']);
+    $post = SocialPost::factory()->linkedin()->create([
+        'social_account_id' => $page->id,
+        'status' => SocialPostStatus::Published,
+        'external_id' => 'urn:li:share:7',
+        'published_at' => now(),
+    ]);
+    Http::fake(['api.linkedin.com/*' => Http::response(['elements' => [['totalShareStatistics' => ['likeCount' => 12]]]])]);
+
+    app(FetchSocialPostStats::class)->handle();
+
+    expect($post->fresh()->likes_count)->toBe(12);
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'rest/organizationalEntityShareStatistics?q=organizationalEntity&organizationalEntity=urn%3Ali%3Aorganization%3A42&shares=List(urn%3Ali%3Ashare%3A7)'));
+});

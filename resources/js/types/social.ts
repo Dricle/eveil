@@ -7,7 +7,7 @@ export type SocialPlatform = 'linkedin' | 'x' | 'bluesky' | 'instagram'
 export type SocialAccount = {
     id: number
     platform: SocialPlatform
-    /** Bluesky and Instagram: LinkedIn has no handle. */
+    /** Bluesky and Instagram; on LinkedIn, only a Company Page's vanity name. */
     handle: string | null
     display_name: string
     status: 'active' | 'expired' | 'error'
@@ -64,7 +64,7 @@ export type SocialPost = {
     status: 'draft' | 'published' | 'rejected'
     rejection_reason: string | null
     /** The account it went out on. Always null on X. */
-    social_account: { id: number, handle: string | null, display_name: string } | null
+    social_account: { id: number, handle: string | null, display_name: string, is_linkedin_page: boolean } | null
     /** The live post. On X, the URL the user pasted back. */
     url: string | null
     published_at: string | null

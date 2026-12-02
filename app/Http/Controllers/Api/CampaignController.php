@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Actions\StoreSequence;
 use App\Actions\UpdateSequence;
+use App\Enums\CampaignStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\SequenceRequest;
 use App\Http\Resources\CampaignResource;
@@ -13,7 +14,7 @@ use App\Support\CurrentProject;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use RuntimeException;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The sequences, with the same counts the app's list shows. The people in
@@ -49,13 +50,14 @@ class CampaignController extends Controller
         return $this->show($campaign->id)->response()->setStatusCode(201);
     }
 
-    public function update(SequenceRequest $request, UpdateSequence $updateSequence, int $campaign): JsonResponse|CampaignResource
+    public function update(SequenceRequest $request, UpdateSequence $updateSequence, int $campaign): CampaignResource
     {
-        try {
-            $updateSequence->handle(Campaign::query()->findOrFail($campaign), $request->validated('steps'), $request->validated('name'));
-        } catch (RuntimeException $e) {
-            return response()->json(['message' => $e->getMessage()], 409);
-        }
+        DB::transaction(function () use ($request, $updateSequence, $campaign): void {
+            $sequence = Campaign::query()->lockForUpdate()->findOrFail($campaign);
+            abort_unless($sequence->status === CampaignStatus::Draft, 409, 'Only draft campaigns can be rewritten.');
+
+            $updateSequence->handle($sequence, $request->validated('steps'), $request->validated('name'));
+        });
 
         return $this->show($campaign);
     }

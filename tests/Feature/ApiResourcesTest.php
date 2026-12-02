@@ -2,6 +2,7 @@
 
 use App\Enums\ArticleStatus;
 use App\Enums\CampaignStatus;
+use App\Enums\CampaignStepType;
 use App\Enums\DiscoveryRunStatus;
 use App\Enums\InsightStatus;
 use App\Enums\RedditReplyStatus;
@@ -10,6 +11,7 @@ use App\Enums\TargetProfileSource;
 use App\Jobs\GenerateArticle;
 use App\Models\Article;
 use App\Models\Campaign;
+use App\Models\CampaignStep;
 use App\Models\Company;
 use App\Models\DiscoveryRun;
 use App\Models\Insight;
@@ -17,6 +19,7 @@ use App\Models\Lead;
 use App\Models\Project;
 use App\Models\RedditReply;
 use App\Models\SocialPost;
+use App\Models\StepVariant;
 use App\Models\TargetProfile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Queue;
@@ -134,10 +137,10 @@ it('starts a discovery run on one of the project profiles only', function () {
     expect(DiscoveryRun::withoutGlobalScopes()->sole()->guidance)->toBe('Only Lyon');
 });
 
-it('writes a sequence as a draft and rewrites only drafts', function () {
+it('writes and rewrites a draft sequence', function () {
     $project = Project::factory()->create();
     $profile = TargetProfile::factory()->for($project)->create();
-    $active = Campaign::factory()->for($project)->create(['status' => CampaignStatus::Active]);
+    $foreign = Campaign::factory()->create(['status' => CampaignStatus::Draft]);
     $token = resourceToken($project);
     $steps = [
         ['type' => 'email', 'subject' => 'quick question', 'body' => 'Hello.', 'intent' => 'Open.'],
@@ -151,10 +154,25 @@ it('writes a sequence as a draft and rewrites only drafts', function () {
         ->json('id');
 
     $this->withToken($token)->putJson(route('api.campaigns.update', [$project, $id]), ['steps' => [$steps[0]]])->assertOk();
-    $this->withToken($token)->putJson(route('api.campaigns.update', [$project, $active->id]), ['steps' => [$steps[0]]])->assertConflict();
+    $this->withToken($token)->putJson(route('api.campaigns.update', [$project, $foreign->id]), ['steps' => [$steps[0]]])->assertNotFound();
 
     expect(Campaign::query()->find($id)->steps()->count())->toBe(1);
+    $this->assertDatabaseMissing('campaign_steps', ['campaign_id' => $foreign->id]);
 });
+
+it('returns 409 when rewriting an active or paused campaign through the API', function (CampaignStatus $status) {
+    $project = Project::factory()->create();
+    $campaign = Campaign::factory()->for($project)->create(['status' => $status]);
+    $step = CampaignStep::factory()->for($campaign)->create(['type' => CampaignStepType::Email]);
+    $variant = StepVariant::factory()->for($step, 'step')->create(['body' => 'Original email.']);
+
+    $this->withToken(resourceToken($project))->putJson(route('api.campaigns.update', [$project, $campaign->id]), [
+        'steps' => [['type' => 'email', 'subject' => 'New email', 'body' => 'Replacement.']],
+    ])->assertConflict()->assertJsonPath('message', 'Only draft campaigns can be rewritten.');
+
+    expect($campaign->steps()->sole()->id)->toBe($step->id)
+        ->and($variant->fresh()->body)->toBe('Original email.');
+})->with([CampaignStatus::Active, CampaignStatus::Paused]);
 
 it('edits a draft post, article or reddit reply, never a settled one', function () {
     $project = Project::factory()->create();

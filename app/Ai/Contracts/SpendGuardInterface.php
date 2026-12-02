@@ -18,6 +18,9 @@ use App\Models\Project;
  */
 interface SpendGuardInterface
 {
+    /** The current credit price when one applies to this project. */
+    public function quote(Project $project, string $agent): ?int;
+
     /**
      * Null when the call may go ahead, otherwise the reason it may not, in a
      * sentence the user can act on.

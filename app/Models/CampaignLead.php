@@ -70,17 +70,13 @@ class CampaignLead extends Model
     }
 
     /**
-     * What actually left for this membership, which is not the same as the step
-     * they are on: a step whose send failed moved the position and delivered
-     * nothing.
+     * The outbound messages that reached SMTP successfully and have no recorded bounce.
      *
      * @return HasMany<Message, $this>
      */
     public function sentMessages(): HasMany
     {
-        return $this->messages()
-            ->where('direction', MessageDirection::Outbound)
-            ->whereNotNull('sent_at');
+        return $this->messages()->successfulOutbound();
     }
 
     /**

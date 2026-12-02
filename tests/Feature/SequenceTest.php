@@ -2,6 +2,8 @@
 
 use App\Actions\GenerateSequence;
 use App\Actions\PersonalizeMessage;
+use App\Actions\PreviewSequence;
+use App\Actions\SendNextStep;
 use App\Actions\WriteMissingCampaigns;
 use App\Actions\WriteVariant;
 use App\Ai\Agents\CompanyQualifier;
@@ -17,7 +19,9 @@ use App\Enums\AgentRunStatus;
 use App\Enums\AutonomyLevel;
 use App\Enums\CampaignStatus;
 use App\Enums\CampaignStepType;
+use App\Enums\EmailExampleSource;
 use App\Enums\EmailStatus;
+use App\Enums\MessageStatus;
 use App\Enums\OutreachStatus;
 use App\Enums\SocialPlatform;
 use App\Enums\TargetProfileType;
@@ -129,7 +133,7 @@ it('writes a whole sequence from the product and the segment', function () {
         ->and($first->config['intent'])->toBe('Open on what their ordering looks like today.');
 });
 
-it('feeds the writer a random sample of proven examples, when any exist', function () {
+it('feeds the writer curated examples when the project has no proven examples', function () {
     [, $project] = sequencer();
     $profile = TargetProfile::factory()->create(['project_id' => $project->id]);
 
@@ -143,6 +147,21 @@ it('feeds the writer a random sample of proven examples, when any exist', functi
 
     expect($prompt)->toContain('Examples of successful emails')
         ->toContain('a proven opener');
+});
+
+it('uses proven examples from the project without sharing other projects’ campaign copy', function () {
+    [, $project] = sequencer();
+    $profile = TargetProfile::factory()->for($project)->create();
+    $own = campaignFor($project)->steps()->firstOrFail()->variants()->sole();
+    $other = campaignFor(Project::factory()->create())->steps()->firstOrFail()->variants()->sole();
+    EmailExample::factory()->for($own)->create(['source' => EmailExampleSource::Campaign, 'subject' => 'An example from this project']);
+    EmailExample::factory()->for($other)->create(['source' => EmailExampleSource::Campaign, 'subject' => 'An example from another project']);
+    SequenceWriter::fake([writtenSequence()]);
+
+    app(GenerateSequence::class)->handle($project, $profile);
+
+    SequenceWriter::assertPrompted(fn ($prompt): bool => str_contains($prompt->prompt, 'An example from this project')
+        && ! str_contains($prompt->prompt, 'An example from another project'));
 });
 
 it('writes no examples section at all while the bank is still empty', function () {
@@ -254,6 +273,32 @@ it('personalises a step from what the qualifier observed about the company', fun
     expect($prompt['prompt'])->toContain('"language": "de"')
         // A follow-up must restate the offer, so the model has to know it is one.
         ->toContain('"step_number": 1');
+});
+
+it('personalises a follow-up from the latest sent email and leaves shared examples out', function () {
+    [, $project, $mailbox] = sender();
+    $project->update(['default_language' => 'fr']);
+    $lead = contactable($project);
+    $campaign = sequence($project);
+    enrolPinned($campaign, $mailbox);
+    $enrolment = $campaign->campaignLeads()->sole();
+    $enrolment->update(['current_step_position' => 2]);
+    Message::factory()->for($enrolment)->for($lead)->for($mailbox)->create(['status' => MessageStatus::Failed]);
+    $first = Message::factory()->for($enrolment)->for($lead)->for($mailbox)->create(['body' => 'The original opener.']);
+    Message::factory()->for($enrolment)->for($lead)->for($mailbox)->create(['body' => 'The last offer they actually read.']);
+    Message::factory()->for($enrolment)->for($lead)->for($mailbox)->create(['body' => 'A failed send.', 'status' => MessageStatus::Failed]);
+    EmailExample::factory()->create(['body' => 'An unrelated example from the shared bank.']);
+    MessagePersonalizer::fake([['subject' => 'Une précision', 'body' => 'Voici un détail utile.']]);
+    $mail = fakeSender();
+
+    app(SendNextStep::class)->handle($enrolment);
+
+    $prompt = AgentRun::query()->where('agent', MessagePersonalizer::slug())->sole()->input['prompt'];
+    expect($prompt)->toContain('The last offer they actually read.')
+        ->not->toContain('A failed send.', 'The original opener.', 'An unrelated example from the shared bank.');
+    expect($mail->sent)->toHaveCount(1)
+        ->and($mail->sent[0]['in_reply_to'])->toBe($first->message_id)
+        ->and($mail->sent[0]['body'])->toContain('répondez STOP.');
 });
 
 it('falls back to the project default language when the lead has none', function () {
@@ -743,6 +788,57 @@ it('never previews a lead the user has taken out of outreach', function () {
         ->assertJsonPath('props.sample.messages.0.lead', 'marcel@neuve.test');
 });
 
+it('previews the sequence on its own audience with a stable variant', function () {
+    [, $project] = sequencer();
+    $profile = TargetProfile::factory()->for($project)->create();
+    $campaign = campaignFor($project, $profile);
+    $step = $campaign->steps()->firstOrFail();
+    $step->variants()->firstOrFail()->update(['retired_at' => now()]);
+    StepVariant::factory()->for($step, 'step')->create(['subject' => 'The first active variant']);
+    StepVariant::factory()->for($step, 'step')->create(['subject' => 'The other variant']);
+    $matchingCompany = Company::factory()->for($project)->create();
+    $otherCompany = Company::factory()->for($project)->create();
+    CompanyTargetEvaluation::factory()->for($matchingCompany)->for($profile)->create(['fit_score' => 80]);
+    Lead::factory()->for($project)->for($matchingCompany)->create(['email' => 'prospect@invalid.test', 'email_status' => EmailStatus::Invalid]);
+    Lead::factory()->for($project)->for($matchingCompany)->create(['email' => 'prospect@matches.test', 'email_status' => EmailStatus::Valid]);
+    Lead::factory()->for($project)->for($otherCompany)->create(['email' => 'prospect@unrelated.test', 'email_status' => EmailStatus::Valid]);
+    $manual = Lead::factory()->for($project)->for($otherCompany)->create(['email' => 'prospect@manual.test', 'email_status' => EmailStatus::Valid]);
+    CampaignLead::factory()->for($campaign)->for($manual, 'lead')->create();
+    Lead::factory()->for($project)->create(['company_id' => null, 'email' => 'prospect@imported.test', 'email_status' => null]);
+    $body = 'A sample body. If you prefer, reply STOP.';
+    MessagePersonalizer::fake([['subject' => 'A sample', 'body' => $body]]);
+
+    $preview = app(PreviewSequence::class)->handle($campaign->load('steps.variants'));
+
+    expect(array_column($preview['messages'], 'lead'))->toBe(['prospect@matches.test', 'prospect@manual.test', 'prospect@imported.test']);
+    expect($preview['messages'][0]['body'])->toBe($body);
+    MessagePersonalizer::assertPrompted(fn ($prompt): bool => str_contains($prompt->prompt, 'The first active variant'));
+});
+
+it('prioritises prospects with a successful earlier send in a follow-up preview', function () {
+    [, $project, $mailbox] = sender();
+    $campaign = sequence($project);
+    $opener = $campaign->steps->firstWhere('position', 1)->variants()->sole();
+    $followUp = $campaign->steps->firstWhere('position', 3);
+    contactable($project, 'first@sample.test');
+    contactable($project, 'second@sample.test');
+    contactable($project, 'third@sample.test');
+    $lead = contactable($project, 'thread@sample.test');
+    $enrolment = CampaignLead::factory()->for($campaign)->for($lead)->create();
+    Message::factory()->for($enrolment)->for($lead)->for($mailbox)->for($opener)->create(['body' => 'An actual opening email.']);
+    Message::factory()->for($enrolment)->for($lead)->for($mailbox)->for($opener)->create([
+        'body' => 'A draft rejected by SMTP.',
+        'status' => MessageStatus::Failed,
+    ]);
+    MessagePersonalizer::fake(fn () => ['subject' => 'A sample', 'body' => 'A sample body.']);
+
+    $preview = app(PreviewSequence::class)->handle($campaign, $followUp->id);
+
+    expect(array_column($preview['messages'], 'lead'))->toBe(['thread@sample.test', 'first@sample.test', 'second@sample.test']);
+    MessagePersonalizer::assertPrompted(fn ($prompt): bool => str_contains($prompt->prompt, 'An actual opening email.'));
+    MessagePersonalizer::assertNotPrompted(fn ($prompt): bool => str_contains($prompt->prompt, 'A draft rejected by SMTP.'));
+});
+
 it('starts every project with the house style already in the box', function () {
     [, $project] = sequencer();
     $targetProfile = TargetProfile::factory()->create();
@@ -774,7 +870,7 @@ it("appends the project's own EMAIL writing instructions to the agents that writ
 
     expect((string) (new SequenceWriter($project, $targetProfile, ''))->instructions())
         ->not->toContain('Never use emoji')
-        ->and((string) (new MessagePersonalizer($project, $step, $lead, 'Subject', 'Body', null, ''))->instructions())
+        ->and((string) (new MessagePersonalizer($project, $step, $lead, 'Subject', 'Body', null))->instructions())
         ->not->toContain('Never use emoji');
 
     // Replacing the default rather than adding to it: the box is the user's.
@@ -782,11 +878,11 @@ it("appends the project's own EMAIL writing instructions to the agents that writ
 
     expect((string) (new SequenceWriter($project, $targetProfile, ''))->instructions())
         ->toContain('Never use emoji')
-        ->and((string) (new MessagePersonalizer($project, $step, $lead, 'Subject', 'Body', null, ''))->instructions())
+        ->and((string) (new MessagePersonalizer($project, $step, $lead, 'Subject', 'Body', null))->instructions())
         ->toContain('Never use emoji')
         // Last and stated as overriding: it is a box the user filled in
         // themselves, and they expect it to win.
-        ->and((string) (new MessagePersonalizer($project, $step, $lead, 'Subject', 'Body', null, ''))->instructions())
+        ->and((string) (new MessagePersonalizer($project, $step, $lead, 'Subject', 'Body', null))->instructions())
         ->toEndWith('Never use emoji.')
         // The box never reaches a post, which has its own separate tone box
         // per network entirely.

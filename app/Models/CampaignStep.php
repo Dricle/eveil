@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\CampaignStepType;
 use Database\Factories\CampaignStepFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,6 +42,18 @@ class CampaignStep extends Model
     public function variants(): HasMany
     {
         return $this->hasMany(StepVariant::class);
+    }
+
+    /**
+     * A step with only retired variants can still use its stored variants.
+     *
+     * @return Collection<int, StepVariant>
+     */
+    public function usableVariants(): Collection
+    {
+        $active = $this->variants->whereNull('retired_at')->values();
+
+        return $active->isEmpty() ? $this->variants : $active;
     }
 
     /**

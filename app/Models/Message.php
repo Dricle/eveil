@@ -7,6 +7,8 @@ use App\Enums\MessageStatus;
 use App\Enums\ReplyClassification;
 use Database\Factories\MessageFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -74,6 +76,27 @@ class Message extends Model
     public function stepVariant(): BelongsTo
     {
         return $this->belongsTo(StepVariant::class);
+    }
+
+    /** @param Builder<Message> $query */
+    #[Scope]
+    protected function outbound(Builder $query): void
+    {
+        $query->where('direction', MessageDirection::Outbound);
+    }
+
+    /** @param Builder<Message> $query */
+    #[Scope]
+    protected function sentOutbound(Builder $query): void
+    {
+        $query->outbound()->whereNotNull('sent_at');
+    }
+
+    /** @param Builder<Message> $query */
+    #[Scope]
+    protected function successfulOutbound(Builder $query): void
+    {
+        $query->sentOutbound()->where('status', MessageStatus::Sent);
     }
 
     /**

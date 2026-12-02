@@ -9,7 +9,6 @@ use App\Enums\EmailSource;
 use App\Models\Campaign;
 use App\Models\CampaignLead;
 use App\Models\Company;
-use App\Models\CompanyTargetEvaluation;
 use App\Models\EmailAccount;
 use App\Models\Lead;
 use App\Services\Outreach\SuppressionList;
@@ -81,7 +80,7 @@ class EnrolCampaign
         $enrolled = [];
 
         $leads->each(function (Lead $lead) use ($campaign, $probe, &$enrolled): void {
-            if (! $lead->isSendable() || $this->suppressions->suppresses($lead, $probe)) {
+            if ($this->suppressions->suppresses($lead, $probe)) {
                 return;
             }
 
@@ -151,25 +150,7 @@ class EnrolCampaign
     private function eligible(Campaign $campaign): Builder
     {
         return $this->reachable()
-            // A sequence is written for one segment, from that segment's own
-            // fit reason. Sending it to somebody another profile found makes
-            // the opener talk about the wrong thing.
-            //
-            // Both company filters let a lead with NO company through, the way
-            // `Lead::contactable()` already does. A person with no company was
-            // put there by the user's own import: there is nothing to approve
-            // and no segment to belong to, and excluding them would quietly
-            // mean an imported list never receives anything.
-            ->when($campaign->target_profile_id !== null, fn ($query) => $query
-                ->where(fn ($lead) => $lead
-                    ->whereNull('company_id')
-                    ->orWhereIn('company_id', CompanyTargetEvaluation::query()
-                        ->where('target_profile_id', $campaign->target_profile_id)
-                        // A company the qualifier itself scored as a weak
-                        // fit stays on file, but nobody is written to there
-                        // unless a person enrols them by hand.
-                        ->where('fit_score', '>=', CompanyTargetEvaluation::MINIMUM_FIT_SCORE)
-                        ->select('company_id'))))
+            ->matchingTargetProfile($campaign->target_profile_id)
             ->when($this->needsApproval($campaign), fn ($query) => $query
                 ->where(fn ($lead) => $lead
                     ->whereNull('company_id')
@@ -197,7 +178,7 @@ class EnrolCampaign
     {
         return Lead::query()
             ->contactable()
-            ->whereNotNull('email')
+            ->withSendableEmail()
             ->whereDoesntHave('campaignLeads', fn ($query) => $query->whereIn('status', CampaignLeadStatus::live()))
             ->with('project');
     }

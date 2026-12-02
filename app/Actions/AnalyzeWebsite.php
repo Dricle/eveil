@@ -75,7 +75,7 @@ class AnalyzeWebsite
             // status says the portrait was built from part of the site, and
             // `failures` says which part is missing.
             'status' => $failures === [] ? AnalysisStatus::Succeeded : AnalysisStatus::Partial,
-            'summary' => $response->structured,
+            'summary' => [...$response->structured, 'email_voice_site' => $project->url],
             'failures' => $failures,
         ]);
 
@@ -125,7 +125,7 @@ class AnalyzeWebsite
         $project->update([
             'knowledge_base' => [
                 // The recommendations are `insights` rows, written below.
-                ...collect($summary)->except('recommendations')->all(),
+                ...collect($summary)->except(['recommendations', 'email_voice_suggestion'])->all(),
                 // The site may not say so yet: what the user marked done is built.
                 'key_features' => $project->withBuiltFeatures(is_array($summary['key_features'] ?? null) ? $summary['key_features'] : []),
                 // Not this run's to know about: repos are read on their own

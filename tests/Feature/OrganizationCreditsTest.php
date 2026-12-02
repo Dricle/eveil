@@ -1,5 +1,6 @@
 <?php
 
+use App\Ai\Agents\EmailVoiceWriter;
 use App\Ai\Agents\WebsiteAnalyst;
 use App\Ai\Contracts\SpendGuardInterface;
 use App\Ai\OutOfCredit;
@@ -8,6 +9,7 @@ use App\Cloud\Ai\CreditSpendGuard;
 use App\Cloud\Listeners\GrantCreditsOnCheckout;
 use App\Cloud\Models\CreditPrice;
 use App\Cloud\Models\CreditTransaction;
+use App\Enums\AgentRunStatus;
 use App\Models\AgentRun;
 use App\Models\Organization;
 use App\Models\Project;
@@ -75,6 +77,41 @@ it('never charges when the provider throws', function () {
 
     expect($organization->fresh()->credits_balance)->toBe(1000)
         ->and(CreditTransaction::count())->toBe(0);
+});
+
+it('does not charge for an incomplete email voice preview and returns 502', function () {
+    [$user, $project] = sender();
+    $project->update(['knowledge_base' => ['what_it_does' => 'Tracks workshop appointments.']]);
+    $project->organization->forceFill(['credits_balance' => 100])->save();
+    EmailVoiceWriter::fake([['subject' => 'Your workshop', 'body' => '  ']]);
+
+    $this->actingAs($user)
+        ->postJson(route('settings.ai-instructions.emails.draft'), ['mode' => 'preview'])
+        ->assertStatus(502);
+
+    expect($project->organization->fresh()->credits_balance)->toBe(100)
+        ->and(AgentRun::sole()->status)->toBe(AgentRunStatus::Failed);
+    $this->assertDatabaseEmpty('credit_transactions');
+});
+
+it('quotes the current email voice price and returns 402 once it cannot cover another preview', function () {
+    [$user, $project] = sender();
+    $project->update(['knowledge_base' => ['what_it_does' => 'Tracks workshop appointments.']]);
+    $project->organization->forceFill(['credits_balance' => 7])->save();
+    $this->travel(1)->minutes();
+    CreditPrice::factory()->create(['agent' => EmailVoiceWriter::slug(), 'credits' => 7, 'effective_from' => now()]);
+    EmailVoiceWriter::fake([['subject' => 'Your workshop', 'body' => 'How do you track appointments?']]);
+
+    $this->actingAs($user)
+        ->get(route('settings.ai-instructions.edit'))
+        ->assertInertia(fn ($page) => $page->where('emailVoiceDraftCredits', 7));
+    $this->postJson(route('settings.ai-instructions.emails.draft'), ['mode' => 'preview'])
+        ->assertOk();
+    $this->postJson(route('settings.ai-instructions.emails.draft'), ['mode' => 'preview'])
+        ->assertStatus(402);
+
+    expect($project->organization->fresh()->credits_balance)->toBe(0)
+        ->and(CreditTransaction::sole()->credits)->toBe(-7);
 });
 
 it('refuses the call outright when the balance cannot cover the price', function () {

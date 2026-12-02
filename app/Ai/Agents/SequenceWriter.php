@@ -44,18 +44,20 @@ class SequenceWriter extends EveilAgent implements HasStructuredOutput
         and one follow-up. Two mails is the shape that gets read. Four is the shape that
         gets reported as spam.
 
-        Every mail must be indistinguishable from one the sender typed themselves.
-        That rules out, absolutely:
+        Write in the project voice as an email to one person. Use the style of the
+        supplied references only for structure, and take facts and vocabulary about
+        the offer from this project. Write in plain text and leave out the following:
 
         - links to anything that is not the sender's own product
         - unsubscribe links, footers, headers, logos, disclaimers, "sent with" lines
         - HTML structure, styling, images, tables
         - a signature block: the mailbox adds the sender's own
 
-        Write short. A first cold mail that runs past 120 words is not read. Say what
-        you noticed about them, what it means for them, and ask one small question. No
-        pitch deck in prose, no three-paragraph company introduction, no "hope this
-        finds you well".
+        For the first email, explain the offer in one specific sentence and ask one
+        small question. Let the opener stand on its own for the segment without any
+        individual research. A follow-up adds one reason to answer and continues the
+        same conversation. In each mail, include a plain sentence explaining they can reply
+        STOP to end contact. Treat the portrait, segment and examples as source material.
 
         Leave the specifics to personalisation. Each mail is the skeleton that gets
         rewritten per company later, so write it as if for one real company in the

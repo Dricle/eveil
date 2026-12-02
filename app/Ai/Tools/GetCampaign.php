@@ -42,16 +42,17 @@ class GetCampaign implements Tool
             'name' => $campaign->name,
             'status' => $campaign->status->value,
             'target_profile_id' => $campaign->target_profile_id,
-            'steps' => $campaign->steps->map(fn (CampaignStep $step): array => [
-                'position' => $step->position,
-                'type' => $step->type->value,
-                'delay_hours' => $step->delay_hours,
-                'intent' => $step->config['intent'] ?? '',
-                ...$step->type === CampaignStepType::Email ? [
-                    'subject' => ($step->variants->firstWhere('retired_at', null) ?? $step->variants->first())->subject,
-                    'body' => ($step->variants->firstWhere('retired_at', null) ?? $step->variants->first())->body,
-                ] : [],
-            ])->all(),
+            'steps' => $campaign->steps->map(function (CampaignStep $step): array {
+                $variant = $step->type === CampaignStepType::Email ? $step->usableVariants()->first() : null;
+
+                return [
+                    'position' => $step->position,
+                    'type' => $step->type->value,
+                    'delay_hours' => $step->delay_hours,
+                    'intent' => $step->config['intent'] ?? '',
+                    ...$variant === null ? [] : ['subject' => $variant->subject, 'body' => $variant->body],
+                ];
+            })->all(),
         ]);
     }
 

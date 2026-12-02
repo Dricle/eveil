@@ -6,11 +6,11 @@ use App\Ai\Agents\MessagePersonalizer;
 use App\Models\AgentRun;
 use App\Models\CampaignStep;
 use App\Models\CompanyTargetEvaluation;
-use App\Models\EmailExample;
 use App\Models\Lead;
+use App\Models\Message;
 use App\Models\StepVariant;
+use App\Services\Outreach\OptOutPhrases;
 use App\Services\Outreach\OutreachAllocator;
-use Illuminate\Support\Collection;
 use RuntimeException;
 
 /**
@@ -34,22 +34,26 @@ class PersonalizeMessage
     /**
      * @return Personalisation
      */
-    public function handle(CampaignStep $step, Lead $lead, ?AgentRun $run = null): array
+    public function handle(CampaignStep $step, Lead $lead, ?AgentRun $run = null, ?Message $previousEmail = null, ?StepVariant $previewVariant = null): array
     {
-        $variant = $this->pickVariant($step);
+        $variant = $previewVariant ?? $this->pickVariant($step);
 
         if ($variant === null) {
             throw new RuntimeException('This step has no mail to personalise.');
         }
 
+        $project = $step->campaign->project;
         $agent = new MessagePersonalizer(
-            $step->campaign->project,
+            $project,
             $step,
             $lead,
             $variant->subject,
             $variant->body,
             $this->fitReason($step, $lead),
-            EmailExample::promptDigest(),
+            $previousEmail === null ? null : [
+                'subject' => (string) $previousEmail->subject,
+                'body' => mb_substr((string) $previousEmail->body, 0, 4000),
+            ],
         );
 
         if ($run !== null) {
@@ -60,7 +64,7 @@ class PersonalizeMessage
 
         return [
             'subject' => (string) ($response->structured['subject'] ?? $variant->subject),
-            'body' => (string) ($response->structured['body'] ?? $variant->body),
+            'body' => OptOutPhrases::withReplyInstructions((string) ($response->structured['body'] ?? $variant->body), $project->default_language),
             // Which template this came from, so the eventual `Message` row
             // can be traced back to it: the one thing that lets a step's
             // own track record ever be measured.
@@ -75,12 +79,7 @@ class PersonalizeMessage
      */
     private function pickVariant(CampaignStep $step): ?StepVariant
     {
-        /** @var Collection<int, StepVariant> $all */
-        $all = $step->variants()->get();
-
-        // Everything retired by hand-editing still sends something.
-        $variants = $all->whereNull('retired_at')->values();
-        $variants = $variants->isEmpty() ? $all : $variants;
+        $variants = $step->load('variants')->usableVariants();
 
         if ($variants->count() <= 1) {
             return $variants->first();

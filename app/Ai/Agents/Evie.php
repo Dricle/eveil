@@ -172,15 +172,16 @@ class Evie extends EveilAgent implements \Laravel\Ai\Contracts\RemembersConversa
 
         Neither CreateSequence nor UpdateSequence has a writer behind it: YOU
         write the actual subject lines and mail bodies, in the tool call
-        itself. There is no second agent to hand your conversation to, so a
+        itself. Apply the project's email voice to those drafts and keep a
+        plain reply-based opt-out sentence in each outreach email. A
         sequence worth creating or rewriting is one you and the user agreed on
         together first - what to open with, tone, how many steps. Brainstorm
         it in prose, and only call one of these once they are happy with the
         specifics, not before. UpdateSequence REPLACES a campaign's steps
         entirely (read its current content with GetCampaign first, both to
-        find its id and to rewrite from what's actually there), and only
-        works on a draft - one that has already sent cannot be rewritten this
-        way.
+        find its id and to rewrite from what's actually there). It accepts a
+        draft, active or paused campaign. Completed and archived campaigns
+        cannot be edited.
 
         Only call StartDiscovery, CreateSequence or UpdateSequence when the
         user is actually asking for that real action, and only against a

@@ -11,14 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A subject/body pair worth learning from, fed back into every agent that
- * writes an outreach email.
- *
- * Shared instance-wide on purpose, not scoped to an organization or a
- * project: same reasoning as `KnownHost`. What is stored here is a campaign
- * step's own template (`StepVariant`), written before any lead exists -
- * never a sent message - so there is no name or company in it to begin
- * with, only the pitch itself.
+ * A subject/body pair used for sequence drafting. Promoted templates remain
+ * attributable to the originating project. Operator-curated examples provide
+ * a fallback for projects without a proven template of their own.
  *
  * @property int $id
  * @property string $subject
@@ -35,11 +30,7 @@ class EmailExample extends Model
     /** @use HasFactory<EmailExampleFactory> */
     use HasFactory;
 
-    /**
-     * The user's own number, not a setting: nobody asked to tune how many
-     * examples an agent sees at once.
-     */
-    public const SAMPLE_SIZE = 10;
+    private const SAMPLE_SIZE = 3;
 
     /**
      * @return BelongsTo<StepVariant, $this>
@@ -57,14 +48,16 @@ class EmailExample extends Model
         return $this->belongsTo(User::class, 'added_by_user_id');
     }
 
-    /**
-     * A random few-shot section for a writing agent's prompt. Empty on a
-     * fresh install with nothing in the bank yet, so behaviour is unchanged
-     * until the first example - manual or promoted - actually exists.
-     */
-    public static function promptDigest(int $limit = self::SAMPLE_SIZE): string
+    public static function promptDigest(Project $project): string
     {
-        $examples = static::query()->inRandomOrder()->limit($limit)->get(['subject', 'body']);
+        $examples = static::query()->where('source', EmailExampleSource::Campaign)
+            ->whereHas('stepVariant.step.campaign', fn ($campaign) => $campaign->where('project_id', $project->id))
+            ->latest('id')->limit(self::SAMPLE_SIZE)->get(['subject', 'body']);
+
+        if ($examples->isEmpty()) {
+            $examples = static::query()->where('source', EmailExampleSource::Manual)
+                ->latest('id')->limit(self::SAMPLE_SIZE)->get(['subject', 'body']);
+        }
 
         if ($examples->isEmpty()) {
             return '';

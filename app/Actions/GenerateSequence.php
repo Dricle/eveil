@@ -30,7 +30,7 @@ class GenerateSequence
             );
         }
 
-        $agent = new SequenceWriter($project, $targetProfile, EmailExample::promptDigest());
+        $agent = new SequenceWriter($project, $targetProfile, EmailExample::promptDigest($project));
 
         // The caller already opened a run row when it queued this: report into
         // it instead of leaving a `pending` row behind next to a second one.

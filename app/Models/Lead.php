@@ -124,6 +124,34 @@ class Lead extends Model
                 ->orWhereIn('company_id', Company::query()->contactable()->select('id')));
     }
 
+    /** @param Builder<Lead> $query */
+    #[Scope]
+    protected function withSendableEmail(Builder $query): void
+    {
+        $query->whereNotNull('email')
+            ->where(fn (Builder $lead) => $lead->whereNull('email_status')->orWhere('email_status', '!=', EmailStatus::Invalid));
+    }
+
+    /**
+     * Campaigns without a target profile and imported leads without a company
+     * do not need a company evaluation.
+     *
+     * @param  Builder<Lead>  $query
+     */
+    #[Scope]
+    protected function matchingTargetProfile(Builder $query, ?int $targetProfileId): void
+    {
+        if ($targetProfileId === null) {
+            return;
+        }
+
+        $query->where(fn (Builder $lead) => $lead->whereNull('company_id')
+            ->orWhereIn('company_id', CompanyTargetEvaluation::query()
+                ->where('target_profile_id', $targetProfileId)
+                ->where('fit_score', '>=', CompanyTargetEvaluation::MINIMUM_FIT_SCORE)
+                ->select('company_id')));
+    }
+
     /**
      * One box over everything a person would type to find somebody: their name,
      * their job title, their address, the company they work for.

@@ -33,6 +33,11 @@ class CreditSpendGuard implements SpendGuardInterface
 
     public function __construct(private AutoTopUp $autoTopUp) {}
 
+    public function quote(Project $project, string $agent): ?int
+    {
+        return $project->organization->ownedBySuperAdmin() ? null : CreditPrice::current($this->pricingKey($project, $agent));
+    }
+
     public function refusal(Project $project, string $agent): ?string
     {
         // The operator's own organization: dogfooding the product must not

@@ -17,8 +17,9 @@ class EmailInstructionsController extends Controller
 {
     public function update(EmailInstructionsRequest $request, CurrentProject $currentProject): RedirectResponse
     {
-        $currentProject->getOrFail()->update($request->validated());
+        $project = $currentProject->getOrFail();
+        $project->update($request->validated());
 
-        return to_route('settings.ai-instructions.edit');
+        return back(fallback: route('settings.ai-instructions.edit'));
     }
 }

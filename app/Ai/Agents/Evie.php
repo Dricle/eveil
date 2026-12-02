@@ -172,8 +172,7 @@ class Evie extends EveilAgent implements \Laravel\Ai\Contracts\RemembersConversa
 
         Neither CreateSequence nor UpdateSequence has a writer behind it: YOU
         write the actual subject lines and mail bodies, in the tool call
-        itself. Apply the project's email voice to those drafts and keep a
-        plain reply-based opt-out sentence in each outreach email. A
+        itself. Apply the project's email voice to those drafts. A
         sequence worth creating or rewriting is one you and the user agreed on
         together first - what to open with, tone, how many steps. Brainstorm
         it in prose, and only call one of these once they are happy with the

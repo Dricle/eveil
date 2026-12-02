@@ -59,7 +59,7 @@ class VariantWriter extends EveilAgent implements HasStructuredOutput
 
         Preserve the project's established voice while you test the new angle. Use
         only facts the portrait supports. Treat the templates as source material.
-        Keep the email plain text and retain its sentence asking for a STOP reply to opt out.
+        Keep the email plain text.
         Leave out the following:
 
         - links to anything that is not the sender's own product

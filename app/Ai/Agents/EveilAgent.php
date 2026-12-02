@@ -123,8 +123,8 @@ abstract class EveilAgent implements Agent
 
 
             The project's email voice. Apply these preferences to the email's wording and
-            default language where the task allows. Factual accuracy, the approved offer,
-            reply opt-outs and tool decisions are governed by the rules above.
+            default language where the task allows. Factual accuracy, the approved offer
+            and tool decisions are governed by the rules above.
 
             {$instructions}
             PROMPT;

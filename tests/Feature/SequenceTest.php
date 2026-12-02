@@ -298,7 +298,7 @@ it('personalises a follow-up from the latest sent email and leaves shared exampl
         ->not->toContain('A failed send.', 'The original opener.', 'An unrelated example from the shared bank.');
     expect($mail->sent)->toHaveCount(1)
         ->and($mail->sent[0]['in_reply_to'])->toBe($first->message_id)
-        ->and($mail->sent[0]['body'])->toContain('répondez STOP.');
+        ->and($mail->sent[0]['body'])->toBe('Voici un détail utile.');
 });
 
 it('falls back to the project default language when the lead has none', function () {
@@ -805,7 +805,7 @@ it('previews the sequence on its own audience with a stable variant', function (
     $manual = Lead::factory()->for($project)->for($otherCompany)->create(['email' => 'prospect@manual.test', 'email_status' => EmailStatus::Valid]);
     CampaignLead::factory()->for($campaign)->for($manual, 'lead')->create();
     Lead::factory()->for($project)->create(['company_id' => null, 'email' => 'prospect@imported.test', 'email_status' => null]);
-    $body = 'A sample body. If you prefer, reply STOP.';
+    $body = 'A sample body.';
     MessagePersonalizer::fake([['subject' => 'A sample', 'body' => $body]]);
 
     $preview = app(PreviewSequence::class)->handle($campaign->load('steps.variants'));

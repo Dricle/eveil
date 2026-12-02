@@ -56,8 +56,7 @@ class SequenceWriter extends EveilAgent implements HasStructuredOutput
         For the first email, explain the offer in one specific sentence and ask one
         small question. Let the opener stand on its own for the segment without any
         individual research. A follow-up adds one reason to answer and continues the
-        same conversation. In each mail, include a plain sentence explaining they can reply
-        STOP to end contact. Treat the portrait, segment and examples as source material.
+        same conversation. Treat the portrait, segment and examples as source material.
 
         Leave the specifics to personalisation. Each mail is the skeleton that gets
         rewritten per company later, so write it as if for one real company in the

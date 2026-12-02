@@ -9,7 +9,6 @@ use App\Models\CompanyTargetEvaluation;
 use App\Models\Lead;
 use App\Models\Message;
 use App\Models\StepVariant;
-use App\Services\Outreach\OptOutPhrases;
 use App\Services\Outreach\OutreachAllocator;
 use RuntimeException;
 
@@ -64,7 +63,7 @@ class PersonalizeMessage
 
         return [
             'subject' => (string) ($response->structured['subject'] ?? $variant->subject),
-            'body' => OptOutPhrases::withReplyInstructions((string) ($response->structured['body'] ?? $variant->body), $project->default_language),
+            'body' => (string) ($response->structured['body'] ?? $variant->body),
             // Which template this came from, so the eventual `Message` row
             // can be traced back to it: the one thing that lets a step's
             // own track record ever be measured.

@@ -21,25 +21,6 @@ namespace App\Services\Outreach;
  */
 class OptOutPhrases
 {
-    public static function withReplyInstructions(string $body, ?string $language): string
-    {
-        if (blank($body) || preg_match('/\b(?:reply|répondez|repondez|antwoord|antworten|responde|responda|rispondi|risponda)\b[^.?!\r\n]*\b(?-i:STOP)\b/iu', $body)) {
-            return $body;
-        }
-
-        $sentence = match ($language) {
-            'fr' => 'Si vous préférez ne plus recevoir mes emails, répondez STOP.',
-            'nl' => 'Geen mails meer ontvangen? Antwoord met STOP.',
-            'de' => 'Wenn Sie keine weiteren E-Mails möchten, antworten Sie mit STOP.',
-            'es' => 'Si prefiere no recibir más correos, responda con STOP.',
-            'it' => 'Se preferisce non ricevere altre email, risponda STOP.',
-            'pt' => 'Se preferir não receber mais e-mails, responda STOP.',
-            default => 'If you would prefer I stop emailing you, reply STOP.',
-        };
-
-        return mb_rtrim($body)."\n\n".$sentence;
-    }
-
     /**
      * Whole words and phrases, matched between word boundaries.
      *

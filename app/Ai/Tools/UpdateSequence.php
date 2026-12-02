@@ -32,8 +32,10 @@ class UpdateSequence implements Approvable, Tool
     {
         return <<<'TEXT'
         Replaces an existing campaign's steps entirely, from the steps you
-        provide. Only works on a draft campaign - one that has already sent
-        cannot be rewritten this way.
+        provide. Works on a draft, active or paused campaign: a running one is
+        edited in place, so leads already inside keep their position and
+        carry on with the new text from their next step. Completed and
+        archived campaigns cannot be edited.
 
         You write the actual mail content yourself, same as CreateSequence.
         Agree the specifics with the user first, then call this once with the

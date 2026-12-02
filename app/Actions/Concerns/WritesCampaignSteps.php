@@ -17,14 +17,14 @@ trait WritesCampaignSteps
     /**
      * @param  array<int, array<string, mixed>>  $steps
      */
-    private function writeSteps(Campaign $campaign, array $steps): void
+    private function writeSteps(Campaign $campaign, array $steps, int $startPosition = 1): void
     {
         foreach (array_values($steps) as $position => $step) {
             $type = CampaignStepType::tryFrom((string) ($step['type'] ?? '')) ?? CampaignStepType::Email;
 
             /** @var CampaignStep $created */
             $created = $campaign->steps()->create([
-                'position' => $position + 1,
+                'position' => $startPosition + $position,
                 'type' => $type,
                 // A wait with no duration would run the sequence straight
                 // through, which reads as automation at the other end.

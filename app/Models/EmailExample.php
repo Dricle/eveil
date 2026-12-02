@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\EmailExampleSource;
 use Database\Factories\EmailExampleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,8 +14,11 @@ use Illuminate\Support\Carbon;
 
 /**
  * A subject/body pair used for sequence drafting. Promoted templates remain
- * attributable to the originating project. Operator-curated examples provide
- * a fallback for projects without a proven template of their own.
+ * attributable to the originating project, whose own come first. Proven
+ * templates from other projects fill the rest, so a new project does not
+ * start from zero, then operator-curated ones. What is stored is a step's
+ * template, written before any lead exists, so there is no name or company
+ * in it; the writer is told to take only structure from it.
  *
  * @property int $id
  * @property string $subject
@@ -30,7 +35,7 @@ class EmailExample extends Model
     /** @use HasFactory<EmailExampleFactory> */
     use HasFactory;
 
-    private const SAMPLE_SIZE = 3;
+    private const SAMPLE_SIZE = 5;
 
     /**
      * @return BelongsTo<StepVariant, $this>
@@ -50,13 +55,21 @@ class EmailExample extends Model
 
     public static function promptDigest(Project $project): string
     {
-        $examples = static::query()->where('source', EmailExampleSource::Campaign)
-            ->whereHas('stepVariant.step.campaign', fn ($campaign) => $campaign->where('project_id', $project->id))
-            ->latest('id')->limit(self::SAMPLE_SIZE)->get(['subject', 'body']);
+        $ownProject = fn (Builder $campaign) => $campaign->where('project_id', $project->id);
+        $tiers = [
+            static::query()->where('source', EmailExampleSource::Campaign)->whereHas('stepVariant.step.campaign', $ownProject)->latest('id'),
+            static::query()->where('source', EmailExampleSource::Campaign)->whereDoesntHave('stepVariant.step.campaign', $ownProject)->inRandomOrder(),
+            static::query()->where('source', EmailExampleSource::Manual)->latest('id'),
+        ];
 
-        if ($examples->isEmpty()) {
-            $examples = static::query()->where('source', EmailExampleSource::Manual)
-                ->latest('id')->limit(self::SAMPLE_SIZE)->get(['subject', 'body']);
+        $examples = new Collection;
+
+        foreach ($tiers as $tier) {
+            if ($examples->count() >= self::SAMPLE_SIZE) {
+                break;
+            }
+
+            $examples = $examples->concat($tier->limit(self::SAMPLE_SIZE - $examples->count())->get(['subject', 'body']));
         }
 
         if ($examples->isEmpty()) {

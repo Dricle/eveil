@@ -149,19 +149,23 @@ it('feeds the writer curated examples when the project has no proven examples', 
         ->toContain('a proven opener');
 });
 
-it('uses proven examples from the project without sharing other projects’ campaign copy', function () {
+it('puts the project’s own proven examples first, then other projects’, then curated ones', function () {
     [, $project] = sequencer();
     $profile = TargetProfile::factory()->for($project)->create();
     $own = campaignFor($project)->steps()->firstOrFail()->variants()->sole();
     $other = campaignFor(Project::factory()->create())->steps()->firstOrFail()->variants()->sole();
-    EmailExample::factory()->for($own)->create(['source' => EmailExampleSource::Campaign, 'subject' => 'An example from this project']);
+    EmailExample::factory()->create(['source' => EmailExampleSource::Manual, 'subject' => 'A curated example']);
     EmailExample::factory()->for($other)->create(['source' => EmailExampleSource::Campaign, 'subject' => 'An example from another project']);
+    EmailExample::factory()->for($own)->create(['source' => EmailExampleSource::Campaign, 'subject' => 'An example from this project']);
     SequenceWriter::fake([writtenSequence()]);
 
     app(GenerateSequence::class)->handle($project, $profile);
 
-    SequenceWriter::assertPrompted(fn ($prompt): bool => str_contains($prompt->prompt, 'An example from this project')
-        && ! str_contains($prompt->prompt, 'An example from another project'));
+    $prompt = (string) AgentRun::query()->where('agent', SequenceWriter::slug())->sole()->input['prompt'];
+    $positions = array_map(fn (string $subject): int|false => mb_strpos($prompt, $subject), ['An example from this project', 'An example from another project', 'A curated example']);
+
+    expect($positions)->not->toContain(false)
+        ->and($positions)->toBe(collect($positions)->sort()->values()->all());
 });
 
 it('writes no examples section at all while the bank is still empty', function () {

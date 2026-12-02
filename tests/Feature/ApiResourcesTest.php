@@ -160,7 +160,7 @@ it('writes and rewrites a draft sequence', function () {
     $this->assertDatabaseMissing('campaign_steps', ['campaign_id' => $foreign->id]);
 });
 
-it('returns 409 when rewriting an active or paused campaign through the API', function (CampaignStatus $status) {
+it('rewrites an active or paused campaign in place through the API, like Evie', function (CampaignStatus $status) {
     $project = Project::factory()->create();
     $campaign = Campaign::factory()->for($project)->create(['status' => $status]);
     $step = CampaignStep::factory()->for($campaign)->create(['type' => CampaignStepType::Email]);
@@ -168,11 +168,24 @@ it('returns 409 when rewriting an active or paused campaign through the API', fu
 
     $this->withToken(resourceToken($project))->putJson(route('api.campaigns.update', [$project, $campaign->id]), [
         'steps' => [['type' => 'email', 'subject' => 'New email', 'body' => 'Replacement.']],
-    ])->assertConflict()->assertJsonPath('message', 'Only draft campaigns can be rewritten.');
+    ])->assertOk();
 
     expect($campaign->steps()->sole()->id)->toBe($step->id)
-        ->and($variant->fresh()->body)->toBe('Original email.');
+        ->and($variant->fresh()->body)->toBe('Replacement.');
 })->with([CampaignStatus::Active, CampaignStatus::Paused]);
+
+it('returns 409 when rewriting a completed or archived campaign through the API', function (CampaignStatus $status) {
+    $project = Project::factory()->create();
+    $campaign = Campaign::factory()->for($project)->create(['status' => $status]);
+    $step = CampaignStep::factory()->for($campaign)->create(['type' => CampaignStepType::Email]);
+    $variant = StepVariant::factory()->for($step, 'step')->create(['body' => 'Original email.']);
+
+    $this->withToken(resourceToken($project))->putJson(route('api.campaigns.update', [$project, $campaign->id]), [
+        'steps' => [['type' => 'email', 'subject' => 'New email', 'body' => 'Replacement.']],
+    ])->assertConflict();
+
+    expect($variant->fresh()->body)->toBe('Original email.');
+})->with([CampaignStatus::Completed, CampaignStatus::Archived]);
 
 it('edits a draft post, article or reddit reply, never a settled one', function () {
     $project = Project::factory()->create();

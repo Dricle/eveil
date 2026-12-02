@@ -53,6 +53,10 @@ class SequenceWriter extends EveilAgent implements HasStructuredOutput
         - HTML structure, styling, images, tables
         - a signature block: the mailbox adds the sender's own
 
+        Write short. A first cold mail that runs past 120 words is not read. No pitch
+        deck in prose, no three-paragraph company introduction, no "hope this finds
+        you well".
+
         For the first email, explain the offer in one specific sentence and ask one
         small question. Let the opener stand on its own for the segment without any
         individual research. A follow-up adds one reason to answer and continues the

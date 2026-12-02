@@ -49,10 +49,16 @@ class CampaignController extends Controller
         return $this->show($campaign->id)->response()->setStatusCode(201);
     }
 
+    /**
+     * Same reach as Evie's UpdateSequence tool: draft, active and paused.
+     */
     public function update(SequenceRequest $request, UpdateSequence $updateSequence, int $campaign): JsonResponse|CampaignResource
     {
+        // Outside the catch: a missing campaign is a RuntimeException too, and must stay a 404.
+        $sequence = Campaign::query()->findOrFail($campaign);
+
         try {
-            $updateSequence->handle(Campaign::query()->findOrFail($campaign), $request->validated('steps'), $request->validated('name'));
+            $updateSequence->handle($sequence, $request->validated('steps'), $request->validated('name'));
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 409);
         }

@@ -4,9 +4,11 @@ import { computed, ref, watch } from 'vue'
 import { regenerate as regenerateVariant, store as generateVariant } from '@/actions/App/Http/Controllers/StepVariantGenerationController'
 import CampaignHeader from '@/components/CampaignHeader.vue'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { relativeUrl } from '@/lib/utils'
 import campaignRoutes from '@/routes/campaigns'
 import stepRoutes from '@/routes/campaigns/steps'
 import stepVariantRoutes from '@/routes/campaigns/steps/variants'
+import aiInstructionsRoutes from '@/routes/settings/ai-instructions'
 import type { CampaignStatus } from '@/types'
 
 defineOptions({ layout: AppLayout })
@@ -463,15 +465,24 @@ function preview (step: Step) {
                                 </template>
                             </div>
 
-                            <UButton
-                                color="neutral"
-                                variant="subtle"
-                                size="xs"
-                                icon="i-lucide-eye"
-                                :loading="previewing === step.id"
-                                label="Preview on real leads"
-                                @click="preview(step)"
-                            />
+                            <div class="flex flex-wrap items-center gap-2">
+                                <UButton
+                                    color="neutral"
+                                    variant="subtle"
+                                    size="xs"
+                                    icon="i-lucide-eye"
+                                    :loading="previewing === step.id"
+                                    label="Preview on real leads"
+                                    @click="preview(step)"
+                                />
+                                <UButton
+                                    color="neutral"
+                                    variant="ghost"
+                                    size="xs"
+                                    :to="relativeUrl(aiInstructionsRoutes.edit.url({ project: projectSlug }))"
+                                    label="Edit project email voice"
+                                />
+                            </div>
 
                             <template v-if="sample?.step_id === step.id">
                                 <p

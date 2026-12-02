@@ -3,7 +3,6 @@
 namespace App\Actions;
 
 use App\Enums\EmailExampleSource;
-use App\Enums\MessageDirection;
 use App\Models\EmailExample;
 use App\Models\Message;
 use App\Models\StepVariant;
@@ -70,8 +69,7 @@ class PromoteProvenEmails
         $alreadyPromoted = EmailExample::query()->whereNotNull('step_variant_id')->pluck('step_variant_id');
 
         return Message::query()
-            ->where('direction', MessageDirection::Outbound)
-            ->whereNotNull('sent_at')
+            ->sentOutbound()
             ->whereNotNull('step_variant_id')
             ->whereNotIn('step_variant_id', $alreadyPromoted)
             ->selectRaw('step_variant_id, count(*) as sent')

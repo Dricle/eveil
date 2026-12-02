@@ -40,6 +40,10 @@
         <!-- No voice in tests unless one says so: a key in a developer's .env
              would otherwise switch the videos' voice over on. -->
         <env name="ELEVENLABS_API_KEY" value=""/>
+        <!-- Anthropic is the suite's only text provider: another key in a
+             developer's .env would otherwise join every agent as a failover. -->
+        <env name="GEMINI_API_KEY" value=""/>
+        <env name="OPENAI_API_KEY" value=""/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <!-- Fortify registers the sign-up routes from config at boot, so the
              suite runs with them on and the closed case is covered by a test

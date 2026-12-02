@@ -7,8 +7,8 @@ paths:
 
 ## Deliverability and GDPR are load-bearing, not polish
 Cold outreach dies without these. Build them with the send feature, not after:
-- Opt-out is a SENTENCE in the body. No link, no `List-Unsubscribe` header (ADR-029). The mail must stay indistinguishable from one typed by hand.
-- Detecting a "STOP" reply is therefore a COMPLIANCE mechanism, not a metric: it is the only opt-out channel. It must err toward suppressing: a false positive costs one lead, a false negative costs a complaint.
+- No opt-out in the mail at all: no "reply STOP" sentence, no link, no `List-Unsubscribe` header (ADR-029). Prospects never subscribed to anything, and the mail must stay indistinguishable from one typed by hand. Do not add an opt-out line to prompts or append one in code: it was removed on purpose (`cce5b03`) and re-added once by mistake.
+- Replying is still the only way out, so detecting a "STOP" or "leave me alone" reply is a COMPLIANCE mechanism, not a metric: it is the only opt-out channel. It must err toward suppressing: a false positive costs one lead, a false negative costs a complaint.
 - Three-layer suppression list (ADR-013), checked before every send.
 - Hard bounce → auto-suppress the address. Soft bounce → retry cap. Unhandled bounces kill sender reputation within weeks.
 - Store provenance on each lead (`source`, `source_url`, `discovered_at`) for audit and internal display, but never inject it into the mail. No generated legal text, no hosted notice; the art. 14 duty sits with the user as data controller (ADR-029).

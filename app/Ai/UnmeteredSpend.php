@@ -18,6 +18,11 @@ use App\Models\Project;
  */
 class UnmeteredSpend implements SpendGuardInterface
 {
+    public function quote(Project $project, string $agent): ?int
+    {
+        return null;
+    }
+
     public function refusal(Project $project, string $agent): ?string
     {
         return null;

@@ -71,6 +71,18 @@ it('creates the project, builds the knowledge base and records the run', functio
         ->and(AgentRun::sole()->project_id)->toBe($project->id);
 });
 
+it('makes the site voice available as a suggestion without changing the saved voice', function () {
+    fakeSite();
+    WebsiteAnalyst::fake([[...knowledgeBase(), 'email_voice_suggestion' => 'Vouvoyez. Parlez de livraison.']]);
+    $project = Project::factory()->create(['url' => 'https://acme.test/', 'prompt_instructions' => null]);
+
+    app(AnalyzeWebsite::class)->handle($project);
+
+    expect($project->fresh()->emailVoiceSuggestion())->toBe('Vouvoyez. Parlez de livraison.')
+        ->and($project->fresh()->prompt_instructions)->toBeNull()
+        ->and($project->fresh()->knowledge_base)->not->toHaveKey('email_voice_suggestion');
+});
+
 it('keeps the homepage\'s colours and fonts for the videos, from the page the crawl already read', function () {
     fakeSite();
     WebsiteAnalyst::fake([knowledgeBase()]);

@@ -69,6 +69,7 @@ use App\Http\Controllers\DiscoveryRunCancellationController;
 use App\Http\Controllers\DiscoveryRunController;
 use App\Http\Controllers\DiscoveryTaskReplayController;
 use App\Http\Controllers\EmailInstructionsController;
+use App\Http\Controllers\EmailVoiceDraftController;
 use App\Http\Controllers\EvieChatController;
 use App\Http\Controllers\IdeaController;
 use App\Http\Controllers\InboxController;
@@ -309,6 +310,8 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
                 ->name('ai-instructions.edit');
             Route::put('ai-instructions/emails', [EmailInstructionsController::class, 'update'])
                 ->name('ai-instructions.emails.update');
+            Route::post('ai-instructions/emails/draft', [EmailVoiceDraftController::class, 'store'])
+                ->name('ai-instructions.emails.draft');
             Route::put('ai-instructions/{platform}', [SocialInstructionsController::class, 'update'])
                 ->name('ai-instructions.posts.update');
 

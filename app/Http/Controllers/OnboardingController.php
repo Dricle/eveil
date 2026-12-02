@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Ai\Agents\EmailVoiceWriter;
 use App\Ai\Agents\TargetProfileDeriver;
+use App\Ai\Contracts\SpendGuardInterface;
 use App\Enums\Channel;
 use App\Http\Resources\AgentRunStatusResource;
 use App\Http\Resources\ProjectAnalysisResource;
@@ -10,6 +12,7 @@ use App\Http\Resources\ProjectResource;
 use App\Http\Resources\TargetProfileResource;
 use App\Models\AgentRun;
 use App\Models\DiscoveryRun;
+use App\Models\Project;
 use App\Models\TargetProfile;
 use App\Support\CurrentProject;
 use Inertia\Inertia;
@@ -31,7 +34,7 @@ class OnboardingController extends Controller
 {
     public function __construct(private CurrentProject $currentProject) {}
 
-    public function show(): Response
+    public function show(SpendGuardInterface $spend): Response
     {
         $project = $this->currentProject->getOrFail()->load('latestAnalysis');
         $organization = $this->currentProject->organization();
@@ -43,6 +46,11 @@ class OnboardingController extends Controller
                 ? null
                 : ProjectAnalysisResource::make($project->latestAnalysis),
             'knowledgeBase' => $project->knowledge_base,
+            'promptInstructions' => $project->prompt_instructions,
+            'defaultEmailVoice' => Project::DEFAULT_INSTRUCTIONS,
+            'emailVoiceSuggestion' => fn () => $project->emailVoiceSuggestion(),
+            'canDraftEmailVoice' => $project->hasProductDescription(),
+            'emailVoiceDraftCredits' => fn () => $spend->quote($project, EmailVoiceWriter::slug()),
             // Asked here rather than left for the settings screen: the answers
             // feed the segments derived on the next click, and this is the one
             // moment the user is already watching.

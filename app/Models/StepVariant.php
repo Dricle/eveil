@@ -54,8 +54,7 @@ class StepVariant extends Model
     {
         $sentIds = Message::query()
             ->where('step_variant_id', $this->id)
-            ->where('direction', MessageDirection::Outbound)
-            ->whereNotNull('sent_at')
+            ->sentOutbound()
             ->pluck('message_id');
 
         if ($sentIds->isEmpty()) {

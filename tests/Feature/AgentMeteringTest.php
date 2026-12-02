@@ -10,7 +10,6 @@ use App\Models\Project;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\TextUsage;
 use Laravel\Ai\Responses\StructuredTextResponse;
-use RuntimeException;
 
 /**
  * No agent call goes unmetered. Metering rides on the SDK's run events, so it
@@ -97,14 +96,12 @@ it('attaches the run to the project the agent acts for', function () {
 it('never calls the provider when the guard refuses, and says why on the row', function () {
     // What cloud will bind: a wallet with nothing in it. Self-hosted binds the
     // opposite and this whole path never fires.
-    app()->bind(SpendGuardInterface::class, fn (): SpendGuardInterface => new class implements SpendGuardInterface
+    app()->bind(SpendGuardInterface::class, fn (): SpendGuardInterface => new class extends UnmeteredSpend
     {
         public function refusal(Project $project, string $agent): ?string
         {
             return 'Your organization has no credits left. Top up to keep Eveil running.';
         }
-
-        public function charge(Project $project, string $agent, int $agentRunId): void {}
     });
 
     // Blows up if it is ever reached, which is the proof that matters: the

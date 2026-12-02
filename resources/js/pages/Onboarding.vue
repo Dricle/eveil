@@ -2,6 +2,7 @@
 import { Head, router, usePage, usePoll } from '@inertiajs/vue3'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import ChannelCards from '@/components/ChannelCards.vue'
+import EmailVoiceForm from '@/components/EmailVoiceForm.vue'
 import KnowledgeBaseForm from '@/components/KnowledgeBaseForm.vue'
 import MailboxForm from '@/components/MailboxForm.vue'
 import OpenQuestions from '@/components/OpenQuestions.vue'
@@ -21,6 +22,11 @@ defineOptions({ layout: AppLayout })
 const props = defineProps<{
     analysis: Analysis | null
     knowledgeBase: KnowledgeBase | null
+    promptInstructions: string | null
+    defaultEmailVoice: string
+    emailVoiceSuggestion: string | null
+    canDraftEmailVoice: boolean
+    emailVoiceDraftCredits: number | null
     openQuestions: OpenQuestion[]
     profiles: TargetProfile[]
     deriving: boolean
@@ -77,6 +83,9 @@ const productStep = computed<ProductStep>(() =>
 // The portrait corrected in place, so the step it was corrected from is still
 // the one on screen once it is saved.
 const correcting = ref(false)
+const editingEmailVoice = ref(false)
+
+const showVoiceSuggestion = computed(() => props.promptInstructions === props.defaultEmailVoice && !!props.emailVoiceSuggestion)
 
 const answered = computed(() => props.openQuestions.filter(question => question.answer !== null))
 
@@ -443,6 +452,26 @@ function confirmTargets () {
 
             <ChannelCards :channels="channels" />
 
+            <div
+                v-if="emailEnabled"
+                class="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-default p-3"
+            >
+                <div class="min-w-0 flex-1 space-y-1">
+                    <p class="text-sm font-medium">
+                        Email voice
+                    </p>
+                    <p class="line-clamp-2 text-sm text-muted">
+                        {{ showVoiceSuggestion ? emailVoiceSuggestion : 'Set how Eveil writes emails for this project.' }}
+                    </p>
+                </div>
+                <UButton
+                    color="neutral"
+                    variant="subtle"
+                    :label="showVoiceSuggestion ? 'Review suggestion' : 'Edit email voice'"
+                    @click="editingEmailVoice = true"
+                />
+            </div>
+
             <div class="flex flex-wrap items-center gap-2">
                 <UButton
                     icon="i-lucide-arrow-right"
@@ -709,6 +738,26 @@ function confirmTargets () {
                         />
                     </template>
                 </KnowledgeBaseForm>
+            </template>
+        </UModal>
+
+        <UModal
+            v-model:open="editingEmailVoice"
+            title="Edit email voice"
+            :ui="{ content: 'max-w-2xl' }"
+        >
+            <template #body>
+                <EmailVoiceForm
+                    v-if="editingEmailVoice"
+                    :key="projectSlug"
+                    :instructions="promptInstructions"
+                    :default-voice="defaultEmailVoice"
+                    :suggestion="emailVoiceSuggestion"
+                    :can-draft="canDraftEmailVoice"
+                    :draft-credits="emailVoiceDraftCredits"
+                    :start-with-suggestion="showVoiceSuggestion"
+                    @saved="editingEmailVoice = false"
+                />
             </template>
         </UModal>
 

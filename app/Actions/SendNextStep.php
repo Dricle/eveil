@@ -90,7 +90,8 @@ class SendNextStep
             return;
         }
 
-        $written = $this->personalize->handle($step, $lead);
+        $previousEmail = $step->isOpener() ? null : $campaignLead->sentMessages()->reorder('id', 'desc')->first();
+        $written = $this->personalize->handle($step, $lead, previousEmail: $previousEmail);
 
         $problems = $this->check->problems($written['subject'], $written['body'], $account, $campaignLead->campaign->project);
 
@@ -105,11 +106,7 @@ class SendNextStep
         // Threading: a follow-up answers our own previous mail to this person,
         // so it lands in that conversation instead of arriving as a second
         // cold approach from the same sender.
-        $previous = Message::query()
-            ->where('campaign_lead_id', $campaignLead->id)
-            ->where('direction', MessageDirection::Outbound)
-            ->oldest('id')
-            ->value('message_id');
+        $previous = $campaignLead->sentMessages()->value('message_id');
 
         try {
             $messageId = $this->sender->send($account, $lead, $written['subject'], $written['body'], $previous);

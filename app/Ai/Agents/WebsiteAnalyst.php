@@ -85,7 +85,7 @@ class WebsiteAnalyst extends EveilAgent implements HasStructuredOutput
         next to the switch: what in the pages says the buyers are there, or why they are
         not. "Your buyers are plant managers, who are not on Instagram" is a reason;
         "not relevant" is not.
-        PROMPT;
+        PROMPT."\n\nFor the email_voice_suggestion field only:\n".EmailVoiceWriter::SUGGESTION_GUIDANCE;
     }
 
     /**
@@ -140,6 +140,10 @@ class WebsiteAnalyst extends EveilAgent implements HasStructuredOutput
 
             'language' => $schema->string()
                 ->description('Two-letter code of the language the site is written in.')
+                ->required(),
+
+            'email_voice_suggestion' => $schema->string()
+                ->description('Suggested style for one-to-one email, based on the site text. Empty if there is too little evidence.')
                 ->required(),
 
             'confidence' => $schema->integer()->min(0)->max(100)

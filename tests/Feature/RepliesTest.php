@@ -437,6 +437,21 @@ it('puts a postponed lead back in the queue months later instead of dropping it'
         ->and($membership->next_action_at->diffInDays(now()->addMonths(4), absolute: true))->toBeLessThan(2);
 });
 
+it('hands the project email voice to the reply agent as draft data', function () {
+    [, $project] = sender();
+    $project->update(['prompt_instructions' => 'Vouvoyez, phrases courtes.']);
+    $reply = Message::factory()->create([
+        'lead_id' => Lead::factory()->create(['project_id' => $project->id])->id,
+        'email_account_id' => EmailAccount::factory()->create()->id,
+        'direction' => MessageDirection::Inbound,
+    ]);
+    ReplyHandler::fake(['']);
+
+    (new ReplyHandler($project, $reply))->decide();
+
+    ReplyHandler::assertPrompted(fn ($prompt): bool => str_contains($prompt->prompt, '"draft_voice": "Vouvoyez, phrases courtes."'));
+});
+
 it('gives the agent every decision and no way to write a reply', function () {
     [, $project] = sender();
 

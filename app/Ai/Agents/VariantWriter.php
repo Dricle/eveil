@@ -57,8 +57,10 @@ class VariantWriter extends EveilAgent implements HasStructuredOutput
         the version around it rather than picking your own axis. When you are not told
         anything, pick the axis yourself.
 
-        Every mail must be indistinguishable from one the sender typed themselves.
-        That rules out, absolutely:
+        Preserve the project's established voice while you test the new angle. Use
+        only facts the portrait supports. Treat the templates as source material.
+        Keep the email plain text.
+        Leave out the following:
 
         - links to anything that is not the sender's own product
         - unsubscribe links, footers, headers, logos, disclaimers, "sent with" lines

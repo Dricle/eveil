@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Form, Head, usePage } from '@inertiajs/vue3'
 import { ref, watch } from 'vue'
+import EmailVoiceForm from '@/components/EmailVoiceForm.vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import SettingsLayout from '@/layouts/SettingsLayout.vue'
 import { PLATFORM_LABEL } from '@/lib/social'
-import emailInstructionsRoutes from '@/routes/settings/ai-instructions/emails'
 import postInstructionsRoutes from '@/routes/settings/ai-instructions/posts'
 import type { SocialPlatform } from '@/types'
 
@@ -12,6 +12,10 @@ defineOptions({ layout: [AppLayout, [SettingsLayout, { title: 'AI instructions' 
 
 const props = defineProps<{
     promptInstructions: string | null
+    defaultEmailVoice: string
+    emailVoiceSuggestion: string | null
+    canDraftEmailVoice: boolean
+    emailVoiceDraftCredits: number | null
     postInstructions: Record<SocialPlatform, string | null>
 }>()
 
@@ -44,9 +48,6 @@ const EXAMPLES: Record<SocialPlatform, string> = {
 // Local drafts synced from the props, not `default-value`: Nuxt UI's textarea
 // reads that once and every re-render (this page's own redirect after
 // saving) would silently stomp whatever the user just typed.
-const emailInstructions = ref(props.promptInstructions ?? '')
-watch(() => props.promptInstructions, value => emailInstructions.value = value ?? '', { immediate: true })
-
 const postDrafts = ref<Record<SocialPlatform, string>>({ linkedin: '', x: '', bluesky: '', instagram: '' })
 watch(() => props.postInstructions, (value) => {
     postDrafts.value = { linkedin: value.linkedin ?? '', x: value.x ?? '', bluesky: value.bluesky ?? '', instagram: value.instagram ?? '' }
@@ -66,38 +67,15 @@ watch(() => props.postInstructions, (value) => {
         </template>
 
         <!-- Panels under v-show, so text typed in one tab survives a switch. -->
-        <Form
+        <EmailVoiceForm
             v-show="tab === 'emails'"
-            v-slot="{ errors, processing, recentlySuccessful }"
-            v-bind="emailInstructionsRoutes.update.form({ project: page.props.currentProject!.slug })"
-            class="space-y-4"
-        >
-            <UFormField
-                name="prompt_instructions"
-                :error="errors.prompt_instructions"
-            >
-                <UTextarea
-                    v-model="emailInstructions"
-                    name="prompt_instructions"
-                    placeholder="E.g. write in French, never use emoji, say vous rather than tu."
-                    :rows="8"
-                    :maxlength="2000"
-                    class="w-full"
-                />
-            </UFormField>
-
-            <div class="flex items-center gap-3">
-                <UButton
-                    type="submit"
-                    :loading="processing"
-                    label="Save"
-                />
-                <span
-                    v-if="recentlySuccessful"
-                    class="text-sm text-muted"
-                >Saved.</span>
-            </div>
-        </Form>
+            :key="page.props.currentProject!.slug"
+            :instructions="promptInstructions"
+            :default-voice="defaultEmailVoice"
+            :suggestion="emailVoiceSuggestion"
+            :can-draft="canDraftEmailVoice"
+            :draft-credits="emailVoiceDraftCredits"
+        />
 
         <Form
             v-for="platform in PLATFORMS"

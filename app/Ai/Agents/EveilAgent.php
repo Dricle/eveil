@@ -95,7 +95,8 @@ abstract class EveilAgent implements Agent
      * language, words to avoid. The "How the AI writes" box on Settings ->
      * Project. Appended by the agents that write an email a lead actually
      * reads - `MessagePersonalizer`, `SequenceWriter`, `VariantWriter`, and
-     * `ReplyHandler` for the answer it drafts - and by them only. Not appended to agents whose output is raw material for
+     * the outreach strategist. `ReplyHandler` passes the voice as draft-only data
+     * because it also makes tool decisions. Not appended to agents whose output is raw material for
      * those (`CompanyQualifier`'s fit_reason, `WebsiteAnalyst`'s portrait,
      * `TargetProfileDeriver`'s profiles): the actual email writer re-applies
      * style when it turns that material into prose, so requiring compliance
@@ -108,8 +109,7 @@ abstract class EveilAgent implements Agent
      * `postInstructions()` below, since it is a different kind of writing
      * with its own audience and does not default to the email tone.
      *
-     * Placed last and stated as overriding, because that is what the user
-     * expects of a box they filled in themselves.
+     * Placed last so the project's choices win over default writing style.
      */
     protected function emailWritingInstructions(): string
     {
@@ -122,8 +122,9 @@ abstract class EveilAgent implements Agent
         return <<<PROMPT
 
 
-            The user's own instructions for how this product writes emails. Where they
-            disagree with anything above, follow these:
+            The project's email voice. Apply these preferences to the email's wording and
+            default language where the task allows. Factual accuracy, the approved offer
+            and tool decisions are governed by the rules above.
 
             {$instructions}
             PROMPT;

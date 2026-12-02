@@ -5,20 +5,20 @@ namespace App\Models;
 use App\Enums\EmailExampleSource;
 use Database\Factories\EmailExampleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A subject/body pair worth learning from, fed back into every agent that
- * writes an outreach email.
- *
- * Shared instance-wide on purpose, not scoped to an organization or a
- * project: same reasoning as `KnownHost`. What is stored here is a campaign
- * step's own template (`StepVariant`), written before any lead exists -
- * never a sent message - so there is no name or company in it to begin
- * with, only the pitch itself.
+ * A subject/body pair used for sequence drafting. Promoted templates remain
+ * attributable to the originating project, whose own come first. Proven
+ * templates from other projects fill the rest, so a new project does not
+ * start from zero, then operator-curated ones. What is stored is a step's
+ * template, written before any lead exists, so there is no name or company
+ * in it; the writer is told to take only structure from it.
  *
  * @property int $id
  * @property string $subject
@@ -35,11 +35,7 @@ class EmailExample extends Model
     /** @use HasFactory<EmailExampleFactory> */
     use HasFactory;
 
-    /**
-     * The user's own number, not a setting: nobody asked to tune how many
-     * examples an agent sees at once.
-     */
-    public const SAMPLE_SIZE = 10;
+    private const SAMPLE_SIZE = 5;
 
     /**
      * @return BelongsTo<StepVariant, $this>
@@ -57,14 +53,24 @@ class EmailExample extends Model
         return $this->belongsTo(User::class, 'added_by_user_id');
     }
 
-    /**
-     * A random few-shot section for a writing agent's prompt. Empty on a
-     * fresh install with nothing in the bank yet, so behaviour is unchanged
-     * until the first example - manual or promoted - actually exists.
-     */
-    public static function promptDigest(int $limit = self::SAMPLE_SIZE): string
+    public static function promptDigest(Project $project): string
     {
-        $examples = static::query()->inRandomOrder()->limit($limit)->get(['subject', 'body']);
+        $ownProject = fn (Builder $campaign) => $campaign->where('project_id', $project->id);
+        $tiers = [
+            static::query()->where('source', EmailExampleSource::Campaign)->whereHas('stepVariant.step.campaign', $ownProject)->latest('id'),
+            static::query()->where('source', EmailExampleSource::Campaign)->whereDoesntHave('stepVariant.step.campaign', $ownProject)->inRandomOrder(),
+            static::query()->where('source', EmailExampleSource::Manual)->latest('id'),
+        ];
+
+        $examples = new Collection;
+
+        foreach ($tiers as $tier) {
+            if ($examples->count() >= self::SAMPLE_SIZE) {
+                break;
+            }
+
+            $examples = $examples->concat($tier->limit(self::SAMPLE_SIZE - $examples->count())->get(['subject', 'body']));
+        }
 
         if ($examples->isEmpty()) {
             return '';

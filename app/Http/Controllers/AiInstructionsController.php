@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Ai\Agents\EmailVoiceWriter;
+use App\Ai\Contracts\SpendGuardInterface;
 use App\Enums\SocialPlatform;
+use App\Models\Project;
 use App\Support\CurrentProject;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,12 +19,16 @@ use Inertia\Response;
  */
 class AiInstructionsController extends Controller
 {
-    public function edit(CurrentProject $currentProject): Response
+    public function edit(CurrentProject $currentProject, SpendGuardInterface $spend): Response
     {
         $project = $currentProject->getOrFail();
 
         return Inertia::render('settings/AiInstructions', [
             'promptInstructions' => $project->prompt_instructions,
+            'defaultEmailVoice' => Project::DEFAULT_INSTRUCTIONS,
+            'emailVoiceSuggestion' => $project->emailVoiceSuggestion(),
+            'canDraftEmailVoice' => $project->hasProductDescription(),
+            'emailVoiceDraftCredits' => fn () => $spend->quote($project, EmailVoiceWriter::slug()),
             'postInstructions' => collect(SocialPlatform::cases())
                 ->mapWithKeys(fn (SocialPlatform $platform): array => [$platform->value => $project->getAttribute($platform->instructionsColumn())]),
         ]);

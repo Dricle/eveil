@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\EncryptedCredential;
 use App\Enums\AdAccountStatus;
 use App\Enums\AdStatus;
+use App\Enums\AnalysisStatus;
 use App\Enums\AnalysisType;
 use App\Enums\ArticleFrequency;
 use App\Enums\AutonomyLevel;
@@ -339,6 +340,29 @@ class Project extends Model implements HasMedia, StoresMediaInterface
         return $this->hasMany(ProjectAnalysis::class);
     }
 
+    /** @return HasMany<ProjectAnalysis, $this> */
+    public function websiteAnalyses(): HasMany
+    {
+        return $this->analyses()->where('type', AnalysisType::Website);
+    }
+
+    public function hasProductDescription(): bool
+    {
+        return filled($this->knowledge_base['what_it_does'] ?? null);
+    }
+
+    public function emailVoiceSuggestion(): ?string
+    {
+        $summary = $this->websiteAnalyses()
+            ->whereIn('status', [AnalysisStatus::Succeeded, AnalysisStatus::Partial])
+            ->where('summary->email_voice_site', $this->url)
+            ->latest('id')
+            ->value('summary');
+        $suggestion = $summary['email_voice_suggestion'] ?? null;
+
+        return is_string($suggestion) && filled($suggestion) ? mb_substr(mb_trim($suggestion), 0, 2000) : null;
+    }
+
     /**
      * What the site already covers, from the latest website reading: what
      * an article must not repeat.
@@ -347,10 +371,7 @@ class Project extends Model implements HasMedia, StoresMediaInterface
      */
     public function sitePages(): Collection
     {
-        $raw = $this->analyses()
-            ->where('type', AnalysisType::Website)
-            ->latest('id')
-            ->value('raw');
+        $raw = $this->websiteAnalyses()->latest('id')->value('raw');
 
         return collect(is_array($raw['pages'] ?? null) ? $raw['pages'] : [])
             ->filter(fn (mixed $page): bool => is_array($page) && isset($page['url']))

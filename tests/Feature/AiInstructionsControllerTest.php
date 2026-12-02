@@ -125,6 +125,19 @@ it('previews unsaved writing guidance without saving it or creating an outbound 
     $this->assertDatabaseEmpty('messages');
 });
 
+it('refuses to draft email voice before the project has a product description', function () {
+    [$user, $project] = sender();
+    $project->update(['knowledge_base' => null]);
+    EmailVoiceWriter::fake()->preventStrayPrompts();
+
+    $this->actingAs($user)
+        ->postJson(route('settings.ai-instructions.emails.draft'), ['mode' => 'suggestion'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('mode');
+
+    EmailVoiceWriter::assertNeverPrompted();
+});
+
 it('refuses to draft email voice for a project outside the organization', function () {
     [$user] = sender();
     $other = Project::factory()->create();

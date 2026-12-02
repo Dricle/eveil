@@ -168,6 +168,21 @@ it('puts the project’s own proven examples first, then other projects’, then
         ->and($positions)->toBe(collect($positions)->sort()->values()->all());
 });
 
+it('leaves other projects’ examples out once the project has five proven ones', function () {
+    [, $project] = sequencer();
+    $profile = TargetProfile::factory()->for($project)->create();
+    $ownStep = campaignFor($project)->steps()->firstOrFail();
+    $other = campaignFor(Project::factory()->create())->steps()->firstOrFail()->variants()->sole();
+    EmailExample::factory()->for($other)->create(['source' => EmailExampleSource::Campaign, 'subject' => 'An example from another project']);
+    StepVariant::factory()->count(5)->for($ownStep, 'step')->create()
+        ->each(fn (StepVariant $variant) => EmailExample::factory()->for($variant)->create(['source' => EmailExampleSource::Campaign]));
+    SequenceWriter::fake([writtenSequence()]);
+
+    app(GenerateSequence::class)->handle($project, $profile);
+
+    SequenceWriter::assertPrompted(fn ($prompt): bool => ! str_contains($prompt->prompt, 'An example from another project'));
+});
+
 it('writes no examples section at all while the bank is still empty', function () {
     [, $project] = sequencer();
     $profile = TargetProfile::factory()->create(['project_id' => $project->id]);
@@ -291,6 +306,7 @@ it('personalises a follow-up from the latest sent email and leaves shared exampl
     $first = Message::factory()->for($enrolment)->for($lead)->for($mailbox)->create(['body' => 'The original opener.']);
     Message::factory()->for($enrolment)->for($lead)->for($mailbox)->create(['body' => 'The last offer they actually read.']);
     Message::factory()->for($enrolment)->for($lead)->for($mailbox)->create(['body' => 'A failed send.', 'status' => MessageStatus::Failed]);
+    Message::factory()->for($enrolment)->for($lead)->for($mailbox)->create(['body' => 'A bounced send.', 'status' => MessageStatus::Bounced]);
     EmailExample::factory()->create(['body' => 'An unrelated example from the shared bank.']);
     MessagePersonalizer::fake([['subject' => 'Une précision', 'body' => 'Voici un détail utile.']]);
     $mail = fakeSender();
@@ -299,7 +315,7 @@ it('personalises a follow-up from the latest sent email and leaves shared exampl
 
     $prompt = AgentRun::query()->where('agent', MessagePersonalizer::slug())->sole()->input['prompt'];
     expect($prompt)->toContain('The last offer they actually read.')
-        ->not->toContain('A failed send.', 'The original opener.', 'An unrelated example from the shared bank.');
+        ->not->toContain('A failed send.', 'A bounced send.', 'The original opener.', 'An unrelated example from the shared bank.');
     expect($mail->sent)->toHaveCount(1)
         ->and($mail->sent[0]['in_reply_to'])->toBe($first->message_id)
         ->and($mail->sent[0]['body'])->toBe('Voici un détail utile.');

@@ -6,6 +6,7 @@ use App\Actions\Concerns\WritesCampaignSteps;
 use App\Enums\CampaignStatus;
 use App\Enums\CampaignStepType;
 use App\Models\Campaign;
+use App\Models\CampaignStep;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -83,19 +84,30 @@ class UpdateSequence
                 continue;
             }
 
-            $old->update([
-                'delay_hours' => $type === CampaignStepType::Wait ? max(1, (int) ($step['delay_hours'] ?? 0)) : null,
-                'config' => ['intent' => (string) ($step['intent'] ?? '')],
+            $this->updateStep($old, $type, $step);
+        }
+    }
+
+    /**
+     * Rewrites one existing step of the same type, keeping its row and its
+     * first variant so sent messages still point at them.
+     *
+     * @param  array<string, mixed>  $step
+     */
+    private function updateStep(CampaignStep $old, CampaignStepType $type, array $step): void
+    {
+        $old->update([
+            'delay_hours' => $type === CampaignStepType::Wait ? max(1, (int) ($step['delay_hours'] ?? 0)) : null,
+            'config' => ['intent' => (string) ($step['intent'] ?? '')],
+        ]);
+
+        $variant = $old->variants->first();
+
+        if ($type === CampaignStepType::Email && $variant !== null) {
+            $variant->update([
+                'subject' => (string) ($step['subject'] ?? ''),
+                'body' => (string) ($step['body'] ?? ''),
             ]);
-
-            $variant = $old->variants->first();
-
-            if ($type === CampaignStepType::Email && $variant !== null) {
-                $variant->update([
-                    'subject' => (string) ($step['subject'] ?? ''),
-                    'body' => (string) ($step['body'] ?? ''),
-                ]);
-            }
         }
     }
 }

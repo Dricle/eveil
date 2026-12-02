@@ -50,6 +50,15 @@ class CreditSpendGuard implements SpendGuardInterface
             return "No credit price is set for {$pricingKey}. An operator needs to add one before this can run.";
         }
 
+        // A balance above the threshold can still be below this call's price
+        // (Evie's tiers cost more than a typical threshold), and charge()
+        // never runs for a call refused here: top up now, or the card on
+        // file is never reached.
+        if ($project->organization->credits_balance < $price) {
+            $this->autoTopUp->maybeTrigger($project->organization, $price);
+            $project->organization->refresh();
+        }
+
         if ($project->organization->credits_balance < $price) {
             $this->notifyOwnersOnce($project);
 

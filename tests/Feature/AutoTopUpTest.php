@@ -3,6 +3,7 @@
 use App\Cloud\Actions\AutoTopUp;
 use App\Cloud\Models\CreditTransaction;
 use App\Models\Organization;
+use Illuminate\Support\Facades\Log;
 use Laravel\Cashier\Invoice;
 
 /**
@@ -150,4 +151,27 @@ it('voids the invoice and grants nothing when the card is declined', function ()
 
     expect(Organization::find($organization->id)->credits_balance)->toBe(10)
         ->and(CreditTransaction::count())->toBe(0);
+});
+
+it('treats a balance above the threshold but below the price of the call as needing a top-up', function () {
+    $organization = Organization::factory()->create([
+        'auto_topup_threshold' => 500,
+        'auto_topup_amount_cents' => 2000,
+    ]);
+    // The cap is exceeded on purpose: reaching that check proves the balance
+    // guard did not return early, without needing Stripe.
+    $organization->forceFill([
+        'pm_type' => 'card',
+        'credits_balance' => 580,
+        'auto_topup_monthly_cap_cents' => 1000,
+    ])->save();
+
+    $reachedCapCheck = false;
+    Log::shouldReceive('info')->once()->withArgs(function (string $message) use (&$reachedCapCheck): bool {
+        return $reachedCapCheck = str_contains($message, 'monthly cap');
+    });
+
+    app(AutoTopUp::class)->maybeTrigger($organization->fresh(), 1100);
+
+    expect($reachedCapCheck)->toBeTrue();
 });

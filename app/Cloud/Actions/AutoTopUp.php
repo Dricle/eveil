@@ -22,13 +22,13 @@ class AutoTopUp
 {
     public function __construct(private Settings $settings) {}
 
-    public function maybeTrigger(Organization $organization): void
+    public function maybeTrigger(Organization $organization, int $needed = 0): void
     {
         if ($organization->auto_topup_threshold === null || $organization->auto_topup_amount_cents === null) {
             return;
         }
 
-        if ($organization->credits_balance > $organization->auto_topup_threshold) {
+        if ($organization->credits_balance > $organization->auto_topup_threshold && $organization->credits_balance >= $needed) {
             return;
         }
 

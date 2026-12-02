@@ -227,9 +227,9 @@ it('delegates update_sequence to UpdateSequence::handle, replacing the campaign\
         ->and($campaign->steps()->first()->variants()->sole()->subject)->toBe('hi again');
 });
 
-it('refuses update_sequence on a campaign that already sent something', function () {
+it('refuses update_sequence on an archived campaign', function () {
     $project = Project::factory()->create();
-    $campaign = Campaign::factory()->create(['project_id' => $project->id, 'status' => CampaignStatus::Active]);
+    $campaign = Campaign::factory()->create(['project_id' => $project->id, 'status' => CampaignStatus::Archived]);
     CampaignStep::factory()->create(['campaign_id' => $campaign->id]);
 
     $result = (new UpdateSequence($project))->handle(new Request([
@@ -239,8 +239,55 @@ it('refuses update_sequence on a campaign that already sent something', function
         ],
     ]));
 
-    expect($result)->toContain('not a draft')
+    expect($result)->toContain('can no longer be edited')
         ->and($campaign->steps()->count())->toBe(1);
+});
+
+it('edits an active campaign in place, keeping step and variant ids', function () {
+    $project = Project::factory()->create();
+    $campaign = Campaign::factory()->create(['project_id' => $project->id, 'status' => CampaignStatus::Active]);
+
+    (new UpdateSequence($project))->handle(new Request([
+        'campaign_id' => $campaign->id,
+        'steps' => [['type' => 'email', 'delay_hours' => 0, 'subject' => 'one', 'body' => 'first', 'intent' => 'open']],
+    ]));
+    $stepId = $campaign->steps()->sole()->id;
+    $variantId = $campaign->steps()->sole()->variants()->sole()->id;
+
+    (new UpdateSequence($project))->handle(new Request([
+        'campaign_id' => $campaign->id,
+        'steps' => [
+            ['type' => 'email', 'delay_hours' => 0, 'subject' => 'two', 'body' => 'second', 'intent' => 'open'],
+            ['type' => 'wait', 'delay_hours' => 48, 'subject' => '', 'body' => '', 'intent' => 'pause'],
+        ],
+    ]));
+
+    $first = $campaign->steps()->orderBy('position')->first();
+    expect($campaign->steps()->count())->toBe(2)
+        ->and($first->id)->toBe($stepId)
+        ->and($first->variants()->sole()->id)->toBe($variantId)
+        ->and($first->variants()->sole()->subject)->toBe('two');
+});
+
+it('rewrites a paused campaign in place: shrinks, retypes and updates waits', function () {
+    $project = Project::factory()->create();
+    $campaign = Campaign::factory()->create(['project_id' => $project->id, 'status' => CampaignStatus::Paused]);
+    $email = ['type' => 'email', 'delay_hours' => 0, 'subject' => 's', 'body' => 'b', 'intent' => 'i'];
+    $wait = fn (int $hours) => ['type' => 'wait', 'delay_hours' => $hours, 'subject' => '', 'body' => '', 'intent' => 'w'];
+    $run = fn (array $steps) => (new UpdateSequence($project))->handle(new Request(['campaign_id' => $campaign->id, 'steps' => $steps]));
+
+    $run([$email, $wait(24), $email]);
+    $waitId = $campaign->steps()->where('position', 2)->value('id');
+
+    $run([$email, $wait(72)]);
+    expect($campaign->steps()->count())->toBe(2)
+        ->and($campaign->steps()->where('position', 2)->value('id'))->toBe($waitId)
+        ->and($campaign->steps()->where('position', 2)->value('delay_hours'))->toBe(72);
+
+    $run([$email, $email]);
+    $retyped = $campaign->steps()->where('position', 2)->first();
+    expect($retyped->id)->not->toBe($waitId)
+        ->and($retyped->variants()->count())->toBe(1);
 });
 
 it('refuses update_sequence for a campaign from another project', function () {

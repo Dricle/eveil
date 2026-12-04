@@ -31,25 +31,37 @@ class SocialPostVideoPreviewController extends Controller
         abort_if($post->video_composition === null, 404);
 
         $signed = fn (Media $media): string => URL::temporarySignedRoute('video.assets.show', now()->addHours(2), ['media' => $media->id]);
-        $assets = array_map($signed, $post->project->videoAssets(composition: $post->video_composition));
+        $projectAssets = $post->project->videoAssets(composition: $post->video_composition);
+        $visualAssets = $post->getMedia('video_visuals')
+            ->filter(fn (Media $media): bool => $media->hasCustomProperty('name'))
+            ->mapWithKeys(fn (Media $media): array => [(string) $media->getCustomProperty('name') => $media])
+            ->all();
+        $assets = array_map($signed, [...$projectAssets, ...$visualAssets]);
 
-        // The voice lines and the music made for it, by their text and prompt.
+        // The voice lines (with durations and word timings) and music made for this draft.
         $audio = $post->getMedia('video_audio');
+        $voiceMedia = $audio->filter(fn (Media $media): bool => $media->hasCustomProperty('voice'));
         $audioUrls = [
-            'voices' => $audio->filter(fn (Media $media): bool => $media->hasCustomProperty('voice'))
+            'voices' => $voiceMedia
                 ->mapWithKeys(fn (Media $media): array => [(string) $media->getCustomProperty('voice') => $signed($media)])
                 ->all(),
-            'durations' => $audio->filter(fn (Media $media): bool => $media->hasCustomProperty('voice'))
+            'durations' => $voiceMedia
                 ->mapWithKeys(fn (Media $media): array => [(string) $media->getCustomProperty('voice') => (float) $media->getCustomProperty('seconds', 0)])
+                ->all(),
+            'timings' => $voiceMedia
+                ->filter(fn (Media $media): bool => is_array($media->getCustomProperty('words')))
+                ->mapWithKeys(fn (Media $media): array => [(string) $media->getCustomProperty('voice') => $media->getCustomProperty('words')])
                 ->all(),
             'music' => ($music = $audio->first(fn (Media $media): bool => $media->hasCustomProperty('music'))) ? $signed($music) : null,
         ];
+
+        $captions = (bool) ($post->project->video_preferences['captions'] ?? true);
 
         $origin = rtrim(url('/'), '/');
 
         $base = Str::beforeLast(route('video.runtime.show', ['file' => 'runtime.js']), 'runtime.js');
 
-        return response($renderer->page($post->video_composition, $post->platform->videoFormat(), $assets, $base, $audioUrls))
+        return response($renderer->page($post->video_composition, $post->platform->videoFormat(), $assets, $base, $audioUrls, $captions))
             ->header('Content-Type', 'text/html; charset=utf-8')
             ->header('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline' {$origin}; style-src 'unsafe-inline'; img-src {$origin} data:; font-src {$origin}; media-src {$origin}; connect-src 'none'; frame-ancestors 'self'; sandbox allow-scripts")
             ->header('X-Content-Type-Options', 'nosniff');

@@ -5,23 +5,21 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import { PLATFORM_LABEL } from '@/lib/social'
 import { relativeUrl } from '@/lib/utils'
 import socialPostRoutes from '@/routes/social/posts'
-import type { SocialPost } from '@/types'
+import type { SocialPost, VideoStyleOption, VideoVoiceModeOption } from '@/types'
 
 defineOptions({ layout: AppLayout })
 
-// The video of one draft: the live preview on the left, the back and forth
-// with the director on the right, and a box to say what should change at the
-// second the video is paused on. The preview runs the same script the
-// renderer films, in a sandboxed frame driven by messages.
 const props = defineProps<{
     post: SocialPost
+    videoStyles: VideoStyleOption[]
+    videoVoiceModes: VideoVoiceModeOption[]
+    voiceAvailable: boolean
 }>()
 
 const page = usePage()
 const toast = useToast()
 const slug = computed(() => page.props.currentProject!.slug)
 
-// A version being made: reread until it shows.
 const poll = usePoll(4000, { only: ['post'] }, { autoStart: false })
 watch(() => props.post.making_video, making => making ? poll.start() : poll.stop(), { immediate: true })
 
@@ -60,7 +58,6 @@ function onMessage (event: MessageEvent) {
 onMounted(() => window.addEventListener('message', onMessage))
 onBeforeUnmount(() => window.removeEventListener('message', onMessage))
 
-// A new version reloads the frame: start over from the top.
 watch(() => props.post.video_preview_url, () => {
     duration.value = 0
     time.value = 0
@@ -78,25 +75,59 @@ function clock (seconds: number): string {
     return `${Math.floor(whole / 60)}:${(whole % 60).toFixed(1).padStart(4, '0')}`
 }
 
+const styleItems = computed(() => [
+    { label: 'Auto (rotate styles)', value: 'auto' },
+    ...props.videoStyles.map(style => ({ label: style.label, value: style.value }))
+])
+
+const voiceModeItems = computed(() => props.videoVoiceModes.map(mode => ({
+    label: mode.label,
+    value: mode.value
+})))
+
+function styleLabel (value?: string | null): string | null {
+    if (!value) {
+        return null
+    }
+
+    return props.videoStyles.find(s => s.value === value)?.label ?? value
+}
+
+const selectedStyle = ref('auto')
+const selectedVoiceMode = ref('auto')
 const feedback = ref('')
-// On by default once the video has been paused somewhere: "here" is usually
-// what the user means.
 const atThisMoment = ref(true)
 const sending = ref(false)
+const sendingFresh = ref(false)
 
-function submit () {
-    sending.value = true
+function submit (fresh = false) {
+    if (fresh) {
+        sendingFresh.value = true
+    } else {
+        sending.value = true
+    }
+
     router.post(socialPostRoutes.video.store.url({ project: slug.value, social_post: props.post.id }), {
-        feedback: feedback.value,
-        at: props.post.video_preview_url && atThisMoment.value && time.value > 0 ? Number(time.value.toFixed(2)) : null
+        feedback: fresh ? null : (feedback.value.trim() || null),
+        at: !fresh && props.post.video_preview_url && atThisMoment.value && time.value > 0 ? Number(time.value.toFixed(2)) : null,
+        style: selectedStyle.value === 'auto' ? null : selectedStyle.value,
+        voice_mode: props.voiceAvailable && selectedVoiceMode.value !== 'auto' ? selectedVoiceMode.value : null,
+        fresh
     }, {
         preserveScroll: true,
         onSuccess: () => {
             feedback.value = ''
-            toast.add({ title: 'Making a new version', description: 'It plays here in a minute or two.', color: 'success' })
+            toast.add({
+                title: fresh ? 'Creating a fresh take' : 'Making a new version',
+                description: 'It plays here in a minute or two.',
+                color: 'success'
+            })
         },
         onError: errors => toast.add({ title: errors.feedback ?? 'Could not ask for a new version', color: 'error' }),
-        onFinish: () => sending.value = false
+        onFinish: () => {
+            sending.value = false
+            sendingFresh.value = false
+        }
     })
 }
 </script>
@@ -159,7 +190,7 @@ function submit () {
                             icon="i-lucide-clapperboard"
                             label="Make the video"
                             :loading="sending"
-                            @click="submit"
+                            @click="submit(false)"
                         />
                     </template>
                 </div>
@@ -213,6 +244,53 @@ function submit () {
                 </p>
             </div>
 
+            <div
+                v-if="post.status === 'draft'"
+                class="space-y-3 rounded-lg p-3 ring ring-default"
+            >
+                <div class="grid grid-cols-1 gap-2.5">
+                    <UFormField
+                        label="Visual style"
+                        size="sm"
+                    >
+                        <USelect
+                            v-model="selectedStyle"
+                            :items="styleItems"
+                            size="sm"
+                            class="w-full"
+                            :disabled="post.making_video"
+                        />
+                    </UFormField>
+
+                    <UFormField
+                        v-if="voiceAvailable"
+                        label="Audio"
+                        size="sm"
+                    >
+                        <USelect
+                            v-model="selectedVoiceMode"
+                            :items="voiceModeItems"
+                            size="sm"
+                            class="w-full"
+                            :disabled="post.making_video"
+                        />
+                    </UFormField>
+                </div>
+
+                <UButton
+                    v-if="post.video_preview_url"
+                    color="neutral"
+                    variant="subtle"
+                    size="sm"
+                    icon="i-lucide-shuffle"
+                    label="Generate fresh take"
+                    block
+                    :loading="sendingFresh || post.making_video"
+                    :disabled="post.making_video"
+                    @click="submit(true)"
+                />
+            </div>
+
             <div class="min-h-0 flex-1 space-y-3 overflow-y-auto">
                 <h3 class="text-sm font-medium">
                     Versions
@@ -245,9 +323,25 @@ function submit () {
                         </p>
                     </div>
                     <div class="mr-8 rounded-lg p-3 text-sm ring ring-default">
-                        <p class="mb-1 text-xs text-dimmed">
-                            Version {{ index + 1 }}
-                        </p>
+                        <div class="mb-1.5 flex flex-wrap items-center gap-1.5">
+                            <span class="text-xs text-dimmed">
+                                Version {{ index + 1 }}
+                            </span>
+                            <UBadge
+                                v-if="styleLabel(revision.style)"
+                                color="neutral"
+                                variant="subtle"
+                                size="xs"
+                                :label="styleLabel(revision.style)!"
+                            />
+                            <UBadge
+                                v-if="revision.voice_mode === 'music_only'"
+                                color="neutral"
+                                variant="outline"
+                                size="xs"
+                                label="Music only"
+                            />
+                        </div>
                         {{ revision.summary }}
                     </div>
                 </div>
@@ -256,7 +350,7 @@ function submit () {
             <form
                 v-if="post.status === 'draft' && post.video_preview_url"
                 class="space-y-2"
-                @submit.prevent="submit"
+                @submit.prevent="submit(false)"
             >
                 <UTextarea
                     v-model="feedback"

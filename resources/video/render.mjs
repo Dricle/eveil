@@ -5,15 +5,9 @@
  *   node render.mjs <page.html> <out-dir> --stills=1.5,4,7.2
  *   node render.mjs <page.html> - --manifest
  *
- * Drives headless Chromium (see chrome.mjs). Each frame
- * is a seek followed by a screenshot piped into ffmpeg, which also lays the
- * composition's sound cues over the picture.
- *
- * The page runs code written by a model, so it gets no network: every
- * request that is not a local file is failed before it leaves the browser.
- *
- * Binaries come from CHROME_BINARY and FFMPEG_BINARY, defaulting to
- * `chromium` and `ffmpeg` on the PATH. Prints the manifest as JSON on success.
+ * Drives headless Chromium (see chrome.mjs). Each frame is a seek followed by
+ * a screenshot piped into ffmpeg, which performs a broadcast-grade 3-bus audio
+ * mix (voice EQ/compression, sidechain-ducked background music, SFX, limiter).
  */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -26,7 +20,6 @@ const stills = flags.find(flag => flag.startsWith('--stills='))?.slice(9).split(
 const manifestOnly = flags.includes('--manifest')
 const runtime = dirname(fileURLToPath(import.meta.url))
 const sounds = resolve(runtime, 'sounds')
-// The only files the page may read: its own staged directory and the runtime.
 const readable = [dirname(resolve(page ?? '.')), runtime].map(dir => pathToFileURL(dir).href + '/')
 const chrome = process.env.CHROME_BINARY || 'chromium'
 const ffmpeg = process.env.FFMPEG_BINARY || 'ffmpeg'
@@ -37,16 +30,96 @@ if (!page || !out) {
     process.exit(2)
 }
 
-// File access for the staged page and the runtime; every other request is
-// refused below, so the page still gets no network.
 const { browser, send, once, listeners, evaluate, fail, errors: chromeErrors } = launch(chrome, timeoutMs, ['--allow-file-access-from-files'])
+
+/**
+ * Builds an ffmpeg filter_complex graph with separate Voice, Music and SFX
+ * buses, voice broadcast compression, automatic sidechain ducking of music
+ * whenever the narrator speaks, and a clean master limiter.
+ */
+function buildAudioFilter (cues, duration) {
+    if (!cues.length) {
+        return 'anullsrc=r=48000:cl=stereo[a]'
+    }
+
+    const fadeAt = Math.max(0, duration - 1.4)
+    const filters = []
+    const voiceLabels = []
+    const musicLabels = []
+    const sfxLabels = []
+
+    cues.forEach((cue, i) => {
+        const input = `[${i + 1}:a]`
+        const norm = 'aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo'
+        if (cue.music) {
+            const label = `[m${i}]`
+            // Music sits fuller when there is no voiceover, and ducks cleanly under speech.
+            filters.push(`${input}${norm},aloop=loop=-1:size=2e+09,atrim=0:${duration},afade=t=in:d=0.45,afade=t=out:st=${fadeAt}:d=1.4,volume=${cue.volume}${label}`)
+            musicLabels.push(label)
+        } else if (cue.voice) {
+            const label = `[v${i}]`
+            filters.push(`${input}${norm},adelay=${Math.round(cue.at * 1000)}:all=1,volume=${cue.volume}${label}`)
+            voiceLabels.push(label)
+        } else {
+            const label = `[x${i}]`
+            filters.push(`${input}${norm},adelay=${Math.round(cue.at * 1000)}:all=1,volume=${cue.volume}${label}`)
+            sfxLabels.push(label)
+        }
+    })
+
+    const buses = []
+    let hasVoice = false
+
+    if (voiceLabels.length) {
+        hasVoice = true
+        const raw = voiceLabels.length === 1
+            ? `${voiceLabels[0]}anull[vraw]`
+            : `${voiceLabels.join('')}amix=inputs=${voiceLabels.length}:duration=longest:normalize=0[vraw]`
+        filters.push(raw)
+        filters.push('[vraw]highpass=f=85,acompressor=threshold=-18dB:ratio=3:attack=8:release=120:makeup=2[vbus]')
+        if (musicLabels.length) {
+            filters.push('[vbus]asplit=2[vmix][vsc]')
+            buses.push('[vmix]')
+        } else {
+            buses.push('[vbus]')
+        }
+    }
+
+    if (musicLabels.length) {
+        const raw = musicLabels.length === 1
+            ? `${musicLabels[0]}anull[mraw]`
+            : `${musicLabels.join('')}amix=inputs=${musicLabels.length}:duration=longest:normalize=0[mraw]`
+        filters.push(raw)
+        if (hasVoice) {
+            // Smoothly duck background music while voice is active.
+            filters.push('[mraw][vsc]sidechaincompress=threshold=0.025:ratio=6:attack=45:release=340:makeup=1[mbus]')
+            buses.push('[mbus]')
+        } else {
+            buses.push('[mraw]')
+        }
+    }
+
+    if (sfxLabels.length) {
+        const raw = sfxLabels.length === 1
+            ? `${sfxLabels[0]}anull[xbus]`
+            : `${sfxLabels.join('')}amix=inputs=${sfxLabels.length}:duration=longest:normalize=0[xbus]`
+        filters.push(raw)
+        buses.push('[xbus]')
+    }
+
+    if (buses.length === 1) {
+        filters.push(`${buses[0]}alimiter=limit=0.95:level=false,apad[a]`)
+    } else {
+        filters.push(`${buses.join('')}amix=inputs=${buses.length}:duration=longest:normalize=0,alimiter=limit=0.95:level=false,apad[a]`)
+    }
+
+    return filters.join(';')
+}
 
 try {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' })
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
 
-    // The staged files and the runtime only: anything else, another file on
-    // this machine included, is refused before it is read.
     listeners.push((message) => {
         if (message.method === 'Fetch.requestPaused') {
             const url = message.params.request.url
@@ -77,7 +150,6 @@ try {
         setTimeout(() => fail(new Error('The composition never finished building.')), 15000);
     })`).catch(error => fail(`${error.message}\n${errors.join('\n')}`))
 
-    // Numbers from the page end up in ffmpeg's arguments: numbers they stay.
     const bounded = (value, min, max) => Math.min(max, Math.max(min, Number(value) || 0))
     manifest.duration = bounded(manifest.duration, 0, 180)
     manifest.fps = bounded(manifest.fps, 1, 60)
@@ -99,8 +171,7 @@ try {
     }
 
     if (manifestOnly) {
-        // Only what the composition asks for (its voice lines, its music), so
-        // that audio can be made before the real render.
+        // Manifest-only inspection.
     } else if (stills) {
         mkdirSync(out, { recursive: true })
         for (const t of stills) {
@@ -108,8 +179,6 @@ try {
         }
     } else {
         const frames = Math.round(manifest.duration * manifest.fps)
-        // The page wrote these cues, and the page runs a model's script: only
-        // a bundled sound or a file staged for this video, and plain numbers.
         const staged = dirname(resolve(page)) + '/'
         const cues = manifest.sounds.flatMap((cue) => {
             const file = typeof cue.src === 'string' && cue.src.startsWith('file:')
@@ -120,16 +189,11 @@ try {
             const volume = Number(cue.volume)
 
             return inside && Number.isFinite(at) && Number.isFinite(volume)
-                ? [{ file, at: Math.max(0, at), volume: Math.min(2, Math.max(0, volume)), music: cue.music === true }]
+                ? [{ file, at: Math.max(0, at), volume: Math.min(2, Math.max(0, volume)), music: cue.music === true, voice: cue.voice === true }]
                 : []
         })
         const inputs = cues.flatMap(cue => ['-i', cue.file])
-        const fadeAt = Math.max(0, manifest.duration - 1.5)
-        const mix = cues.length
-            ? cues.map((cue, i) => cue.music
-                ? `[${i + 1}:a]atrim=0:${manifest.duration},afade=t=in:d=0.5,afade=t=out:st=${fadeAt}:d=1.5,volume=${cue.volume}[s${i}]`
-                : `[${i + 1}:a]adelay=${Math.round(cue.at * 1000)}:all=1,volume=${cue.volume}[s${i}]`).join(';') + `;${cues.map((_, i) => `[s${i}]`).join('')}amix=inputs=${cues.length}:normalize=0,apad[a]`
-            : 'anullsrc=r=48000:cl=stereo[a]'
+        const mix = buildAudioFilter(cues, manifest.duration)
 
         const encoder = spawn(ffmpeg, [
             '-y', '-loglevel', 'error',
@@ -137,8 +201,8 @@ try {
             ...inputs,
             '-filter_complex', mix,
             '-map', '0:v', '-map', '[a]',
-            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
-            '-c:a', 'aac', '-b:a', '160k', '-ar', '48000',
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-pix_fmt', 'yuv420p',
+            '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',
             '-t', String(frames / manifest.fps),
             '-movflags', '+faststart',
             out

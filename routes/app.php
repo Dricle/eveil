@@ -124,6 +124,7 @@ use App\Http\Controllers\TargetProfileDerivationController;
 use App\Http\Controllers\TargetProfileSubredditController;
 use App\Http\Controllers\TargetProfileSubredditsController;
 use App\Http\Controllers\VideoAssetController;
+use App\Http\Controllers\VideoPreferencesController;
 use App\Http\Controllers\VideoRuntimeController;
 use Illuminate\Support\Facades\Route;
 
@@ -257,6 +258,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::get('brand-assets/{asset}', [BrandAssetController::class, 'show'])->whereNumber('asset')->name('brand-assets.show');
             Route::post('brand-assets', [BrandAssetController::class, 'store'])->name('brand-assets.store');
             Route::delete('brand-assets/{asset}', [BrandAssetController::class, 'destroy'])->whereNumber('asset')->name('brand-assets.destroy');
+            Route::put('video-preferences', [VideoPreferencesController::class, 'update'])->name('video-preferences.update');
 
             /*
              * The same danger zone, one size down from `project.destroy`:

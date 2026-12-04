@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Enums\SocialPostStatus;
+use App\Enums\VideoStyle;
+use App\Enums\VideoVoiceMode;
 use App\Http\Requests\SocialPostVideoRequest;
 use App\Http\Resources\SocialPostResource;
 use App\Jobs\GenerateSocialPostVideo;
 use App\Models\SocialPost;
+use App\Services\Video\VideoAudio;
 use App\Support\SocialPostProgress;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -14,23 +17,24 @@ use Inertia\Response;
 
 /**
  * The video editor of a draft: the video playing beside the back and forth
- * with the director, and the box to say what should change, at the second
- * the user paused at.
+ * with the director, optional style and voice controls, and the feedback box.
  */
 class SocialPostVideoController extends Controller
 {
-    public function show(int $socialPost): Response
+    public function show(VideoAudio $audio, int $socialPost): Response
     {
         $post = SocialPost::query()->with(['media', 'project'])->findOrFail($socialPost);
 
         return Inertia::render('social/VideoEditor', [
             'post' => new SocialPostResource($post),
+            'videoStyles' => VideoStyle::options(),
+            'videoVoiceModes' => VideoVoiceMode::options(),
+            'voiceAvailable' => $audio->available(),
         ]);
     }
 
     /**
-     * Queues the first video, or a new version from the user's feedback. The
-     * editor rereads the post until it shows.
+     * Queues the first video, a targeted revision, or a fresh take in a new style.
      */
     public function store(SocialPostVideoRequest $request, SocialPostProgress $progress, int $socialPost): RedirectResponse
     {
@@ -42,10 +46,21 @@ class SocialPostVideoController extends Controller
 
         $feedback = trim((string) $request->validated('feedback')) ?: null;
         $at = $request->validated('at');
+        $style = VideoStyle::tryFrom((string) ($request->validated('style') ?? ''));
+        $voiceMode = VideoVoiceMode::tryFrom((string) ($request->validated('voice_mode') ?? ''));
+        $fresh = (bool) ($request->validated('fresh') ?? false);
 
         $progress->startDirecting($post);
 
-        GenerateSocialPostVideo::dispatch($post, $feedback, $at === null ? null : (float) $at);
+        GenerateSocialPostVideo::dispatch(
+            $post,
+            $feedback,
+            $at === null ? null : (float) $at,
+            false,
+            $style,
+            $voiceMode,
+            $fresh,
+        );
 
         return back();
     }

@@ -48,6 +48,8 @@ class ProjectDetailResource extends ProjectResource
             // The colours and fonts the website analysis read from the homepage,
             // which the videos dress in.
             'brand_style' => $this->brand_style,
+            // Optional project-level defaults for generated videos.
+            'video_preferences' => $this->video_preferences ?? [],
             'last_analysis' => $this->latestAnalysis === null
                 ? null
                 : ProjectAnalysisResource::make($this->latestAnalysis),

@@ -138,6 +138,13 @@ export type TargetProfile = {
     }
 }
 
+export type VideoPreferences = {
+    styles?: string[]
+    voice_mode?: 'auto' | 'voiced' | 'music_only'
+    voice_id?: string | null
+    captions?: boolean
+}
+
 /** What the project settings screens get, on top of what the switcher needs. */
 export type ProjectDetail = Project & {
     edited_by_user: boolean
@@ -145,6 +152,7 @@ export type ProjectDetail = Project & {
     /** The visual identity library generated images draw from, served by the app. */
     brand_assets: { id: number, kind: 'logo' | 'illustration' | 'example' | 'screenshot', description: string | null, colors: string[] | null, url: string }[]
     brand_style: { colors: string[], fonts: string[] } | null
+    video_preferences: VideoPreferences
     /** How much of the run happens without being asked. */
     /** Pauses continuous discovery for the rest of the day once reached. Null is uncapped. */
     daily_lead_limit: number | null

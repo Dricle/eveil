@@ -2,7 +2,9 @@
 
 use App\Actions\DirectSocialPostVideo;
 use App\Ai\Agents\SocialPostWriter;
+use App\Ai\Agents\VideoCritic;
 use App\Ai\Agents\VideoDirector;
+use App\Ai\ProviderCredentials;
 use App\Ai\Tools\RequestSocialPostVideo;
 use App\Enums\AutonomyLevel;
 use App\Enums\BrandAssetKind;
@@ -10,6 +12,8 @@ use App\Enums\ImageFormat;
 use App\Enums\PlatformAppKind;
 use App\Enums\SocialPlatform;
 use App\Enums\SocialPostStatus;
+use App\Enums\VideoStyle;
+use App\Enums\VideoVoiceMode;
 use App\Jobs\GenerateSocialPost;
 use App\Jobs\GenerateSocialPostVideo;
 use App\Models\CrawledPage;
@@ -553,8 +557,8 @@ it('gives the video a voice and music when the instance has a key, reuses them, 
     VideoDirector::fake([videoStructured(videoScript('One')), videoStructured(videoScript('Two'))]);
     $this->mock(VideoAudio::class, function (MockInterface $mock): void {
         $mock->shouldReceive('available')->andReturnTrue();
-        $mock->shouldReceive('speak')->with('Meet Cargo.', 'Brian')->once()->andReturn(str_repeat('v', 32000));
-        $mock->shouldReceive('speak')->with('Try it free.', 'Brian')->once()->andReturn('voice-2');
+        $mock->shouldReceive('speakWithTimestamps')->with('Meet Cargo.', 'Brian', null, null, 'Try it free.')->once()->andReturn(['bytes' => str_repeat('v', 32000), 'seconds' => 2.0, 'words' => [['word' => 'Meet', 'start' => 0.0, 'end' => 0.4]]]);
+        $mock->shouldReceive('speakWithTimestamps')->with('Try it free.', 'Brian', null, 'Meet Cargo.', null)->once()->andReturn(['bytes' => 'voice-2', 'seconds' => 1.2, 'words' => []]);
         $mock->shouldReceive('compose')->with('warm lo-fi', 12.0)->once()->andReturn('music');
     });
     $this->mock(VideoRenderer::class, function (MockInterface $mock): void {
@@ -570,7 +574,7 @@ it('gives the video a voice and music when the instance has a key, reuses them, 
             ->andReturnUsing(fn (): string => renderedVideo());
     });
 
-    app(DirectSocialPostVideo::class)->handle($post);
+    app(DirectSocialPostVideo::class)->handle($post, style: VideoStyle::Product3D);
     app(DirectSocialPostVideo::class)->handle($post->fresh(), 'Shorter.');
 
     // The second version kept one line and the music, made nothing new, and
@@ -591,7 +595,7 @@ it('keeps the current voice and music when a new version fails, and times the st
     $this->mock(VideoAudio::class, function (MockInterface $mock): void {
         $mock->shouldReceive('available')->andReturnTrue();
         // A new narrator: the same line, read again, for a version that never renders.
-        $mock->shouldReceive('speak')->with('Meet Cargo.', 'Alice')->andReturn('voice-alice');
+        $mock->shouldReceive('speakWithTimestamps')->with('Meet Cargo.', 'Alice', null, null, null)->andReturn(['bytes' => 'voice-alice', 'seconds' => 2.1, 'words' => []]);
     });
     $this->mock(VideoRenderer::class, function (MockInterface $mock): void {
         $mock->shouldReceive('stills')->once()
@@ -615,7 +619,7 @@ it('still makes the video when its voice cannot be made, says why, and keeps the
     VideoDirector::fake([videoStructured(['composition' => "v.scene(3, (s) => s.voice('Hello there.'));", 'summary' => 'Hi.', 'concept' => 'Hi.'])]);
     $this->mock(VideoAudio::class, function (MockInterface $mock): void {
         $mock->shouldReceive('available')->andReturnTrue();
-        $mock->shouldReceive('speak')->andThrow(new RuntimeException('too_many_concurrent_requests'));
+        $mock->shouldReceive('speakWithTimestamps')->andThrow(new RuntimeException('too_many_concurrent_requests'));
     });
     $this->mock(VideoRenderer::class, function (MockInterface $mock): void {
         $mock->shouldReceive('manifest')->andReturn(['voices' => ['Hello there.'], 'narrator' => 'Alice', 'music' => null, 'duration' => 3.0]);
@@ -640,7 +644,7 @@ it('keeps the voice a video already has when a new version names no narrator', f
     VideoDirector::fake([videoStructured(videoScript('Two'))]);
     $this->mock(VideoAudio::class, function (MockInterface $mock): void {
         $mock->shouldReceive('available')->andReturnTrue();
-        $mock->shouldReceive('speak')->with('Try it free.', 'Alice')->once()->andReturn('voice-2');
+        $mock->shouldReceive('speakWithTimestamps')->with('Try it free.', 'Alice', null, 'Meet Cargo.', null)->once()->andReturn(['bytes' => 'voice-2', 'seconds' => 1.1, 'words' => []]);
     });
     $this->mock(VideoRenderer::class, function (MockInterface $mock): void {
         $mock->shouldReceive('manifest')->andReturn(['duration' => 5.0, 'voices' => ['Meet Cargo.', 'Try it free.'], 'narrator' => null, 'music' => null]);
@@ -676,7 +680,7 @@ it('tells the director there is no voice when the instance has no key', function
 
     app(DirectSocialPostVideo::class)->handle($post);
 
-    VideoDirector::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains((string) $prompt->agent->instructions(), 'This instance has no voice and no music'));
+    VideoDirector::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains((string) $prompt->agent->instructions(), 'This instance has no ElevenLabs key'));
 });
 
 it('publishes a LinkedIn draft with its video, uploaded in parts and processed first', function () {
@@ -810,7 +814,7 @@ it('gives a new narrator\'s voice to the same line rather than reusing another n
     VideoDirector::fake([videoStructured(videoScript())]);
     $this->mock(VideoAudio::class, function (MockInterface $mock): void {
         $mock->shouldReceive('available')->andReturnTrue();
-        $mock->shouldReceive('speak')->with('Meet Cargo.', 'Alice')->once()->andReturn('new');
+        $mock->shouldReceive('speakWithTimestamps')->with('Meet Cargo.', 'Alice', null, null, null)->once()->andReturn(['bytes' => 'new', 'seconds' => 1.0, 'words' => []]);
     });
     $this->mock(VideoRenderer::class, function (MockInterface $mock): void {
         $mock->shouldReceive('manifest')->twice()->andReturn(['duration' => 5.0, 'voices' => ['Meet Cargo.'], 'narrator' => 'Alice', 'music' => null]);
@@ -830,4 +834,127 @@ it('leaves out an image whose file is gone, instead of failing the video', funct
     Storage::disk($gone->disk)->delete($gone->getPathRelativeToRoot());
 
     expect(array_keys($project->videoAssets()))->toBe(["screen-{$kept->id}"]);
+});
+
+it('rotates away from recently used archetypes and records style and voice mode on the revision', function () {
+    [, $project] = videoSetup();
+    Storage::fake();
+    $project->update(['video_preferences' => ['styles' => [VideoStyle::Kinetic->value, VideoStyle::SwissPoster->value]]]);
+    SocialPost::factory()->instagram()->create([
+        'project_id' => $project->id,
+        'video_composition' => 'v.scene(2, () => {});',
+        'video_revisions' => [['feedback' => null, 'at' => null, 'summary' => 'Old.', 'concept' => 'Old.', 'style' => VideoStyle::Kinetic->value, 'created_at' => now()->toIso8601String()]],
+    ]);
+    $post = SocialPost::factory()->instagram()->create(['project_id' => $project->id]);
+    VideoDirector::fake([videoStructured(videoScript('Poster'))]);
+    $this->mock(VideoRenderer::class, fn (MockInterface $mock) => $mock->shouldReceive('render')->once()->andReturn(renderedVideo()));
+
+    app(DirectSocialPostVideo::class)->handle($post);
+
+    expect($post->fresh()->video_revisions[0])
+        ->style->toBe(VideoStyle::SwissPoster->value)
+        ->voice_mode->toBe(VideoVoiceMode::MusicOnly->value);
+    VideoDirector::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains((string) $prompt->agent->instructions(), "v.style('swiss_poster')"));
+});
+
+it('runs one polish pass when VideoCritic flags visual defects on a fresh video', function () {
+    [, $project] = videoSetup();
+    Storage::fake();
+    $post = SocialPost::factory()->instagram()->create(['project_id' => $project->id]);
+    VideoDirector::fake([
+        videoStructured(videoScript('First draft')),
+        videoStructured(videoScript('Polished')),
+    ]);
+    VideoCritic::fake([
+        videoStructured(['pass' => false, 'issues' => 'At 1.8 s the headline overlaps the badge.']),
+    ]);
+    $this->mock(VideoRenderer::class, function (MockInterface $mock): void {
+        $mock->shouldReceive('render')->twice()->andReturnUsing(fn (): string => renderedVideo());
+        $mock->shouldReceive('stills')->once()->andReturn(['png-1', 'png-2', 'png-3']);
+    });
+
+    app(DirectSocialPostVideo::class)->handle($post);
+
+    expect($post->fresh()->video_composition)->toContain('Polished');
+    VideoCritic::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->attachments->count() === 3);
+    VideoDirector::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->contains('At 1.8 s the headline overlaps the badge.'));
+});
+
+it('saves project video defaults and passes custom voice ID and language code to ElevenLabs', function () {
+    [$user, $project] = videoSetup();
+    $project->update(['default_language' => 'fr']);
+    Storage::fake();
+
+    $this->actingAs($user)->put(route('settings.video-preferences.update'), [
+        'styles' => [VideoStyle::Editorial->value],
+        'voice_mode' => VideoVoiceMode::Voiced->value,
+        'voice_id' => 'custom_fr_voice_1234',
+        'captions' => true,
+    ])->assertRedirect();
+
+    expect($project->fresh()->video_preferences)->toMatchArray([
+        'styles' => [VideoStyle::Editorial->value],
+        'voice_mode' => VideoVoiceMode::Voiced->value,
+        'voice_id' => 'custom_fr_voice_1234',
+        'captions' => true,
+    ]);
+
+    $post = SocialPost::factory()->instagram()->create(['project_id' => $project->id]);
+    VideoDirector::fake([videoStructured(videoScript('Bonjour'))]);
+    $this->mock(VideoAudio::class, function (MockInterface $mock): void {
+        $mock->shouldReceive('available')->andReturnTrue();
+        $mock->shouldReceive('speakWithTimestamps')->with('Bonjour tout le monde.', 'custom_fr_voice_1234', 'fr', null, null)->once()->andReturn(['bytes' => 'mp3', 'seconds' => 1.5, 'words' => [['word' => 'Bonjour', 'start' => 0.0, 'end' => 0.4]]]);
+    });
+    $this->mock(VideoRenderer::class, function (MockInterface $mock): void {
+        $mock->shouldReceive('manifest')->twice()->andReturn(['duration' => 4.0, 'voices' => ['Bonjour tout le monde.'], 'narrator' => 'Alice', 'music' => null, 'issues' => []]);
+        $mock->shouldReceive('render')->once()->andReturn(renderedVideo());
+    });
+
+    app(DirectSocialPostVideo::class)->handle($post->fresh());
+
+    expect($post->fresh()->getMedia('video_audio')->sole()->getCustomProperty('narrator'))->toBe('custom_fr_voice_1234')
+        ->and($post->fresh()->getMedia('video_audio')->sole()->getCustomProperty('words'))->toEqual([['word' => 'Bonjour', 'start' => 0.0, 'end' => 0.4]]);
+});
+
+it('extracts word timings and sends language_code and prosody context to ElevenLabs', function () {
+    app(ProviderCredentials::class)->add('eleven', 'xi-test-key');
+    Http::preventStrayRequests();
+    Http::fake([
+        'api.elevenlabs.io/v1/text-to-speech/*/with-timestamps*' => Http::response([
+            'audio_base64' => base64_encode('fake-mp3-bytes'),
+            'alignment' => [
+                'characters' => ['B', 'o', 'n', 'j', 'o', 'u', 'r', ' ', 't', 'o', 'i'],
+                'character_start_times_seconds' => [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5],
+                'character_end_times_seconds' => [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.58],
+            ],
+        ]),
+    ]);
+
+    $result = app(VideoAudio::class)->speakWithTimestamps('Bonjour toi', 'Sarah', 'fr-FR', 'Avant.', 'Apres.');
+
+    expect($result['bytes'])->toBe('fake-mp3-bytes')
+        ->and($result['words'])->toBe([
+            ['word' => 'Bonjour', 'start' => 0.0, 'end' => 0.35],
+            ['word' => 'toi', 'start' => 0.4, 'end' => 0.58],
+        ]);
+    Http::assertSent(fn (Request $request): bool => $request['language_code'] === 'fr'
+        && $request['previous_text'] === 'Avant.'
+        && $request['next_text'] === 'Apres.');
+});
+
+it('queues a fresh take with explicit style and voice mode from the editor', function () {
+    [$user, $project] = videoSetup();
+    Queue::fake([GenerateSocialPostVideo::class]);
+    $post = SocialPost::factory()->instagram()->create(['project_id' => $project->id]);
+
+    $this->actingAs($user)->post(route('social.posts.video.store', $post), [
+        'style' => VideoStyle::DataStory->value,
+        'voice_mode' => VideoVoiceMode::MusicOnly->value,
+        'fresh' => true,
+    ])->assertSessionHasNoErrors();
+
+    Queue::assertPushed(GenerateSocialPostVideo::class, fn (GenerateSocialPostVideo $job): bool => $job->post->is($post)
+        && $job->style === VideoStyle::DataStory
+        && $job->voiceMode === VideoVoiceMode::MusicOnly
+        && $job->fresh === true);
 });

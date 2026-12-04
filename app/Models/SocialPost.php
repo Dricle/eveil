@@ -62,7 +62,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property string|null $video_composition
  * @property int|null $video_media_id
  * @property bool $publish_video
- * @property array<int, array{feedback: string|null, at: float|null, summary: string, created_at: string}>|null $video_revisions
+ * @property array<int, array{feedback: string|null, at: float|null, summary: string, concept?: string, style?: string|null, voice_mode?: string|null, created_at: string}>|null $video_revisions
  * @property SocialPostStatus $status
  * @property string|null $rejection_reason
  * @property string|null $external_id
@@ -110,6 +110,7 @@ class SocialPost extends Model implements HasMedia, StoresMediaInterface
         $this->addMediaCollection('images');
         $this->addMediaCollection('videos')->singleFile();
         $this->addMediaCollection('video_audio');
+        $this->addMediaCollection('video_visuals');
     }
 
     /**

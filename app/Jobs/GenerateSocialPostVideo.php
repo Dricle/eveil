@@ -18,7 +18,18 @@ use Throwable;
 
 /**
  * Makes the video for a draft, or a new version of it when `$feedback` says
- * what to change (or `$style`/`$voiceMode`/`$fresh` picks a different direction).
+ * what to change, in the archetype and audio mode the user picked when they
+ * picked one, or as a fresh take with `$fresh`. Queued: writing the script and
+ * filming it frame by frame take a minute or two, and the queue page and the
+ * editor reread on their own, so the video simply shows up.
+ *
+ * `$publishAfter` is set when the drafts were just written on an autonomous
+ * network: the post waited for its video, and goes out now, with it or, if
+ * the video failed, with its image alone. Whatever is still a draft then
+ * gets the email the writer held back.
+ *
+ * No retry: a second attempt would bill a second script for one click. A
+ * failure lands on the draft, where the user sees it and can ask again.
  */
 class GenerateSocialPostVideo implements ShouldQueue
 {

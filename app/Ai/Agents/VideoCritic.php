@@ -61,9 +61,8 @@ class VideoCritic extends EveilAgent implements HasStructuredOutput
            calls for dynamic layouts (split screens, 3D device frames, kinetic
            typography, bento grids, charts, chat/notifications, or editorial imagery).
         5. Stripped accents, missing apostrophes, or obvious spelling errors in
-           the site language ({$lang}) — for example in French writing "ferme"
-           instead of "fermé", "reveillon" instead of "réveillon", "zero" instead
-           of "zéro", or "a l avance" instead of "à l'avance".
+           the site language ({$lang}): any word written in plain ASCII where
+           the language needs an accent, a cedilla or an apostrophe.
 
         Be practical, not pedantic: if the frames look clean, legible, properly
         spelled/accented, on-brand and aligned with the archetype, return

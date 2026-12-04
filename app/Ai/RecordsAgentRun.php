@@ -80,7 +80,7 @@ class RecordsAgentRun
         // Thrown before the provider is called; `failed()` marks the row,
         // since screens poll it to know whether work is still coming, and a
         // `pending` row nobody ever finishes spins a spinner for ever.
-        $refusal = app(SpendGuardInterface::class)->refusal($agent->project, $agent::slug());
+        $refusal = $agent->charged ? app(SpendGuardInterface::class)->refusal($agent->project, $agent::slug()) : null;
 
         if ($refusal !== null) {
             throw new OutOfCredit($refusal);
@@ -119,7 +119,9 @@ class RecordsAgentRun
         // Only ever reached on success: a thrown call never billed,
         // which is the whole of how "aborted by our error is not
         // billed" is kept without a second code path for it.
-        app(SpendGuardInterface::class)->charge($agent->project, $agent::slug(), $running['run']->id);
+        if ($agent->charged) {
+            app(SpendGuardInterface::class)->charge($agent->project, $agent::slug(), $running['run']->id);
+        }
     }
 
     public function failed(AgentFailed $event): void

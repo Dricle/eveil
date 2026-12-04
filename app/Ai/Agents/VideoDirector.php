@@ -16,10 +16,22 @@ use Laravel\Ai\Responses\StructuredAgentResponse;
 use Stringable;
 
 /**
- * Directs a studio-grade short social video: writes a composition script for
- * `resources/video/runtime.js` using a chosen `VideoStyle` archetype, rich
- * motion-design bricks, optional AI-generated B-roll visuals, and optional
- * language-matched narration with synced kinetic captions.
+ * Writes the short video that goes out with a post: a composition for
+ * `resources/video/runtime.js`, plain JavaScript calling a small library of
+ * animated bricks, which `VideoRenderer` films frame by frame.
+ *
+ * Code rather than a template to fill in, so two videos never come out the
+ * same: the bricks keep the quality floor, the way they are put together is
+ * the model's. Each video is held to one `VideoStyle` archetype, which names
+ * the bricks it leans on and the ones it may not use. It sees the product's
+ * screenshots, and the project's last concepts and archetypes so it does not
+ * repeat them.
+ *
+ * Revising, it is given its own script back, what the user said (at which
+ * second), and stills of the video around that moment, so it sees what the
+ * user saw. When a script failed to build, the error comes back instead and
+ * the job is to fix it. After `VideoCritic`, it gets the critic's findings
+ * and the stills they are about.
  */
 class VideoDirector extends EveilAgent implements HasStructuredOutput
 {
@@ -63,9 +75,11 @@ class VideoDirector extends EveilAgent implements HasStructuredOutput
     }
 
     /**
-     * Narrative starting axes combined with the chosen visual archetype so
-     * consecutive videos vary in opening hook, pacing, storytelling device and
-     * ending—never falling into one repetitive template.
+     * A starting point for each new video, one option drawn per axis, for
+     * the director to invent a concept from. Left to itself a model writes
+     * the same video every time: the chance has to come from here, and axes
+     * rather than whole stories give it many combinations instead of a
+     * handful. The archetype sets the look; these set the story.
      *
      * @var array<string, array<int, string>>
      */
@@ -142,7 +156,7 @@ class VideoDirector extends EveilAgent implements HasStructuredOutput
           - chrome: 'none' | 'editorial' (scene index 01/05) | 'story-bars' (Instagram-style progress bar)
           - camera: 'drift' (subtle 3D float) | 'zoom-in' | 'zoom-out' | 'static'
 
-        Installed fonts (ONLY use exact names from this list—never invent font names like 'Inter Tight'):
+        Installed fonts (ONLY use exact names from this list, never invent font names like 'Inter Tight'):
           Clean sans: 'Inter', 'Manrope', 'Outfit', 'Space Grotesk', 'Archivo', 'Sora'
           Expressive display: 'Bricolage Grotesque', 'Syne', 'Unbounded'
           Rounded: 'Nunito'
@@ -220,7 +234,7 @@ class VideoDirector extends EveilAgent implements HasStructuredOutput
           Sweeping cinematic spotlight beam illuminating a bold centered or left headline.
 
         s.pulseWord(word, { sub, at })
-          Massive hero word or product URL expanding with animated concentric rings—a
+          Massive hero word or product URL expanding with animated concentric rings: a
           strong closing scene alternative to repeating `s.outro()` on every video.
 
         s.field(text, { at, label, button, speed })
@@ -261,11 +275,11 @@ class VideoDirector extends EveilAgent implements HasStructuredOutput
         - OBEY THE ARCHETYPE CONTRACT ABOVE strictly: use its PRIMARY BRICKS, never touch its FORBIDDEN bricks, and apply its `chrome`, `camera`, and `emphasis` settings so every archetype looks and moves like a completely different studio production!
         - NEVER build a slideshow of centered text + bullet cards, and never use the same primary brick two scenes in a row.
         - Vary scene backgrounds across the brand's palette (`background`, `accent`, `ink`, `surface`) with strong contrast and at least 3 distinct transitions.
-        - Vary the ending: do NOT end every video with `s.outro()`—use `s.pulseWord(...)`, `s.field(url, ...)`, or a kinetic sign-off when the archetype or starting point calls for it.
+        - Vary the ending: do NOT end every video with `s.outro()`: use `s.pulseWord(...)`, `s.field(url, ...)`, or a kinetic sign-off when the archetype or starting point calls for it.
         - {$this->framing()}
         - Keep copy tight and scannable: headlines 3 to 7 words, card/tile copy under 10 words, zero walls of text.
         - Dress authentically in the brand's palette and fonts (light theme when the brand is light!). Two projects must never look alike.
-        - LANGUAGE, ACCENTS & APOSTROPHES (CRITICAL): Write in the site language with 100% authentic native spelling, accents, diacritics and apostrophes in BOTH on-screen text AND `s.voice(...)` lines! For example in French ALWAYS write "fermé", "réveillon", "fêtes", "à l'avance", "zéro", "commandes acceptées", "programmées"—NEVER strip accents to ASCII (missing accents ruin on-screen professionalism AND cause the narrator to mispronounce words like "ferme" instead of "fermé"!). Use double-quoted JavaScript strings `"..."` whenever a string contains an apostrophe (e.g. `"On programme les fêtes à l'avance."`) so apostrophes are never omitted or cause syntax errors. No dash punctuation (no em-dash, en-dash, or hyphen standing in for one).
+        - LANGUAGE, ACCENTS & APOSTROPHES (CRITICAL): Write in the site language with 100% authentic native spelling, accents, diacritics and apostrophes in BOTH on-screen text AND `s.voice(...)` lines! NEVER strip accents, cedillas or diacritics to plain ASCII: a missing accent looks careless on screen AND makes the narrator mispronounce the word. Use double-quoted JavaScript strings `"..."` whenever a string contains an apostrophe so apostrophes are never omitted or cause syntax errors. No dash punctuation (no em-dash, en-dash, or hyphen standing in for one).
         - Pure JavaScript body only: no imports, no network, no `setTimeout`, no custom DOM outside `v` and `s`.
 
         Return the full script every time (never a diff), a concise 1-2 sentence
@@ -281,6 +295,9 @@ class VideoDirector extends EveilAgent implements HasStructuredOutput
         return "This one is {$width} by {$height} px, ".$this->platform->videoFormat()->describe().", for {$this->platform->label()}. Every size below is in px at 1080 on the short side.";
     }
 
+    /**
+     * How a screenshot reads in this shape.
+     */
     private function framing(): string
     {
         return match ($this->platform->videoFormat()) {
@@ -308,6 +325,9 @@ class VideoDirector extends EveilAgent implements HasStructuredOutput
         PROMPT;
     }
 
+    /**
+     * The voice over and the music, only when the instance can make them.
+     */
     private function voiceSection(): string
     {
         if (! $this->voiced) {
@@ -326,7 +346,7 @@ class VideoDirector extends EveilAgent implements HasStructuredOutput
 
         $narratorBlock = $this->customVoiceId !== null
             ? 'The project has a custom brand voice configured: do NOT call `v.narrator()`, it is applied automatically.'
-            : "v.narrator(name) — pick ONE narrator suited to the brand, site language and tone (never repeat the last video's voice):\n"
+            : "v.narrator(name): pick ONE narrator suited to the brand, site language and tone (never repeat the last video's voice):\n"
                 .collect(VideoAudio::NARRATORS)
                     ->map(fn (array $narrator, string $name): string => "  '{$name}': {$narrator['sound']}")
                     ->implode("\n");
@@ -336,7 +356,7 @@ class VideoDirector extends EveilAgent implements HasStructuredOutput
             : 'Captions are disabled (`v.captions(false)`): on-screen typography must still make the video 100% understandable muted.';
 
         return <<<PROMPT
-        VOICE AND MUSIC (VOICED MODE — available here)
+        VOICE AND MUSIC (VOICED MODE, available here)
         {$narratorBlock}
 
         s.voice(text, { at })

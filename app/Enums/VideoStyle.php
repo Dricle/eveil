@@ -118,7 +118,7 @@ enum VideoStyle: string
             self::SocialNative => <<<'TEXT'
                 ARCHETYPE: NATIVE CHAT & STORY (`v.style('social_native')`)
                 - Organic mobile-feed storytelling (Instagram Reels / LinkedIn / Bluesky): `chrome: 'story-bars'`, `camera: 'drift'`, `emphasis: 'pill'` or `'color'`, snappy human rhythm.
-                - PRIMARY BRICKS: `s.chat(...)` (animated realistic message thread), `s.notifications(...)` (OS notification banners — this is the ONLY archetype that regularly uses notifications!), `s.device(..., { frame: 'phone' })`, `s.broll(...)` with kinetic overlay, and `s.field(...)` or `s.outro(...)`.
+                - PRIMARY BRICKS: `s.chat(...)` (animated realistic message thread), `s.notifications(...)` (OS notification banners: this is the ONLY archetype that regularly uses notifications!), `s.device(..., { frame: 'phone' })`, `s.broll(...)` with kinetic overlay, and `s.field(...)` or `s.outro(...)`.
                 - FORBIDDEN in this archetype: `s.chart`, `s.bento`, `s.ticker`, `s.timeline`, `s.quote`.
                 - Transitions: `rise`, `whip-up`, `cut`, `push`. Display font: Outfit, Manrope, Bricolage Grotesque, or Nunito.
                 TEXT,

@@ -877,7 +877,46 @@ it('runs one polish pass when VideoCritic flags visual defects on a fresh video'
 
     expect($post->fresh()->video_composition)->toContain('Polished');
     VideoCritic::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->attachments->count() === 3);
-    VideoDirector::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->contains('At 1.8 s the headline overlaps the badge.'));
+    VideoDirector::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->contains('At 1.8 s the headline overlaps the badge.') && $prompt->agent->charged === false);
+});
+
+it('keeps the first take when VideoCritic passes it', function () {
+    [, $project] = videoSetup();
+    Storage::fake();
+    $post = SocialPost::factory()->instagram()->create(['project_id' => $project->id]);
+    VideoDirector::fake([videoStructured(videoScript('First draft'))]);
+    VideoCritic::fake([videoStructured(['pass' => true, 'issues' => ''])]);
+    $this->mock(VideoRenderer::class, function (MockInterface $mock): void {
+        $mock->shouldReceive('render')->once()->andReturnUsing(fn (): string => renderedVideo());
+        $mock->shouldReceive('stills')->once()->andReturn(['png-1', 'png-2', 'png-3']);
+    });
+
+    app(DirectSocialPostVideo::class)->handle($post);
+
+    expect($post->fresh()->video_composition)->toContain('First draft');
+});
+
+it('falls back to a listed narrator when the project\'s own voice cannot be read', function () {
+    [, $project] = videoSetup();
+    Storage::fake();
+    $project->update(['video_preferences' => ['voice_id' => 'private_voice_1234']]);
+    $post = SocialPost::factory()->instagram()->create(['project_id' => $project->id]);
+    VideoDirector::fake([videoStructured(videoScript('Hello'))]);
+    $this->mock(VideoAudio::class, function (MockInterface $mock): void {
+        $mock->shouldReceive('available')->andReturnTrue();
+        $mock->shouldReceive('speakWithTimestamps')->with('Hello there.', 'private_voice_1234', null, null, null)->once()->andThrow(new VideoRenderFailed('ElevenLabs could not speak the line: HTTP 404 voice_not_found'));
+        $mock->shouldReceive('speakWithTimestamps')->with('Hello there.', 'Alice', null, null, null)->once()->andReturn(['bytes' => 'mp3', 'seconds' => 1.5, 'words' => []]);
+    });
+    $this->mock(VideoRenderer::class, function (MockInterface $mock): void {
+        $mock->shouldReceive('manifest')->twice()->andReturn(['duration' => 4.0, 'voices' => ['Hello there.'], 'narrator' => 'Alice', 'music' => null, 'issues' => []]);
+        $mock->shouldReceive('render')->once()->andReturn(renderedVideo());
+        $mock->shouldReceive('stills')->andReturn([]);
+    });
+
+    app(DirectSocialPostVideo::class)->handle($post);
+
+    expect($post->fresh()->last_error)->toBeNull()
+        ->and($post->fresh()->getMedia('video_audio')->sole()->getCustomProperty('narrator'))->toBe('Alice');
 });
 
 it('saves project video defaults and passes custom voice ID and language code to ElevenLabs', function () {

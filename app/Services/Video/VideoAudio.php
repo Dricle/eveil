@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\Process;
 use Laravel\Ai\Enums\Lab;
 
 /**
- * The voiceover and background music of a video, powered by ElevenLabs when
- * the instance has a key configured (App Settings, or `ELEVENLABS_API_KEY`).
+ * The voice and the music of a video, from ElevenLabs, when the instance has
+ * a key for it (App Settings, or `ELEVENLABS_API_KEY`). Without one, the
+ * videos stay with their type and bundled sounds: a voice over is a bonus,
+ * never a requirement.
  *
  * Uses ElevenLabs' `/with-timestamps` endpoint directly so every spoken line:
  * - receives an explicit `language_code` (avoiding English-accented French or
@@ -22,12 +24,16 @@ use Laravel\Ai\Enums\Lab;
  */
 class VideoAudio
 {
+    /**
+     * Multilingual, so a voice line reads in whatever language the site is in.
+     */
     private const VOICE_MODEL = 'eleven_multilingual_v2';
 
     /**
-     * Curated ElevenLabs premade voices available on every account, paired with
-     * expressive voice settings. A project can also supply any custom
-     * ElevenLabs voice ID in `video_preferences.voice_id`.
+     * The narrators a video can pick from, ElevenLabs' own premade voices,
+     * there on every account. Each video picks its own, to fit the brand and
+     * not to sound like the last one. A project can pin a voice ID of its own
+     * in `video_preferences.voice_id` instead.
      *
      * @var array<string, array{id: string, sound: string, stability: float, similarity_boost: float, style: float, speed: float}>
      */
@@ -111,6 +117,10 @@ class VideoAudio
             $payload['next_text'] = trim($nextText);
         }
 
+        // Straight to ElevenLabs rather than through `laravel/ai`, which
+        // returns the audio alone: the word timings come with this endpoint.
+        // Tried again on a hiccup: several videos made at once run into
+        // ElevenLabs' limit on requests in flight.
         $response = Http::withHeaders(['xi-api-key' => (string) config('ai.providers.eleven.key')])
             ->timeout(60)
             ->retry(self::TRIES, fn (int $attempt): int => $attempt * 2000, throw: false)
@@ -138,15 +148,8 @@ class VideoAudio
     }
 
     /**
-     * Backwards-compatible helper returning raw MP3 bytes for one spoken line.
-     */
-    public function speak(string $text, string $narrator, ?string $language = null): string
-    {
-        return $this->speakWithTimestamps($text, $narrator, $language)['bytes'];
-    }
-
-    /**
-     * An instrumental track of about `$seconds`, as MP3 bytes.
+     * An instrumental track of about `$seconds`, as MP3 bytes. Not through
+     * `laravel/ai`, which has no music: ElevenLabs' own endpoint.
      */
     public function compose(string $prompt, float $seconds): string
     {
@@ -157,6 +160,7 @@ class VideoAudio
             ->retry(self::TRIES, fn (int $attempt): int => $attempt * 2000, throw: false)
             ->post('https://api.elevenlabs.io/v1/music', [
                 'prompt' => "{$prompt}. Instrumental only, no vocals, clean modern mix.",
+                // Its shortest track is 10 seconds; the renderer trims and fades it.
                 'music_length_ms' => (int) round(max(10, $seconds + 1.5) * 1000),
             ]);
 
@@ -233,7 +237,9 @@ class VideoAudio
         if ($tmp !== false) {
             try {
                 file_put_contents($tmp, $mp3Bytes);
-                $ffprobe = str_replace('ffmpeg', 'ffprobe', (string) config('eveil.video.ffmpeg', 'ffmpeg'));
+                // ffprobe ships beside ffmpeg in every package of it.
+                $ffmpeg = (string) config('eveil.video.ffmpeg', 'ffmpeg');
+                $ffprobe = str_contains($ffmpeg, '/') ? dirname($ffmpeg).'/ffprobe' : 'ffprobe';
                 $result = Process::timeout(10)->run([
                     $ffprobe, '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', $tmp,
                 ]);
@@ -256,6 +262,7 @@ class VideoAudio
             }
         }
 
+        // ElevenLabs answers in MP3 at a constant 128 kbit/s, 16 000 bytes a second.
         return round(strlen($mp3Bytes) / 16000, 2);
     }
 

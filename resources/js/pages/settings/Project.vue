@@ -275,7 +275,7 @@ const tab = ref('general')
 
                         <UFormField
                             label="Custom ElevenLabs Voice ID"
-                            help="Optional. Pin your own brand or native-language voice ID from ElevenLabs."
+                            help="Optional. A voice this instance's ElevenLabs account can use. When it cannot, a narrator from the list reads instead."
                         >
                             <UInput
                                 v-model="videoVoiceId"

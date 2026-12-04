@@ -9,6 +9,10 @@ import type { SocialPost, VideoStyleOption, VideoVoiceModeOption } from '@/types
 
 defineOptions({ layout: AppLayout })
 
+// The video of one draft: the live preview on the left, the back and forth
+// with the director on the right, and a box to say what should change at the
+// second the video is paused on. The preview runs the same script the
+// renderer films, in a sandboxed frame driven by messages.
 const props = defineProps<{
     post: SocialPost
     videoStyles: VideoStyleOption[]
@@ -20,6 +24,7 @@ const page = usePage()
 const toast = useToast()
 const slug = computed(() => page.props.currentProject!.slug)
 
+// A version being made: reread until it shows.
 const poll = usePoll(4000, { only: ['post'] }, { autoStart: false })
 watch(() => props.post.making_video, making => making ? poll.start() : poll.stop(), { immediate: true })
 
@@ -58,6 +63,7 @@ function onMessage (event: MessageEvent) {
 onMounted(() => window.addEventListener('message', onMessage))
 onBeforeUnmount(() => window.removeEventListener('message', onMessage))
 
+// A new version reloads the frame: start over from the top.
 watch(() => props.post.video_preview_url, () => {
     duration.value = 0
     time.value = 0
@@ -96,6 +102,8 @@ function styleLabel (value?: string | null): string | null {
 const selectedStyle = ref('auto')
 const selectedVoiceMode = ref('auto')
 const feedback = ref('')
+// On by default once the video has been paused somewhere: "here" is usually
+// what the user means.
 const atThisMoment = ref(true)
 const sending = ref(false)
 const sendingFresh = ref(false)

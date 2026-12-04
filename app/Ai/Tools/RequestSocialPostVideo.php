@@ -20,7 +20,7 @@ use Stringable;
  * Makes the short video for a draft, or a new version of it from what the user
  * wants changed, optionally picking a visual archetype (`VideoStyle`) or voice
  * mode (`VideoVoiceMode`). Gated behind approval: every version is written and
- * rendered, and billed.
+ * rendered, and billed, unlike a draft or an edit.
  */
 class RequestSocialPostVideo implements Approvable, Tool
 {

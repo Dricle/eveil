@@ -34,7 +34,9 @@ class SocialPostVideoController extends Controller
     }
 
     /**
-     * Queues the first video, a targeted revision, or a fresh take in a new style.
+     * Queues the first video, a new version from the user's feedback, or a
+     * fresh take in the style they picked. The editor rereads the post until
+     * it shows.
      */
     public function store(SocialPostVideoRequest $request, SocialPostProgress $progress, int $socialPost): RedirectResponse
     {

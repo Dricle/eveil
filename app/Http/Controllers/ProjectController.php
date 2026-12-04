@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Channel;
+use App\Enums\VideoStyle;
+use App\Enums\VideoVoiceMode;
 use App\Http\Requests\ProjectRequest;
 use App\Http\Resources\ProjectDetailResource;
 use App\Jobs\AnalyzeProject;
@@ -79,6 +81,8 @@ class ProjectController extends Controller
         return Inertia::render('settings/Project', [
             'project' => ProjectDetailResource::make($project),
             'channels' => Channel::forProject($project),
+            'videoStyles' => VideoStyle::options(),
+            'videoVoiceModes' => VideoVoiceMode::options(),
         ]);
     }
 

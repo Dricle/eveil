@@ -192,6 +192,7 @@ it('lists every agent it finds in the code, not a hand-kept list', function () {
         'social-post-writer',
         'target-profile-deriver',
         'variant-writer',
+        'video-critic',
         'video-director',
         'website-analyst',
     ]);

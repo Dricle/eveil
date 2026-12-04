@@ -79,6 +79,19 @@ it('never charges when the provider throws', function () {
         ->and(CreditTransaction::count())->toBe(0);
 });
 
+it('records but never charges or refuses a call made without charge', function () {
+    $organization = organizationWithBalance(0);
+    $project = Project::factory()->for($organization)->create();
+
+    WebsiteAnalyst::fake([['what_it_does' => 'Widgets.']]);
+
+    (new WebsiteAnalyst($project, collect()))->withoutCharge()->prompt('Analyse this.');
+
+    expect($organization->fresh()->credits_balance)->toBe(0)
+        ->and(AgentRun::sole()->status)->toBe(AgentRunStatus::Succeeded);
+    $this->assertDatabaseEmpty('credit_transactions');
+});
+
 it('does not charge for an incomplete email voice preview and returns 502', function () {
     [$user, $project] = sender();
     $project->update(['knowledge_base' => ['what_it_does' => 'Tracks workshop appointments.']]);

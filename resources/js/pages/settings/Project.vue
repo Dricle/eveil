@@ -8,11 +8,19 @@ import SettingsLayout from '@/layouts/SettingsLayout.vue'
 import companyRoutes from '@/routes/settings/companies'
 import contactRoutes from '@/routes/settings/contacts'
 import projectRoutes from '@/routes/settings/project'
-import type { ChannelToggle, ProjectDetail } from '@/types'
+import videoPreferencesRoutes from '@/routes/settings/video-preferences'
+import type { ChannelToggle, ProjectDetail, VideoStyleOption, VideoVoiceModeOption } from '@/types'
 
 defineOptions({ layout: [AppLayout, [SettingsLayout, { title: 'Project' }]] })
 
-const props = defineProps<{ project: ProjectDetail, channels: ChannelToggle[] }>()
+const props = defineProps<{
+    project: ProjectDetail
+    channels: ChannelToggle[]
+    videoStyles: VideoStyleOption[]
+    videoVoiceModes: VideoVoiceModeOption[]
+}>()
+
+const toast = useToast()
 
 const confirmingCompanyDelete = ref(false)
 const confirmingLeadDelete = ref(false)
@@ -27,12 +35,45 @@ const url = ref(props.project.url)
 const dailyLeadLimit = ref(props.project.daily_lead_limit)
 const leadLimit = ref(props.project.lead_limit)
 
+const videoPreferredStyles = ref<string[]>(props.project.video_preferences?.styles ?? [])
+const videoVoiceMode = ref<string>(props.project.video_preferences?.voice_mode ?? 'auto')
+const videoVoiceId = ref<string>(props.project.video_preferences?.voice_id ?? '')
+const videoCaptions = ref<boolean>(props.project.video_preferences?.captions ?? true)
+const savingVideoPrefs = ref(false)
+
 watch(() => props.project, (project) => {
     name.value = project.name
     url.value = project.url
     dailyLeadLimit.value = project.daily_lead_limit
     leadLimit.value = project.lead_limit
+    videoPreferredStyles.value = project.video_preferences?.styles ?? []
+    videoVoiceMode.value = project.video_preferences?.voice_mode ?? 'auto'
+    videoVoiceId.value = project.video_preferences?.voice_id ?? ''
+    videoCaptions.value = project.video_preferences?.captions ?? true
 })
+
+function toggleVideoStyle (value: string) {
+    if (videoPreferredStyles.value.includes(value)) {
+        videoPreferredStyles.value = videoPreferredStyles.value.filter(s => s !== value)
+    } else {
+        videoPreferredStyles.value = [...videoPreferredStyles.value, value]
+    }
+}
+
+function saveVideoPreferences () {
+    savingVideoPrefs.value = true
+    router.put(videoPreferencesRoutes.update.url({ project: props.project.slug }), {
+        styles: videoPreferredStyles.value,
+        voice_mode: videoVoiceMode.value,
+        voice_id: videoVoiceId.value.trim() || null,
+        captions: videoCaptions.value
+    }, {
+        preserveScroll: true,
+        onSuccess: () => toast.add({ title: 'Video defaults saved', color: 'success' }),
+        onError: () => toast.add({ title: 'Could not save video defaults', color: 'error' }),
+        onFinish: () => savingVideoPrefs.value = false
+    })
+}
 
 // One thing at a time: four short screens instead of one long scroll. Panels
 // are hidden, not removed, so a half-typed field survives a tab switch.
@@ -173,6 +214,92 @@ const tab = ref('general')
                 :brand-style="project.brand_style"
                 :slug="project.slug"
             />
+
+            <UCard>
+                <template #header>
+                    <div>
+                        <h2 class="font-medium">
+                            Video defaults
+                        </h2>
+                        <p class="mt-0.5 text-sm text-muted">
+                            Optional. Leave untouched to rotate automatically across every motion-design archetype.
+                        </p>
+                    </div>
+                </template>
+
+                <form
+                    class="space-y-5"
+                    @submit.prevent="saveVideoPreferences"
+                >
+                    <UFormField
+                        label="Visual archetypes"
+                        help="Select specific styles to limit auto-rotation, or leave all unchecked to use every archetype."
+                    >
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <button
+                                v-for="style in videoStyles"
+                                :key="style.value"
+                                type="button"
+                                class="flex items-start gap-2.5 rounded-lg p-3 text-left ring transition-colors"
+                                :class="videoPreferredStyles.includes(style.value) ? 'bg-primary/5 ring-primary' : 'ring-default hover:bg-elevated/50'"
+                                @click="toggleVideoStyle(style.value)"
+                            >
+                                <UIcon
+                                    :name="videoPreferredStyles.includes(style.value) ? 'i-lucide-square-check' : 'i-lucide-square'"
+                                    class="mt-0.5 size-4 shrink-0"
+                                    :class="videoPreferredStyles.includes(style.value) ? 'text-primary' : 'text-muted'"
+                                />
+                                <div class="min-w-0">
+                                    <div class="text-sm font-medium">
+                                        {{ style.label }}
+                                    </div>
+                                    <p class="mt-0.5 text-xs text-muted">
+                                        {{ style.description }}
+                                    </p>
+                                </div>
+                            </button>
+                        </div>
+                    </UFormField>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <UFormField
+                            label="Default audio mode"
+                            help="Auto pairs music-only with kinetic/poster styles and voiceover with narrative styles."
+                        >
+                            <USelect
+                                v-model="videoVoiceMode"
+                                :items="videoVoiceModes"
+                                class="w-full"
+                            />
+                        </UFormField>
+
+                        <UFormField
+                            label="Custom ElevenLabs Voice ID"
+                            help="Optional. A voice this instance's ElevenLabs account can use. When it cannot, a narrator from the list reads instead."
+                        >
+                            <UInput
+                                v-model="videoVoiceId"
+                                placeholder="Leave empty to auto-pick a narrator"
+                                class="w-full"
+                            />
+                        </UFormField>
+                    </div>
+
+                    <USwitch
+                        v-model="videoCaptions"
+                        label="Synced kinetic captions"
+                        description="Display word-by-word highlighted subtitles automatically on voiced videos."
+                    />
+
+                    <div>
+                        <UButton
+                            type="submit"
+                            label="Save video defaults"
+                            :loading="savingVideoPrefs"
+                        />
+                    </div>
+                </form>
+            </UCard>
         </div>
 
         <div

@@ -27,9 +27,9 @@ class VideoRenderer
      * audio made for this video, each voice line by its text.
      *
      * @param  array<string, string>  $assetUrls  asset name => URL
-     * @param  array{voices?: array<string, string>, durations?: array<string, float>, music?: string|null}  $audioUrls
+     * @param  array{voices?: array<string, string>, durations?: array<string, float>, timings?: array<string, array<int, array{word: string, start: float, end: float}>>, music?: string|null}  $audioUrls
      */
-    public function page(string $composition, ImageFormat $format, array $assetUrls, string $base, array $audioUrls = []): string
+    public function page(string $composition, ImageFormat $format, array $assetUrls, string $base, array $audioUrls = [], bool $captions = true): string
     {
         [$width, $height] = $format->videoSize();
 
@@ -37,11 +37,14 @@ class VideoRenderer
             'width' => $width,
             'height' => $height,
             'fps' => self::FPS,
+            'captions' => $captions,
             'assets' => (object) $assetUrls,
             'audio' => [
                 'voices' => (object) ($audioUrls['voices'] ?? []),
                 // How long each line reads, so its scene can make room for it.
                 'durations' => (object) ($audioUrls['durations'] ?? []),
+                // Word-level alignment cues for kinetic karaoke captions.
+                'timings' => (object) ($audioUrls['timings'] ?? []),
                 'music' => $audioUrls['music'] ?? null,
             ],
         ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
@@ -62,13 +65,13 @@ class VideoRenderer
      *
      * @param  array<string, Media>  $assets
      * @param  array<string, Media>  $voices  voice line => audio
-     * @return array{duration: float, voices: array<int, string>, narrator: string|null, music: string|null}
+     * @return array{duration: float, voices: array<int, string>, narrator: string|null, music: string|null, issues?: array<int, string>}
      *
      * @throws VideoRenderFailed
      */
-    public function manifest(string $composition, ImageFormat $format, array $assets, array $voices = []): array
+    public function manifest(string $composition, ImageFormat $format, array $assets, array $voices = [], bool $captions = true): array
     {
-        $directory = $this->stage($composition, $format, $assets, ['voices' => $voices]);
+        $directory = $this->stage($composition, $format, $assets, ['voices' => $voices], $captions);
 
         try {
             $manifest = json_decode($this->run($directory, ['-', '--manifest']), true);
@@ -81,6 +84,7 @@ class VideoRenderer
             'voices' => array_values(array_unique(array_map('strval', $manifest['voices'] ?? []))),
             'narrator' => isset($manifest['narrator']) ? (string) $manifest['narrator'] : null,
             'music' => isset($manifest['music']) ? (string) $manifest['music'] : null,
+            'issues' => array_values(array_map('strval', $manifest['issues'] ?? [])),
         ];
     }
 
@@ -93,9 +97,9 @@ class VideoRenderer
      *
      * @throws VideoRenderFailed when the composition does not build or the encoder fails
      */
-    public function render(string $composition, ImageFormat $format, array $assets, array $audio = []): string
+    public function render(string $composition, ImageFormat $format, array $assets, array $audio = [], bool $captions = true): string
     {
-        $directory = $this->stage($composition, $format, $assets, $audio);
+        $directory = $this->stage($composition, $format, $assets, $audio, $captions);
         $out = sys_get_temp_dir().'/'.Str::uuid().'.mp4';
 
         try {
@@ -118,9 +122,9 @@ class VideoRenderer
      *
      * @throws VideoRenderFailed
      */
-    public function stills(string $composition, ImageFormat $format, array $assets, array $times, array $voices = []): array
+    public function stills(string $composition, ImageFormat $format, array $assets, array $times, array $voices = [], bool $captions = true): array
     {
-        $directory = $this->stage($composition, $format, $assets, ['voices' => $voices]);
+        $directory = $this->stage($composition, $format, $assets, ['voices' => $voices], $captions);
 
         try {
             $this->run($directory, ["{$directory}/stills", '--stills='.implode(',', array_map(fn (float $t): string => number_format($t, 2, '.', ''), $times))]);
@@ -138,7 +142,7 @@ class VideoRenderer
      * @param  array<string, Media>  $assets
      * @param  array{voices?: array<string, Media>, music?: Media|null}  $audio
      */
-    private function stage(string $composition, ImageFormat $format, array $assets, array $audio = []): string
+    private function stage(string $composition, ImageFormat $format, array $assets, array $audio = [], bool $captions = true): string
     {
         $directory = sys_get_temp_dir().'/video-'.Str::uuid();
         File::ensureDirectoryExists($directory.'/assets');
@@ -156,14 +160,18 @@ class VideoRenderer
             $urls[$name] = $copy($media, Str::slug($name));
         }
 
-        $audioUrls = ['voices' => [], 'durations' => [], 'music' => isset($audio['music']) ? $copy($audio['music'], 'music') : null];
+        $audioUrls = ['voices' => [], 'durations' => [], 'timings' => [], 'music' => isset($audio['music']) ? $copy($audio['music'], 'music') : null];
 
         foreach ($audio['voices'] ?? [] as $text => $media) {
             $audioUrls['voices'][$text] = $copy($media, 'voice-'.count($audioUrls['voices']));
             $audioUrls['durations'][$text] = (float) $media->getCustomProperty('seconds', 0);
+            $words = $media->getCustomProperty('words');
+            if (is_array($words) && $words !== []) {
+                $audioUrls['timings'][$text] = $words;
+            }
         }
 
-        File::put($directory.'/page.html', $this->page($composition, $format, $urls, 'file://'.resource_path('video').'/', $audioUrls));
+        File::put($directory.'/page.html', $this->page($composition, $format, $urls, 'file://'.resource_path('video').'/', $audioUrls, $captions));
 
         return $directory;
     }

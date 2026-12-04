@@ -29,6 +29,18 @@ export type SocialAccount = {
     projects?: number[]
 }
 
+export type VideoStyleOption = {
+    value: string
+    label: string
+    description: string
+    prefers_music_only: boolean
+}
+
+export type VideoVoiceModeOption = {
+    value: string
+    label: string
+}
+
 /**
  * One drafted or published post, as a network's queue sees it.
  */
@@ -55,8 +67,8 @@ export type SocialPost = {
     video_url: string | null
     /** The live preview of the current script, for the editor. */
     video_preview_url: string | null
-    /** Every version so far: what the user asked, at which second, and what changed. */
-    video_revisions: { feedback: string | null, at: number | null, summary: string, created_at: string }[]
+    /** Every version so far: what the user asked, at which second, style, and what changed. */
+    video_revisions: { feedback: string | null, at: number | null, summary: string, style?: string | null, voice_mode?: string | null, created_at: string }[]
     /** Whether the video, rather than the picked image, is what gets published. */
     publish_video: boolean
     /** A video queued or being made for this post right now. */

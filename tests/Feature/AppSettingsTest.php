@@ -226,12 +226,12 @@ it('shows what each agent has already spent', function () {
 
     $this->actingAs(superAdmin())->get(route('app-settings.agents.index'))
         ->assertInertia(fn ($page) => $page
-            ->where('agents.28.slug', 'website-analyst')
-            ->where('agents.28.calls', 2)
-            ->where('agents.28.tokens_in', 200)
-            ->where('agents.28.tokens_out', 100)
-            ->where('agents.28.avg_tokens_in', 100)
-            ->where('agents.28.avg_tokens_out', 50));
+            ->where('agents.29.slug', 'website-analyst')
+            ->where('agents.29.calls', 2)
+            ->where('agents.29.tokens_in', 200)
+            ->where('agents.29.tokens_out', 100)
+            ->where('agents.29.avg_tokens_in', 100)
+            ->where('agents.29.avg_tokens_out', 50));
 });
 
 it('has no credit price for an agent nobody has priced', function () {
@@ -241,7 +241,7 @@ it('has no credit price for an agent nobody has priced', function () {
     CreditPrice::where('agent', 'website-analyst')->delete();
 
     $this->actingAs(superAdmin())->get(route('app-settings.agents.index'))
-        ->assertInertia(fn ($page) => $page->where('agents.28.credit_price', null));
+        ->assertInertia(fn ($page) => $page->where('agents.29.credit_price', null));
 });
 
 it('calibrates an agent\'s credit price by adding a new versioned row, never editing in place', function () {
@@ -268,8 +268,8 @@ it('marks the agents a weak model would break rather than merely blunt', functio
             // returns wrong ones that look like results.
             ->where('agents.3.slug', 'company-qualifier')
             ->where('agents.3.strict', true)
-            ->where('agents.28.slug', 'website-analyst')
-            ->where('agents.28.strict', false));
+            ->where('agents.29.slug', 'website-analyst')
+            ->where('agents.29.strict', false));
 });
 
 it('marks the agents that shipped calibrated to run on the cheap model', function () {
@@ -277,8 +277,8 @@ it('marks the agents that shipped calibrated to run on the cheap model', functio
         ->assertInertia(fn ($page) => $page
             ->where('agents.3.slug', 'company-qualifier')
             ->where('agents.3.smallModelOk', true)
-            ->where('agents.28.slug', 'website-analyst')
-            ->where('agents.28.smallModelOk', false));
+            ->where('agents.29.slug', 'website-analyst')
+            ->where('agents.29.smallModelOk', false));
 });
 
 it('suggests the models a provider names for itself, without fixing the choice', function () {

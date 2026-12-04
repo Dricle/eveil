@@ -18,12 +18,81 @@
 @font-face { font-family: 'Archivo'; src: url('fonts/Archivo.ttf') format('truetype'); font-weight: 100 900; }
 @font-face { font-family: 'Syne'; src: url('fonts/Syne.ttf') format('truetype'); font-weight: 100 900; }
 @font-face { font-family: 'Unbounded'; src: url('fonts/Unbounded.ttf') format('truetype'); font-weight: 100 900; }
-html, body { margin: 0; background: #000; overflow: hidden; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; overflow: hidden; -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+
+/* Word emphasis treatments for **words** */
 [data-emphasis="color"] .grad { color: var(--accent); }
-[data-emphasis="gradient"] .grad { background-image: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-[data-emphasis="highlight"] .grad { background: var(--accent); color: var(--on-accent); padding: 0 .12em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-[data-emphasis="underline"] .grad { text-decoration: underline var(--accent) .14em; text-underline-offset: .12em; }
-[data-emphasis="outline"] .grad { color: transparent; -webkit-text-stroke: .035em var(--accent); }
+[data-emphasis="gradient"] .grad { background-image: linear-gradient(92deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-emphasis="highlight"] .grad { background: var(--accent); color: var(--on-accent); padding: .02em .16em; border-radius: .08em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+[data-emphasis="pill"] .grad { background: var(--accent); color: var(--on-accent); padding: .02em .26em; border-radius: 999px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+[data-emphasis="underline"] .grad { text-decoration: underline var(--accent) .13em; text-underline-offset: .14em; text-decoration-skip-ink: none; }
+[data-emphasis="outline"] .grad { color: transparent; -webkit-text-stroke: .032em var(--accent); }
+[data-emphasis="marker"] .grad { background: linear-gradient(180deg, transparent 52%, var(--accent-soft) 52%); padding: 0 .08em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
+/* Kinetic karaoke captions */
+.eveil-caption-wrap {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    bottom: 9.5%;
+    z-index: 40;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+}
+.eveil-caption-box {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: .24em;
+    max-width: 92%;
+    text-align: center;
+    line-height: 1.18;
+    letter-spacing: -.02em;
+    font-weight: 750;
+}
+.eveil-caption-box[data-caption-style="pill"] {
+    background: rgba(10, 12, 16, .82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: .34em .62em;
+    border-radius: .42em;
+    border: 1px solid rgba(255, 255, 255, .14);
+    box-shadow: 0 14px 40px -10px rgba(0, 0, 0, .55);
+    color: rgba(255, 255, 255, .72);
+}
+.eveil-caption-box[data-caption-style="bold-pop"] {
+    color: rgba(255, 255, 255, .86);
+    text-shadow: 0 4px 18px rgba(0, 0, 0, .85), 0 0 2px rgba(0, 0, 0, .95);
+}
+.eveil-caption-box[data-caption-style="editorial-bar"] {
+    background: rgba(10, 12, 16, .88);
+    padding: .28em .56em;
+    border-left: 4px solid var(--accent);
+    color: rgba(255, 255, 255, .78);
+    font-weight: 600;
+}
+.eveil-caption-word {
+    display: inline-block;
+    transition: none;
+}
+.eveil-caption-word.is-past {
+    color: #ffffff;
+}
+.eveil-caption-word.is-active {
+    color: var(--caption-accent, #ffffff);
+    transform: scale(1.08);
+}
+.eveil-caption-box[data-caption-style="pill"] .eveil-caption-word.is-active {
+    background: var(--caption-accent, var(--accent));
+    color: var(--caption-on-accent, #0b0d12);
+    padding: .02em .22em;
+    border-radius: .22em;
+    transform: scale(1.05);
+}
 </style>
 <script src="runtime.js"></script>
 </head>

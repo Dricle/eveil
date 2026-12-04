@@ -35,6 +35,13 @@ abstract class EveilAgent implements Agent
      */
     public ?AgentRun $run = null;
 
+    /**
+     * False for a call Eveil makes on its own behalf rather than the user's,
+     * such as the video's polish pass after `VideoCritic` flags a defect: still
+     * recorded and metered in tokens, never debited, never refused for credit.
+     */
+    public bool $charged = true;
+
     public function __construct(public readonly Project $project) {}
 
     /**
@@ -198,6 +205,13 @@ abstract class EveilAgent implements Agent
         }
 
         return $lines === [] ? 'Not analyzed yet.' : implode("\n", $lines);
+    }
+
+    public function withoutCharge(): static
+    {
+        $this->charged = false;
+
+        return $this;
     }
 
     public function recordInto(AgentRun $run): static

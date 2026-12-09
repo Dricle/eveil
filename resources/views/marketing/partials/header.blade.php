@@ -17,6 +17,7 @@
             <a href="{{ route('home') }}#how" class="text-[color:rgb(var(--m-ink)/.72)]">How it works</a>
             <a href="{{ route('home') }}#channels" class="text-[color:rgb(var(--m-ink)/.72)]">Channels</a>
             <a href="{{ route('home') }}#editions" class="text-[color:rgb(var(--m-ink)/.72)]">Self-hosted</a>
+            <a href="{{ route('agents') }}" class="text-[color:rgb(var(--m-ink)/.72)]">For AI agents</a>
             <a href="{{ route('pricing') }}" class="text-[color:rgb(var(--m-ink)/.72)]">Pricing</a>
             <a href="{{ route('blog.index') }}" class="text-[color:rgb(var(--m-ink)/.72)]">Blog</a>
             <a href="https://github.com/Dricle/eveil" class="text-[color:rgb(var(--m-ink)/.72)]">GitHub</a>

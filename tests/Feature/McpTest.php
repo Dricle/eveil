@@ -6,11 +6,14 @@ use App\Enums\CampaignLeadStatus;
 use App\Enums\CampaignStatus;
 use App\Enums\EmailAccountStatus;
 use App\Enums\EmailStatus;
+use App\Jobs\AnalyzeProject;
 use App\Models\Campaign;
 use App\Models\CampaignLead;
 use App\Models\Company;
 use App\Models\Lead;
 use App\Models\Project;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
@@ -41,7 +44,7 @@ it('lists every tool to a valid token', function () {
     $this->withToken(Str::after(Project::factory()->create()->organization->createToken('test')->plainTextToken, '|'))
         ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])
         ->assertOk()
-        ->assertJsonCount(8 + count(Toolbelt::TOOLS), 'result.tools');
+        ->assertJsonCount(9 + count(Toolbelt::TOOLS), 'result.tools');
 });
 
 it('acts on the project a call names, among its organization only', function () {
@@ -158,4 +161,50 @@ it('says why a campaign cannot send when its only mailbox is paused', function (
         ->assertJsonPath('result.structuredContent.can_send', false)
         ->assertJsonPath('result.structuredContent.mailboxes.0.status', 'paused')
         ->assertJsonPath('result.structuredContent.mailboxes.0.last_error', 'Bounce rate above 5%.');
+});
+
+it('creates a project from a website in the token\'s organization and starts reading it', function () {
+    Queue::fake();
+    Http::fake([
+        '*/robots.txt' => Http::response('', 404),
+        '*' => Http::response('<!doctype html><html lang="en"><head><title>Acme</title></head><body><p>Acme sells things.</p></body></html>'),
+    ]);
+    $existing = Project::factory()->create();
+
+    callMcpTool($existing, 'create-project', ['name' => 'Acme', 'url' => 'acme.test'])
+        ->assertOk()
+        ->assertJsonPath('result.structuredContent.project.name', 'Acme');
+
+    $project = $existing->organization->projects()->where('name', 'Acme')->sole();
+
+    expect($project->url)->toBe('https://acme.test/');
+    Queue::assertPushed(AnalyzeProject::class, fn (AnalyzeProject $job): bool => $job->project->is($project));
+});
+
+it('refuses to create a project at an address nothing answers at', function () {
+    Queue::fake();
+    Http::fake(['*' => Http::response('', 500)]);
+    $existing = Project::factory()->create();
+
+    callMcpTool($existing, 'create-project', ['name' => 'Acme', 'url' => 'acme.test'])
+        ->assertOk()
+        ->assertJsonPath('result.isError', true);
+
+    expect($existing->organization->projects()->count())->toBe(1);
+    Queue::assertNothingPushed();
+});
+
+it('refuses a second project to a trial organization on cloud', function () {
+    config()->set('eveil.edition', 'cloud');
+    Queue::fake();
+    Http::fake(['*' => Http::response('<!doctype html><html><head><title>Acme</title></head><body>Acme.</body></html>')]);
+    $existing = Project::factory()->create();
+
+    callMcpTool($existing, 'create-project', ['name' => 'Second', 'url' => 'https://acme.test/'])
+        ->assertOk()
+        ->assertJsonPath('result.isError', true);
+
+    expect($existing->organization->projects()->count())->toBe(1);
+
+    config()->set('eveil.edition', 'self');
 });

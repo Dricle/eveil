@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CreateProject;
 use App\Enums\Channel;
 use App\Enums\VideoStyle;
 use App\Enums\VideoVoiceMode;
@@ -9,7 +10,6 @@ use App\Http\Requests\ProjectRequest;
 use App\Http\Resources\ProjectDetailResource;
 use App\Jobs\AnalyzeProject;
 use App\Support\CurrentProject;
-use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -25,7 +25,7 @@ use Inertia\Response;
  */
 class ProjectController extends Controller
 {
-    public function __construct(private CurrentProject $currentProject, private Settings $settings) {}
+    public function __construct(private CurrentProject $currentProject) {}
 
     public function create(Request $request): Response
     {
@@ -42,23 +42,12 @@ class ProjectController extends Controller
         ]);
     }
 
-    public function store(ProjectRequest $request): RedirectResponse
+    public function store(ProjectRequest $request, CreateProject $createProject): RedirectResponse
     {
-        $organization = $request->organization($this->currentProject);
-        $data = $request->safe()->except('organization_id');
-
-        // The second trial guard, next to the credit spend: a cap on leads
-        // DISCOVERED, not chosen by the user, so a trial organization cannot
-        // opt out of it by leaving the field blank.
-        // Reuses `lead_limit`, which continuous discovery already respects,
-        // rather than a second column meaning the same thing.
-        if ($organization->isOnTrial()) {
-            $data['lead_limit'] = $this->settings->int('billing.trial_lead_limit');
-        }
-
-        $project = $organization->projects()->create($data);
-
-        AnalyzeProject::dispatch($project);
+        $project = $createProject->handle(
+            $request->organization($this->currentProject),
+            $request->safe()->except('organization_id'),
+        );
 
         // Land on what was just created rather than on whatever was selected
         // before. Creating a project is how you say you want to work on it.

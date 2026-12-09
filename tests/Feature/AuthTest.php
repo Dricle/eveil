@@ -367,3 +367,11 @@ it('shows the marketing homepage only on the cloud edition', function () {
     config()->set('eveil.edition', 'cloud');
     $this->get('/')->assertOk()->assertSee(config('app.name'), false);
 });
+
+it('shows the AI agents page with the MCP address only on the cloud edition', function () {
+    config()->set('eveil.edition', 'self');
+    $this->get('/agents')->assertRedirect('/app');
+
+    config()->set('eveil.edition', 'cloud');
+    $this->get('/agents')->assertOk()->assertSee(url('/mcp'));
+});

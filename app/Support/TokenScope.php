@@ -47,6 +47,15 @@ class TokenScope
     }
 
     /**
+     * Where a project an assistant creates goes: the token's organization,
+     * or, signed in as a person, the first organization they belong to.
+     */
+    public function organizationForNewProject(): Organization
+    {
+        return $this->organization ?? $this->user->organizations()->firstOrFail();
+    }
+
+    /**
      * The project with that slug, or the only one there is when no slug is
      * given: a token that reaches one project should not make every call
      * name it.

@@ -30,6 +30,11 @@ Route::get('/pricing', fn () => config('eveil.edition') === 'cloud'
     ? view('marketing.pricing')
     : response('', 302, ['Location' => '/app']))->name('pricing');
 
+// `/agents`, not `/mcp`: that path is the MCP server itself (routes/ai.php).
+Route::get('/agents', fn () => config('eveil.edition') === 'cloud'
+    ? view('marketing.agents')
+    : response('', 302, ['Location' => '/app']))->name('agents');
+
 Route::get('/privacy', fn () => config('eveil.edition') === 'cloud'
     ? view('marketing.privacy')
     : response('', 302, ['Location' => '/app']))->name('privacy');

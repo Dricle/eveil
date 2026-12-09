@@ -6,9 +6,20 @@ Eveil sends only through mailboxes you connect, over your own SMTP, and reads th
 
 1. Open **Settings → Mailboxes**, under the Connections group, and click **Connect a mailbox**.
 2. Pick your provider. Presets fill in the server and port for Infomaniak, OVH, Gandi, Zoho, Gmail and Google Workspace, and Microsoft 365. For any other provider, copy the SMTP and IMAP settings from its help pages.
-3. Enter your address and password. Gmail and Workspace need an **app password** instead of your account password.
+3. Enter your address and password. Gmail and Workspace need an **app password** instead of your account password: see [below](#gmail-and-google-workspace-creating-an-app-password) for how to create one.
 4. Tick the projects allowed to send through this mailbox, and save.
 5. Click **Test**. Eveil sends a real message to the address itself, and says exactly what to change if it fails. It also warns you if your domain has a missing or faulty SPF or DMARC record.
+
+## Gmail and Google Workspace: creating an app password
+
+Google refuses your account password over SMTP and IMAP. Eveil needs an **app password**: a 16-character code that only works for mail, and that you can revoke at any time without changing your account password.
+
+1. Turn on **2-Step Verification** at [myaccount.google.com/signinoptions/twosv](https://myaccount.google.com/signinoptions/twosv). App passwords only exist once it is on: before that, the page in the next step says the setting is not available.
+2. Open [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), type a name such as "Eveil", and click **Create**.
+3. Copy the 16-character code Google shows. It is shown only once.
+4. In Eveil, pick **Gmail / Workspace** as the provider, enter your full address, and paste the code, without its spaces, in both password fields, SMTP and IMAP.
+
+On Google Workspace, an admin can turn app passwords off for the whole organization. If the page in step 2 is missing even with 2-Step Verification on, ask your admin.
 
 ## Deliverability guardrails
 

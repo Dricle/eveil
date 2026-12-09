@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\AutonomyLevel;
+use App\Models\EmailAccount;
 use App\Models\Organization;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -25,6 +26,17 @@ class ProjectFactory extends Factory
             'url' => fake()->url(),
             'email_autonomy_level' => AutonomyLevel::SemiAuto,
         ];
+    }
+
+    /**
+     * A connected mailbox the project may send from: what the scheduled
+     * searches wait for.
+     */
+    public function withMailbox(): static
+    {
+        return $this->afterCreating(fn (Project $project) => $project->emailAccounts()->attach(
+            EmailAccount::factory()->create(['organization_id' => $project->organization_id]),
+        ));
     }
 
     /**

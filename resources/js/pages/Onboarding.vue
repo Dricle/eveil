@@ -11,8 +11,10 @@ import { dashboard } from '@/routes'
 // Suffixed on purpose: an import sharing a name with a prop shadows that prop in
 // every template expression, silently. `searches` and `knowledgeBase` are both
 // props here.
+import campaignRoutes from '@/routes/campaigns'
 import companyRoutes from '@/routes/companies'
 import searchRoutes from '@/routes/onboarding'
+import linkedinRoutes from '@/routes/settings/linkedin'
 import knowledgeBaseRoutes from '@/routes/settings/knowledge-base'
 import targetRoutes from '@/routes/targets'
 import type { Analysis, ChannelToggle, KnowledgeBase, OpenQuestion, Project, TargetProfile } from '@/types'
@@ -36,6 +38,14 @@ const props = defineProps<{
     channels: ChannelToggle[]
     /** Which projects a mailbox connected here may be granted to. */
     projects: Project[]
+    /** What the first search has turned up so far. */
+    found: { companies: number, contacts: number }
+    /** The first email sequence written, once there is one. */
+    campaign: { id: number, name: string } | null
+    writingCampaign: boolean
+    /** Loaded on request only: personalising is a model call per lead. */
+    sample?: { step_id: number | null, messages: { lead: string, company: string | null, subject: string, body: string }[] } | null
+    linkedin: { available: boolean, connected: boolean }
 }>()
 
 const page = usePage()
@@ -49,11 +59,11 @@ const hasMailbox = computed(() => page.props.setup?.mailbox === false)
 // no mailbox to ask for and nothing to start.
 const emailEnabled = computed(() => props.channels.find(channel => channel.key === 'email')?.enabled ?? true)
 
-// Agreeing to the segments, which is a position within this screen rather than
-// a fact about the project: there is no column for "has seen the mailbox step"
-// and adding one would be a third thing able to disagree with the other two.
-// Reloading simply puts the segments back in front of you, which is harmless.
-const confirmedTargets = ref(false)
+// LinkedIn switched on with nothing to post through: the weekly drafts would
+// pile up in a queue nobody publishes from.
+const offerLinkedin = computed(() => props.linkedin.available
+    && !props.linkedin.connected
+    && (props.channels.find(channel => channel.key === 'linkedin')?.enabled ?? false))
 
 // The same form the Mailboxes settings screen uses, opened here instead of
 // navigating to it: the run is two buttons from finishing and a settings page
@@ -109,12 +119,12 @@ const step = computed(() => {
             return 'ready'
         }
 
-        // The mailbox is asked for between agreeing to the segments and the
-        // first search, because the search is the step that spends credits and
-        // the send is the step that pays them back. Ending the run on the
-        // search means a trial can be spent in full without a mail ever
-        // leaving, and the banner on every screen does not stop that.
-        return confirmedTargets.value && !hasMailbox.value ? 'mailbox' : 'review_targets'
+        // The mailbox is asked for AFTER the first search, next to an email
+        // written for a company it found: asked before, with nothing to show
+        // for it, it was skipped by everybody who never came back. The
+        // scheduled searches wait for the mailbox, so one search is all a
+        // skip costs.
+        return 'review_targets'
     }
 
     if (props.analysis?.status === 'failed' && props.analysis.id !== retryingFromAnalysisId.value) {
@@ -128,7 +138,13 @@ const step = computed(() => {
     return 'analysing'
 })
 
-const working = computed(() => step.value === 'analysing' || step.value === 'deriving')
+// After the search starts, and only without a mailbox: the screen is waiting
+// for the first email to be written and for somebody to write it to.
+const waitingForSample = computed(() => step.value === 'searching'
+    && !hasMailbox.value
+    && (props.writingCampaign || props.campaign === null || props.found.contacts === 0))
+
+const working = computed(() => step.value === 'analysing' || step.value === 'deriving' || waitingForSample.value)
 
 // Only while something is out. Nothing on this page changes on its own once the
 // user is the one who has to act.
@@ -186,8 +202,8 @@ const stepperItems = computed(() => [
     { value: 'targets', title: 'Who buys it', icon: 'i-lucide-users' },
     ...(emailEnabled.value
         ? [
-                { value: 'mailbox', title: 'Your mailbox', icon: 'i-lucide-mail' },
-                { value: 'search', title: 'Looking for them', icon: 'i-lucide-search' }
+                { value: 'search', title: 'Looking for them', icon: 'i-lucide-search' },
+                { value: 'mailbox', title: 'Your mailbox', icon: 'i-lucide-mail' }
             ]
         : [{ value: 'ready', title: 'All set', icon: 'i-lucide-check' }])
 ])
@@ -200,9 +216,8 @@ const stepperValue = computed(() => ({
     channels: 'channels',
     deriving: 'targets',
     review_targets: 'targets',
-    mailbox: 'mailbox',
     ready: 'ready',
-    searching: 'search'
+    searching: hasMailbox.value ? 'search' : 'mailbox'
 }[step.value]))
 
 const LISTS = ['key_features', 'competitors', 'proof_points'] as const
@@ -223,17 +238,16 @@ function retryAnalysis () {
     })
 }
 
-/**
- * Agreeing to the segments. With a mailbox already attached this is what it
- * has always been, a single click that starts the search; without one the
- * mailbox step comes first, and both of its buttons start the search.
- */
-function confirmTargets () {
-    confirmedTargets.value = true
+const toast = useToast()
 
-    if (hasMailbox.value) {
-        startSearching()
-    }
+const loadingSample = ref(false)
+
+function showSample () {
+    loadingSample.value = true
+    router.reload({
+        only: ['sample'],
+        onFinish: () => loadingSample.value = false
+    })
 }
 </script>
 
@@ -452,6 +466,32 @@ function confirmTargets () {
 
             <ChannelCards :channels="channels" />
 
+            <!-- A real redirect to LinkedIn, hence `external`. The callback
+                 brings the run back here with the account granted to this
+                 project. -->
+            <div
+                v-if="offerLinkedin"
+                class="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-default p-3"
+            >
+                <div class="min-w-0 flex-1 space-y-1">
+                    <p class="text-sm font-medium">
+                        LinkedIn account
+                    </p>
+                    <p class="text-sm text-muted">
+                        Connect the profile the posts go out from. Without one
+                        they are written and wait in the queue.
+                    </p>
+                </div>
+                <UButton
+                    color="neutral"
+                    variant="subtle"
+                    icon="i-lucide-linkedin"
+                    label="Connect LinkedIn"
+                    external
+                    :href="linkedinRoutes.connect.url({ project: projectSlug }, { query: { onboarding: 1 } })"
+                />
+            </div>
+
             <div
                 v-if="emailEnabled"
                 class="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-default p-3"
@@ -575,13 +615,11 @@ function confirmTargets () {
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <!-- Agreeing goes through the mailbox first when there is
-                     none, so this does not promise the search: it says what
-                     it does, and the next screen is the one that starts it. -->
                 <UButton
                     icon="i-lucide-check"
                     label="These look right"
-                    @click="confirmTargets"
+                    :loading="starting"
+                    @click="startSearching"
                 />
                 <UButton
                     color="neutral"
@@ -592,53 +630,8 @@ function confirmTargets () {
             </div>
 
             <p class="text-sm text-dimmed">
-                One search per segment left switched on. Nothing is written to
-                anybody. The searches only find companies.
-            </p>
-        </div>
-
-        <!-- 4. Where the mail will go out from, asked before the search and
-             not after it. Searching and qualifying are what spend the credits;
-             sending is what they were spent for. A run that ends at the search
-             can empty a balance and still have shown nobody a single mail. -->
-        <div
-            v-else-if="step === 'mailbox'"
-            class="space-y-3 rounded-lg p-4 ring ring-default"
-        >
-            <p class="font-medium">
-                Where should the mail go out from?
-            </p>
-
-            <p class="text-sm text-muted">
-                Your own mailbox, over ordinary SMTP, with replies read back
-                over IMAP. Nothing is relayed through us, so what arrives is a
-                message from you. Pick your provider in the form and the host
-                names and ports fill themselves in.
-            </p>
-
-            <!-- Both of these start the search. The mailbox is worth asking
-                 for here, because searching and qualifying are what spend the
-                 credits and sending is what they were spent for, but it is an
-                 ask and not a gate. -->
-            <div class="flex flex-wrap items-center gap-2">
-                <UButton
-                    icon="i-lucide-mail"
-                    label="Connect a mailbox"
-                    @click="connecting = true"
-                />
-                <UButton
-                    color="neutral"
-                    variant="ghost"
-                    label="Skip for now"
-                    @click="startSearching"
-                />
-            </div>
-
-            <p class="text-sm text-dimmed">
-                Skipping is fine, and it is not free: the search and the
-                qualifying spend credits, and without a mailbox the campaign
-                written from them sits still. You can come back to this from
-                Settings at any point.
+                One search per segment left switched on, and the first emails
+                written for them. Nothing is sent to anybody.
             </p>
         </div>
 
@@ -682,8 +675,109 @@ function confirmTargets () {
             </div>
         </div>
 
-        <!-- 5. Done: the searching is under way and this page has nothing
-             left to do. -->
+        <!-- 4. The search is under way and nothing can be sent yet: the
+             first email, written for a company it found, and the mailbox it
+             would leave from. Asked here rather than before the search,
+             because this is the first screen with something to send. -->
+        <div
+            v-else-if="!hasMailbox"
+            class="space-y-4 rounded-lg p-4 ring ring-default"
+        >
+            <div>
+                <p class="font-medium">
+                    Your first emails
+                </p>
+                <p class="text-sm text-muted">
+                    {{ found.companies }} {{ found.companies === 1 ? 'company' : 'companies' }} found so far,
+                    {{ found.contacts }} {{ found.contacts === 1 ? 'person' : 'people' }} to write to.
+                    The search keeps going while you read this.
+                </p>
+            </div>
+
+            <div
+                v-if="waitingForSample"
+                class="flex items-center gap-2 text-sm text-muted"
+            >
+                <UIcon
+                    name="i-lucide-loader"
+                    class="size-4 animate-spin text-primary"
+                />
+                <span v-if="campaign === null || writingCampaign">Writing the emails from the portrait you agreed to.</span>
+                <span v-else>Looking for the first person to write to.</span>
+            </div>
+
+            <template v-else>
+                <div
+                    v-if="sample?.messages.length"
+                    class="space-y-3"
+                >
+                    <div
+                        v-for="message in sample.messages"
+                        :key="message.lead"
+                        class="space-y-2 rounded-lg p-3 ring ring-default"
+                    >
+                        <p class="text-sm text-dimmed">
+                            To {{ message.lead }}<span v-if="message.company">, {{ message.company }}</span>
+                        </p>
+                        <p class="font-medium">
+                            {{ message.subject }}
+                        </p>
+                        <p class="text-sm whitespace-pre-line">
+                            {{ message.body }}
+                        </p>
+                    </div>
+                </div>
+
+                <UButton
+                    v-else
+                    color="neutral"
+                    variant="subtle"
+                    icon="i-lucide-mail-open"
+                    label="Show the email they would receive"
+                    :loading="loadingSample"
+                    @click="showSample"
+                />
+            </template>
+
+            <div class="space-y-2 border-t border-default pt-4">
+                <p class="font-medium">
+                    Where should the mail go out from?
+                </p>
+                <p class="text-sm text-muted">
+                    Your own mailbox, over ordinary SMTP, with replies read back
+                    over IMAP. Nothing is relayed through us, so what arrives is
+                    a message from you. Pick your provider in the form and the
+                    host names and ports fill themselves in.
+                </p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <UButton
+                        icon="i-lucide-mail"
+                        label="Connect a mailbox"
+                        @click="connecting = true"
+                    />
+                    <UButton
+                        v-if="campaign"
+                        color="neutral"
+                        variant="ghost"
+                        label="Edit the emails"
+                        @click="router.get(campaignRoutes.show.url({ project: projectSlug, campaign: campaign.id }))"
+                    />
+                    <UButton
+                        color="neutral"
+                        variant="ghost"
+                        label="See what has been found"
+                        @click="router.get(companyRoutes.index.url({ project: projectSlug }))"
+                    />
+                </div>
+                <p class="text-sm text-dimmed">
+                    Nothing is sent until you start a campaign. Searching
+                    resumes on its own once a mailbox is connected.
+                </p>
+            </div>
+        </div>
+
+        <!-- 5. Done: a mailbox is there, the searching is under way and this
+             page has nothing left to do. -->
         <div
             v-else
             class="space-y-3 rounded-lg p-4 ring ring-default"
@@ -693,8 +787,8 @@ function confirmTargets () {
             </p>
             <p class="text-sm text-muted">
                 Companies appear in Leads as they are found and qualified, each
-                with the sentence that justifies its score. When you have some,
-                a campaign is written from the same portrait you just agreed to.
+                with the sentence that justifies its score. The emails for them
+                are written from the same portrait you just agreed to.
             </p>
 
             <div class="flex flex-wrap items-center gap-2">
@@ -765,7 +859,7 @@ function confirmTargets () {
             v-model:open="connecting"
             :projects="projects"
             :default-projects="page.props.currentProject ? [page.props.currentProject.id] : []"
-            @saved="startSearching"
+            @saved="toast.add({ title: 'Mailbox connected', description: 'Searching resumes on its own.', color: 'success' })"
         />
     </div>
 </template>

@@ -5,6 +5,7 @@ use App\Enums\AnalysisStatus;
 use App\Enums\AnalysisType;
 use App\Jobs\AnalyzeProject;
 use App\Jobs\DeriveTargets;
+use App\Jobs\WriteCampaign;
 use App\Models\AgentRun;
 use App\Models\DiscoveryRun;
 use App\Models\EmailAccount;
@@ -387,4 +388,31 @@ it('offers to start the first search from the targets screens, until one exists'
 
     $this->get(route('targets.show', $profile))
         ->assertInertia(fn ($page) => $page->where('searchNotStarted', false));
+});
+
+it('writes the first emails in the same click that starts the search', function () {
+    [$user, $project] = newcomer();
+    $project->update(['knowledge_base' => ['what_it_does' => 'Bookkeeping for independents.']]);
+    TargetProfile::factory()->create(['project_id' => $project->id, 'is_active' => true]);
+
+    $this->actingAs($user)
+        ->withSession(['current_project_id' => $project->id])
+        ->post(route('onboarding.searches'))
+        ->assertRedirect();
+
+    // The end of the run shows one of these on a company the search found,
+    // which is what the mailbox is then asked for.
+    Queue::assertPushed(WriteCampaign::class, 1);
+});
+
+it('shows what the search found, and writes the sample email only when asked', function () {
+    [$user, $project] = newcomer();
+
+    visiting($user, $project)
+        ->assertInertia(fn ($page) => $page
+            ->where('found', ['companies' => 0, 'contacts' => 0])
+            ->where('campaign', null)
+            ->where('linkedin.connected', false)
+            // A model call per lead: never on a visit or a poll.
+            ->missing('sample'));
 });

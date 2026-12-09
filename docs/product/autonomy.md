@@ -8,9 +8,9 @@ Autonomy decides how much Eveil does on its own. Each channel has its own settin
 
 | | 🟢 Supervised | 🟡 Semi-auto | 🔴 Autonomous |
 |---|---|---|---|
-| **Looking for new companies** | You click "search" | Eveil keeps looking by itself | Eveil keeps looking by itself |
+| **Looking for new companies** | You click "search" | Eveil keeps looking by itself, once a mailbox is connected | Eveil keeps looking by itself, once a mailbox is connected |
 | **Choosing which companies to email** | You say yes or no to each one | You say yes or no to each one | Eveil emails every company it finds that looks like a good fit |
-| **Writing the emails** | You create the campaign | You create the campaign | Eveil writes a campaign for each target profile by itself |
+| **Writing the emails** | You create the campaign | Eveil writes a draft campaign for each target profile, you start it | Eveil writes a campaign for each target profile by itself |
 | **Adding people to a campaign** | You click "start" or "run again" | Eveil adds them by itself once you've said yes to their company | Eveil adds them by itself |
 | **Sending** | Eveil sends | Eveil sends | Eveil sends |
 

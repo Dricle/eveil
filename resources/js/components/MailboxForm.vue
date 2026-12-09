@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form, router, usePage } from '@inertiajs/vue3'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import mailboxRoutes from '@/routes/settings/mailboxes'
 import type { Mailbox, Project } from '@/types'
 import { PROVIDER_PRESETS } from '@/types/mailbox'
@@ -14,9 +14,12 @@ const props = withDefaults(defineProps<{
     projects: Project[]
     /** Ticked when connecting a new mailbox, so a screen that is waiting on this project can say so. */
     defaultProjects?: number[]
+    /** The instance has a Google app: Gmail and Workspace can connect without an app password. */
+    canConnectGoogle?: boolean
 }>(), {
     mailbox: null,
-    defaultProjects: () => []
+    defaultProjects: () => [],
+    canConnectGoogle: false
 })
 
 const emit = defineEmits<{ 'update:open': [value: boolean], 'saved': [] }>()
@@ -105,6 +108,17 @@ function note () {
     return PROVIDER_PRESETS.find(item => item.label === preset.value)?.note
 }
 
+// A real redirect to Google, so a plain link. From the onboarding, the
+// callback brings the run back there.
+const googleConnectUrl = computed(() => mailboxRoutes.google.connect.url(
+    { project: page.props.currentProject!.slug },
+    page.component === 'Onboarding' ? { query: { onboarding: 1 } } : undefined
+))
+
+// Its servers are fixed and it has no password: only the sending details are
+// worth showing. The fields stay in the form, hidden, so a save still sends them.
+const connectedWithGoogle = computed(() => props.mailbox?.connected_with === 'google')
+
 function saved () {
     emit('update:open', false)
     emit('saved')
@@ -115,7 +129,7 @@ function saved () {
     <UModal
         :open="open"
         :title="mailbox ? 'Edit mailbox' : 'Connect a mailbox'"
-        description="SMTP for sending, IMAP for reading replies. No OAuth: a mailbox password, or an app password where the provider requires one."
+        description="SMTP for sending, IMAP for reading replies, with a mailbox password, an app password where the provider requires one, or your Google account."
         :ui="{ content: 'max-w-2xl' }"
         @update:open="emit('update:open', $event)"
     >
@@ -126,7 +140,32 @@ function saved () {
                 class="space-y-4"
                 @success="saved"
             >
+                <div
+                    v-if="!mailbox && canConnectGoogle"
+                    class="flex flex-wrap items-center justify-between gap-3 rounded-lg p-3 ring ring-default"
+                >
+                    <p class="min-w-0 flex-1 text-sm">
+                        <span class="font-medium">Gmail or Google Workspace?</span>
+                        <span class="text-muted"> Connect with your Google account, no app password needed.</span>
+                    </p>
+                    <UButton
+                        icon="i-lucide-log-in"
+                        label="Connect with Google"
+                        external
+                        :href="googleConnectUrl"
+                    />
+                </div>
+
+                <UAlert
+                    v-if="connectedWithGoogle"
+                    color="neutral"
+                    variant="subtle"
+                    icon="i-lucide-badge-check"
+                    description="Connected with Google: it logs in with your Google account, not a password. If Google stops accepting it, connect it with Google again."
+                />
+
                 <UFormField
+                    v-show="!connectedWithGoogle"
                     label="Provider"
                     name="preset"
                     help="Fills in the host names and ports. Skip it if your mail is somewhere else."
@@ -218,7 +257,10 @@ function saved () {
                     </UFormField>
                 </div>
 
-                <div class="grid gap-3 sm:grid-cols-4">
+                <div
+                    v-show="!connectedWithGoogle"
+                    class="grid gap-3 sm:grid-cols-4"
+                >
                     <UFormField
                         class="sm:col-span-2"
                         label="SMTP host"
@@ -288,7 +330,10 @@ function saved () {
                     </UFormField>
                 </div>
 
-                <div class="grid gap-3 sm:grid-cols-4">
+                <div
+                    v-show="!connectedWithGoogle"
+                    class="grid gap-3 sm:grid-cols-4"
+                >
                     <UFormField
                         class="sm:col-span-2"
                         label="IMAP host"

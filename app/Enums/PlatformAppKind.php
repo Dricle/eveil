@@ -11,7 +11,8 @@ namespace App\Enums;
  * LinkedIn's two apps (posting, and the Community Management one for post
  * stats, which LinkedIn refuses on the same app) are instance only for now:
  * `LinkedinCredentials` reads the instance rows, and an organization cannot
- * save its own (`bringYourOwn()`).
+ * save its own (`bringYourOwn()`). Google's mail app is instance only too:
+ * its restricted Gmail scope needs a verified app, which is the operator's.
  */
 enum PlatformAppKind: string
 {
@@ -21,6 +22,7 @@ enum PlatformAppKind: string
     case Instagram = 'instagram';
     case LinkedinPosting = 'linkedin_posting';
     case LinkedinStats = 'linkedin_stats';
+    case GoogleMail = 'google_mail';
 
     /**
      * The kinds an organization may save its own app for.
@@ -41,6 +43,7 @@ enum PlatformAppKind: string
             self::Instagram => 'Meta (Instagram)',
             self::LinkedinPosting => 'LinkedIn',
             self::LinkedinStats => 'LinkedIn Community Management',
+            self::GoogleMail => 'Google (Gmail)',
         };
     }
 
@@ -56,6 +59,7 @@ enum PlatformAppKind: string
             self::Instagram => route('oauth.instagram.callback'),
             self::LinkedinPosting => route('oauth.linkedin.callback'),
             self::LinkedinStats => route('oauth.linkedin.stats.callback'),
+            self::GoogleMail => route('oauth.google.callback'),
         };
     }
 

@@ -6,6 +6,7 @@ use App\Http\Requests\MailboxRequest;
 use App\Http\Resources\MailboxResource;
 use App\Http\Resources\ProjectResource;
 use App\Models\EmailAccount;
+use App\Services\Outreach\GoogleMail;
 use App\Support\CurrentProject;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,6 +47,7 @@ class MailboxController extends Controller
             // Said out loud on the screen it affects: an instance quietly sending
             // every mail to one address looks exactly like outreach working.
             'redirectTo' => config('eveil.outreach.redirect_to'),
+            'canConnectGoogle' => app(GoogleMail::class)->app() !== null,
         ]);
     }
 

@@ -23,6 +23,7 @@ use App\Http\Controllers\AppSettings\BillingController;
 use App\Http\Controllers\AppSettings\CreditPriceController;
 use App\Http\Controllers\AppSettings\EmailExampleController;
 use App\Http\Controllers\AppSettings\EmailExampleThresholdController;
+use App\Http\Controllers\AppSettings\GoogleMailCredentialsController;
 use App\Http\Controllers\AppSettings\KnownHostController;
 use App\Http\Controllers\AppSettings\LimitController;
 use App\Http\Controllers\AppSettings\LinkedinCredentialsController;
@@ -71,6 +72,7 @@ use App\Http\Controllers\DiscoveryTaskReplayController;
 use App\Http\Controllers\EmailInstructionsController;
 use App\Http\Controllers\EmailVoiceDraftController;
 use App\Http\Controllers\EvieChatController;
+use App\Http\Controllers\GoogleMailOAuthController;
 use App\Http\Controllers\IdeaController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InsightController;
@@ -335,6 +337,8 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
              */
             Route::get('mailboxes', [MailboxController::class, 'index'])->name('mailboxes.index');
             Route::post('mailboxes', [MailboxController::class, 'store'])->name('mailboxes.store');
+            Route::get('mailboxes/google/connect', [GoogleMailOAuthController::class, 'redirect'])
+                ->name('mailboxes.google.connect');
             Route::put('mailboxes/{mailbox}', [MailboxController::class, 'update'])->name('mailboxes.update');
             Route::delete('mailboxes/{mailbox}', [MailboxController::class, 'destroy'])->name('mailboxes.destroy');
             Route::post('mailboxes/{mailbox}/test', [MailboxTestController::class, 'store'])
@@ -845,6 +849,8 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             ->name('composio.callback');
         Route::get('instagram/callback', [InstagramOAuthController::class, 'callback'])
             ->name('instagram.callback');
+        Route::get('google/callback', [GoogleMailOAuthController::class, 'callback'])
+            ->name('google.callback');
     });
 
     /*
@@ -859,6 +865,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         Route::put('provider', [ProviderController::class, 'update'])->name('provider.update');
         Route::delete('provider/{provider}/{index}', [ProviderController::class, 'destroy'])->name('provider.destroy');
         Route::post('provider/{provider}/test', [ProviderTestController::class, 'store'])->name('provider.test');
+
+        Route::get('google', [GoogleMailCredentialsController::class, 'edit'])->name('google.edit');
+        Route::put('google', [GoogleMailCredentialsController::class, 'update'])->name('google.update');
+        Route::delete('google', [GoogleMailCredentialsController::class, 'destroy'])->name('google.destroy');
 
         Route::get('linkedin', [LinkedinCredentialsController::class, 'edit'])->name('linkedin.edit');
         Route::put('linkedin', [LinkedinCredentialsController::class, 'update'])->name('linkedin.update');

@@ -113,7 +113,9 @@ class ImapClient
      */
     private function authenticate($socket, EmailAccount $account): void
     {
-        $this->command($socket, 'a1', 'LOGIN "'.$account->imap_username.'" "'.$account->imap_password.'"');
+        // Resolved here rather than injected: tests stand in their own
+        // subclasses of this client with constructors of their own.
+        $this->command($socket, 'a1', app(MailboxLogin::class)->imapCommand($account));
         $this->command($socket, 'a2', 'SELECT INBOX');
     }
 
@@ -225,6 +227,14 @@ class ImapClient
                 }
 
                 $reply .= $chunk;
+
+                continue;
+            }
+
+            // A refused XOAUTH2 answers with a challenge and waits for the
+            // client: an empty line gets the tagged refusal back.
+            if (str_starts_with($line, '+')) {
+                fwrite($socket, "\r\n");
 
                 continue;
             }

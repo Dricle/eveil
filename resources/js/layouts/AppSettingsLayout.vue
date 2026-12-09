@@ -8,6 +8,7 @@ import { relativeUrl } from '@/lib/utils'
 import agents from '@/routes/app-settings/agents'
 import billing from '@/routes/app-settings/billing'
 import emailExamples from '@/routes/app-settings/email-examples'
+import google from '@/routes/app-settings/google'
 import hosts from '@/routes/app-settings/hosts'
 import limits from '@/routes/app-settings/limits'
 import linkedin from '@/routes/app-settings/linkedin'
@@ -30,6 +31,7 @@ const items = computed<NavigationMenuItem[]>(() =>
             to: relativeUrl(provider.edit.url())
         },
         { label: 'Agents', icon: 'i-lucide-bot', to: relativeUrl(agents.index.url()) },
+        { label: 'Google', icon: 'i-lucide-mail', to: relativeUrl(google.edit.url()) },
         { label: 'LinkedIn', icon: 'i-lucide-share-2', to: relativeUrl(linkedin.edit.url()) },
         { label: 'Limits', icon: 'i-lucide-gauge', to: relativeUrl(limits.edit.url()) },
         { label: 'Sending', icon: 'i-lucide-send', to: relativeUrl(sending.edit.url()) },

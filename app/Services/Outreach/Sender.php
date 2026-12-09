@@ -117,16 +117,7 @@ class Sender
 
     private function transport(EmailAccount $account): EsmtpTransport
     {
-        $transport = new EsmtpTransport(
-            $account->smtp_host,
-            $account->smtp_port,
-            $account->smtp_encryption === 'tls' || $account->smtp_port === 465,
-        );
-
-        $transport->setUsername($account->smtp_username);
-        $transport->setPassword((string) $account->smtp_password);
-
-        return $transport;
+        return app(MailboxLogin::class)->smtpTransport($account);
     }
 
     /**

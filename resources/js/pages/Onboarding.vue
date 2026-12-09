@@ -46,6 +46,7 @@ const props = defineProps<{
     /** Loaded on request only: personalising is a model call per lead. */
     sample?: { step_id: number | null, messages: { lead: string, company: string | null, subject: string, body: string }[] } | null
     linkedin: { available: boolean, connected: boolean }
+    canConnectGoogle: boolean
 }>()
 
 const page = usePage()
@@ -859,6 +860,7 @@ function showSample () {
             v-model:open="connecting"
             :projects="projects"
             :default-projects="page.props.currentProject ? [page.props.currentProject.id] : []"
+            :can-connect-google="canConnectGoogle"
             @saved="toast.add({ title: 'Mailbox connected', description: 'Searching resumes on its own.', color: 'success' })"
         />
     </div>

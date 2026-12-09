@@ -1,6 +1,14 @@
 # Connecting a mailbox
 
-Eveil sends only through mailboxes you connect, over your own SMTP, and reads the replies back over IMAP. There is no shared sending relay and no OAuth. A mailbox belongs to your organization: each project you tick may send through it.
+Eveil sends only through mailboxes you connect, over your own SMTP, and reads the replies back over IMAP. There is no shared sending relay. A mailbox belongs to your organization: each project you tick may send through it.
+
+## Gmail and Google Workspace: connect with Google
+
+The fastest way. In **Connect a mailbox**, click **Connect with Google**, pick your account and allow Eveil to send and read mail. No password, no app password: the mailbox is created, granted to the project you were in, and ready to test. If you revoke the access from your Google account, the mailbox stops and says so: connect it with Google again to resume.
+
+On a Workspace account, an admin can block apps Google has not verified yet. If Google refuses, use an app password instead (below), or ask your admin to allow Eveil.
+
+The button only appears when the instance has a Google app set up. Otherwise, use an app password.
 
 ## Step by step
 

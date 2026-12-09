@@ -16,6 +16,7 @@ defineProps<{
     mailboxes: Mailbox[]
     projects: Project[]
     redirectTo: string | null
+    canConnectGoogle: boolean
 }>()
 
 const page = usePage()
@@ -204,6 +205,7 @@ function verdict (mailbox: Mailbox) {
 
     <MailboxForm
         v-model:open="creating"
+        :can-connect-google="canConnectGoogle"
         :mailbox="editing"
         :projects="projects"
     />

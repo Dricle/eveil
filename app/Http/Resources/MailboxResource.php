@@ -37,6 +37,7 @@ class MailboxResource extends JsonResource
             'imap_port' => $this->imap_port,
             'imap_username' => $this->imap_username,
             'imap_encryption' => $this->imap_encryption,
+            'connected_with' => $this->oauth_provider,
             'signature' => $this->signature,
             'daily_limit' => $this->daily_limit,
             'max_bounce_rate' => $this->max_bounce_rate,

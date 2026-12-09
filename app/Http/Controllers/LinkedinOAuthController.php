@@ -29,6 +29,9 @@ class LinkedinOAuthController extends Controller
         $state = Str::random(40);
         $request->session()->put('linkedin_oauth_state', $state);
         $request->session()->put('linkedin_oauth_project_id', $currentProject->getOrFail()->id);
+        // Connected from the onboarding, the run continues there rather than
+        // on the settings screen it never visited.
+        $request->session()->put('linkedin_oauth_from_onboarding', $request->boolean('onboarding'));
 
         $query = http_build_query([
             'response_type' => 'code',
@@ -45,6 +48,7 @@ class LinkedinOAuthController extends Controller
     {
         $state = $request->session()->pull('linkedin_oauth_state');
         $projectId = $request->session()->pull('linkedin_oauth_project_id');
+        $fromOnboarding = (bool) $request->session()->pull('linkedin_oauth_from_onboarding', false);
 
         $project = $projectId !== null ? Project::query()->find((int) $projectId) : null;
 
@@ -77,7 +81,7 @@ class LinkedinOAuthController extends Controller
 
         $organization = $project->organization;
 
-        $organization->socialAccounts()->updateOrCreate(
+        $account = $organization->socialAccounts()->updateOrCreate(
             ['platform' => SocialPlatform::Linkedin, 'external_id' => 'urn:li:person:'.$identity->json('sub')],
             [
                 'display_name' => (string) $identity->json('name'),
@@ -92,6 +96,11 @@ class LinkedinOAuthController extends Controller
             ],
         );
 
-        return to_route('settings.linkedin.index', ['project' => $project])->with('status', 'LinkedIn account connected.');
+        // The project it was connected from can post through it straight
+        // away, as with Bluesky: connecting and then granting would be two
+        // steps for one.
+        $account->projects()->syncWithoutDetaching([$project->id]);
+
+        return to_route($fromOnboarding ? 'onboarding' : 'settings.linkedin.index', ['project' => $project])->with('status', 'LinkedIn account connected.');
     }
 }

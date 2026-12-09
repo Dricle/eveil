@@ -43,6 +43,15 @@ class DiscoverDueCommand extends Command
                 return;
             }
 
+            // No mailbox means nothing found can be written to. The first
+            // search, started from the onboarding, already shows what Eveil
+            // finds; searching again every six hours only spends the credits
+            // a send would have paid back, which is how trials ran dry with
+            // leads nobody could contact.
+            if (! $project->emailAccounts()->exists()) {
+                return;
+            }
+
             if ($project->hasReachedLeadLimit() || $project->hasReachedDailyLeadLimit()) {
                 return;
             }

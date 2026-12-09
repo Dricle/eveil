@@ -10,6 +10,7 @@ use App\Cloud\Models\CreditTransaction;
 use App\Enums\OrganizationRole;
 use App\Models\Project;
 use App\Notifications\CreditsDepleted;
+use App\Notifications\CreditsLow;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
@@ -30,6 +31,12 @@ class CreditSpendGuard implements SpendGuardInterface
     private const EVIE_TIER_1_MAX_TURN = 5;
 
     private const EVIE_TIER_2_MAX_TURN = 15;
+
+    /**
+     * The balance under which owners are warned, while there is still room to
+     * act: a fifth of the trial grant, a day or two of searching.
+     */
+    private const LOW_BALANCE = 1000;
 
     public function __construct(private AutoTopUp $autoTopUp) {}
 
@@ -101,6 +108,8 @@ class CreditSpendGuard implements SpendGuardInterface
             'agent_run_id' => $agentRunId,
         ]);
 
+        $this->warnOwnersIfLow($project, $price);
+
         $this->autoTopUp->maybeTrigger($project->organization);
     }
 
@@ -153,6 +162,30 @@ class CreditSpendGuard implements SpendGuardInterface
             ->where('conversation_id', $conversationId)
             ->where('role', 'user')
             ->count();
+    }
+
+    /**
+     * Once per crossing of the line, with no column to remember it: only the
+     * debit that took the balance from above to below it sends. An auto top-up
+     * already handles a low balance, so it gets no warning.
+     *
+     * ponytail: two debits racing across the line can both miss or both send;
+     * an atomic `UPDATE ... RETURNING` in `debit()` is the upgrade if it shows.
+     */
+    private function warnOwnersIfLow(Project $project, int $price): void
+    {
+        $organization = $project->organization;
+        $balance = $organization->credits_balance;
+
+        if ($organization->auto_topup_threshold !== null || $balance >= self::LOW_BALANCE || $balance + $price < self::LOW_BALANCE) {
+            return;
+        }
+
+        $owners = $organization->users()
+            ->wherePivot('role', OrganizationRole::Owner->value)
+            ->get();
+
+        Notification::send($owners, new CreditsLow($organization->name, $project->slug, $balance));
     }
 
     private function notifyOwnersOnce(Project $project): void

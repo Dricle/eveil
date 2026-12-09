@@ -56,7 +56,26 @@ it('connects a LinkedIn account on a valid callback', function () {
         ->and($account->display_name)->toBe('Clement Rigo')
         ->and($account->secret)->toBe('at-1')
         ->and($account->refresh_secret)->toBe('rt-1')
-        ->and($account->status)->toBe(SocialAccountStatus::Active);
+        ->and($account->status)->toBe(SocialAccountStatus::Active)
+        // Granted to the project it was connected from: no second step.
+        ->and($account->projects()->pluck('projects.id')->all())->toBe([$project->id]);
+});
+
+it('brings somebody who connected from the onboarding back to it', function () {
+    [$user, $project] = linkedinOauthUser();
+
+    Http::fake([
+        'https://www.linkedin.com/oauth/v2/accessToken' => Http::response(['access_token' => 'at-1', 'expires_in' => 5184000]),
+        'https://api.linkedin.com/v2/userinfo' => Http::response(['sub' => 'abc123', 'name' => 'Clement Rigo']),
+    ]);
+
+    $this->actingAs($user)
+        ->withSession(['current_project_id' => $project->id])
+        ->get(route('settings.linkedin.connect', ['project' => $project, 'onboarding' => 1]))
+        ->assertRedirectContains('linkedin.com/oauth/v2/authorization');
+
+    $this->get(route('oauth.linkedin.callback', ['code' => 'a-code', 'state' => session('linkedin_oauth_state')]))
+        ->assertRedirect(route('onboarding', $project));
 });
 
 it('refuses a callback whose state does not match', function () {

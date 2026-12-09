@@ -15,6 +15,7 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\User;
 use App\Notifications\CreditsDepleted;
+use App\Notifications\CreditsLow;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\TextUsage;
@@ -237,4 +238,27 @@ it('refuses with a clear message when nobody priced the agent', function () {
 
     expect(fn () => (new WebsiteAnalyst($project, collect()))->prompt('Analyse this.'))
         ->toThrow(OutOfCredit::class, 'No credit price is set');
+});
+
+it('warns the owners once when the balance drops under the line, not on every call below it', function () {
+    Notification::fake();
+
+    $organization = organizationWithBalance(1100);
+    $owner = User::factory()->create();
+    $organization->users()->attach($owner, ['role' => 'owner']);
+    $project = Project::factory()->for($organization)->create();
+
+    WebsiteAnalyst::fake(fn () => new StructuredTextResponse(
+        ['what_it_does' => 'Widgets.'],
+        '{}',
+        new TextUsage(inputTokens: 10, outputTokens: 5),
+        new Meta('anthropic', 'claude-opus-5'),
+    ));
+
+    // 1100 to 900 crosses the line, 900 to 700 is already under it.
+    (new WebsiteAnalyst($project->fresh(), collect()))->prompt('Analyse this.');
+    (new WebsiteAnalyst($project->fresh(), collect()))->prompt('Analyse this.');
+
+    Notification::assertSentTimes(CreditsLow::class, 1);
+    Notification::assertSentTo($owner, CreditsLow::class, fn (CreditsLow $notification) => $notification->balance === 900);
 });

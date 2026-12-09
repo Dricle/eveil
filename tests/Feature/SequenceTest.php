@@ -15,6 +15,7 @@ use App\Ai\Agents\SocialPostWriter;
 use App\Ai\Agents\TargetProfileDeriver;
 use App\Ai\Agents\VariantWriter;
 use App\Ai\Agents\WebsiteAnalyst;
+use App\Ai\Contracts\SpendGuardInterface;
 use App\Enums\AgentRunStatus;
 use App\Enums\AutonomyLevel;
 use App\Enums\CampaignStatus;
@@ -34,6 +35,7 @@ use App\Models\CampaignLead;
 use App\Models\CampaignStep;
 use App\Models\Company;
 use App\Models\CompanyTargetEvaluation;
+use App\Models\EmailAccount;
 use App\Models\EmailExample;
 use App\Models\Lead;
 use App\Models\Message;
@@ -42,7 +44,10 @@ use App\Models\Project;
 use App\Models\StepVariant;
 use App\Models\TargetProfile;
 use App\Models\User;
+use App\Notifications\MailboxMissing;
 use App\Services\Discovery\Candidate;
+use App\Support\CurrentProject;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use RuntimeException;
 
@@ -988,10 +993,11 @@ it('writes nothing without a product portrait to write from', function () {
     Queue::assertNothingPushed();
 });
 
-it('writes the missing sequences by itself only when the project is left to itself', function () {
+it('writes the missing sequences by itself unless the project is supervised', function () {
     [, $project] = sequencer();
 
     TargetProfile::factory()->create(['project_id' => $project->id]);
+    $project->update(['email_autonomy_level' => AutonomyLevel::Supervised]);
 
     Queue::fake();
 
@@ -999,7 +1005,7 @@ it('writes the missing sequences by itself only when the project is left to itse
 
     Queue::assertNothingPushed();
 
-    $project->update(['email_autonomy_level' => AutonomyLevel::Autonomous]);
+    $project->update(['email_autonomy_level' => AutonomyLevel::SemiAuto]);
 
     $this->artisan('eveil:write-missing')->assertSuccessful();
 
@@ -1036,4 +1042,56 @@ it('splits one campaign across two pages, and each carries only its own', functi
             // is a model call per lead: neither belongs on a screen about who
             // has been written to.
             ->missing('sample'));
+});
+
+it('reminds the team a day later when the first emails have nowhere to go out from', function (bool $hasMailbox, int $reminders) {
+    [$user, $project] = sequencer();
+
+    if ($hasMailbox) {
+        $project->emailAccounts()->attach(EmailAccount::factory()->create(['organization_id' => $project->organization_id]));
+    }
+
+    $profile = TargetProfile::factory()->create(['project_id' => $project->id]);
+    $run = AgentRun::create(['project_id' => $project->id, 'agent' => SequenceWriter::slug(), 'status' => AgentRunStatus::Pending]);
+
+    Notification::fake();
+    SequenceWriter::fake([writtenSequence()]);
+
+    (new WriteCampaign($project, $profile, $run))->handle(app(GenerateSequence::class), app(CurrentProject::class));
+
+    Notification::assertSentTimes(MailboxMissing::class, $reminders);
+
+    if ($reminders > 0) {
+        Notification::assertSentTo($user, MailboxMissing::class, fn (MailboxMissing $notification) => $notification->delay !== null);
+    }
+})->with([
+    'no mailbox' => [false, 1],
+    'a mailbox' => [true, 0],
+]);
+
+it('drops the mailbox reminder once a mailbox has been connected', function () {
+    [$user, $project] = sequencer();
+    $reminder = new MailboxMissing($project->id);
+
+    expect($reminder->shouldSend($user, 'mail'))->toBeTrue();
+
+    $project->emailAccounts()->attach(EmailAccount::factory()->create(['organization_id' => $project->organization_id]));
+
+    expect($reminder->shouldSend($user, 'mail'))->toBeFalse();
+});
+
+it('writes nothing on the tick for an organization that cannot pay for it', function () {
+    [, $project] = sequencer();
+
+    TargetProfile::factory()->create(['project_id' => $project->id]);
+
+    $this->mock(SpendGuardInterface::class, fn ($mock) => $mock->shouldReceive('refusal')->andReturn('No credits left.'));
+
+    Queue::fake();
+
+    $this->artisan('eveil:write-missing')->assertSuccessful();
+
+    // Queuing anyway left one failed run per segment, every hour.
+    Queue::assertNothingPushed();
+    expect(AgentRun::query()->count())->toBe(0);
 });

@@ -16,7 +16,7 @@ beforeEach(function () {
 });
 
 it('starts a run for every active target profile ready for one', function () {
-    $project = Project::factory()->create(['email_autonomy_level' => AutonomyLevel::SemiAuto]);
+    $project = Project::factory()->withMailbox()->create(['email_autonomy_level' => AutonomyLevel::SemiAuto]);
     $profile = TargetProfile::factory()->create(['project_id' => $project->id, 'is_active' => true]);
     TargetProfile::factory()->create(['project_id' => $project->id, 'is_active' => false]);
 
@@ -57,7 +57,7 @@ it('never re-runs a profile diagnosed as the wrong target', function () {
 });
 
 it('runs again for a profile whose last run only came up narrow', function () {
-    $profile = TargetProfile::factory()->create(['is_active' => true]);
+    $profile = TargetProfile::factory()->for(Project::factory()->withMailbox())->create(['is_active' => true]);
     DiscoveryRun::factory()->create([
         'project_id' => $profile->project_id,
         'target_profile_id' => $profile->id,
@@ -68,6 +68,15 @@ it('runs again for a profile whose last run only came up narrow', function () {
     $this->artisan('eveil:discover-due')->assertSuccessful();
 
     Queue::assertPushed(PlanDiscovery::class, 1);
+});
+
+it('waits for a mailbox before searching again', function () {
+    $project = Project::factory()->create(['email_autonomy_level' => AutonomyLevel::SemiAuto]);
+    TargetProfile::factory()->create(['project_id' => $project->id, 'is_active' => true]);
+
+    $this->artisan('eveil:discover-due')->assertSuccessful();
+
+    Queue::assertNotPushed(PlanDiscovery::class);
 });
 
 it('leaves a supervised project alone', function () {
@@ -90,7 +99,7 @@ it('stops once the project has reached its daily lead limit', function () {
 });
 
 it('resumes the next day once the daily limit resets', function () {
-    $project = Project::factory()->create(['daily_lead_limit' => 1]);
+    $project = Project::factory()->withMailbox()->create(['daily_lead_limit' => 1]);
     Lead::factory()->create(['project_id' => $project->id, 'discovered_at' => now()->subDay()]);
     TargetProfile::factory()->create(['project_id' => $project->id, 'is_active' => true]);
 

@@ -5,11 +5,14 @@ namespace App\Jobs;
 use App\Actions\GenerateSequence;
 use App\Enums\AgentRunStatus;
 use App\Models\AgentRun;
+use App\Models\Campaign;
 use App\Models\Project;
 use App\Models\TargetProfile;
+use App\Notifications\MailboxMissing;
 use App\Support\CurrentProject;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Notification;
 use Throwable;
 
 /**
@@ -31,10 +34,20 @@ class WriteCampaign implements ShouldQueue
 
     public function handle(GenerateSequence $write, CurrentProject $currentProject): void
     {
-        $currentProject->run(
-            $this->project,
-            fn () => $write->handle($this->project, $this->targetProfile, $this->run),
-        );
+        $currentProject->run($this->project, function () use ($write): void {
+            $write->handle($this->project, $this->targetProfile, $this->run);
+
+            // The project's very first emails, and nowhere to send them from:
+            // remind them tomorrow, once a day of searching has something to
+            // show. Only on the first, so a project with three segments gets
+            // one reminder and not three.
+            if (Campaign::query()->count() === 1 && ! $this->project->emailAccounts()->exists()) {
+                Notification::send(
+                    $this->project->notifiableUsers(),
+                    (new MailboxMissing($this->project->id))->delay(now()->addDay()),
+                );
+            }
+        });
     }
 
     /**

@@ -9,7 +9,7 @@ class AnnounceReleasesCommand extends Command
 {
     protected $signature = 'eveil:announce-releases';
 
-    protected $description = 'Queues a social post draft about every new GitHub release of a linked repo';
+    protected $description = 'Queues a social post draft about every new GitHub release of a linked repo, or a digest of merged pull requests for a repo without releases';
 
     public function handle(AnnounceReleases $announce): int
     {

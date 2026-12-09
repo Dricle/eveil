@@ -60,3 +60,82 @@ it('leaves a repo without releases alone', function () {
         ->and($repo->fresh()->last_release_id)->toBeNull();
     Queue::assertNothingPushed();
 });
+
+/**
+ * @param  array<int, array{title: string, login: string, merged_at: string}>  $pulls
+ */
+function fakeMergedPulls(array $pulls): void
+{
+    Http::swap(new Factory);
+    Http::fake([
+        'api.github.com/repos/dricle/app/releases/latest' => Http::response(['message' => 'Not Found'], 404),
+        'api.github.com/repos/dricle/app/pulls*' => Http::response(array_map(fn (array $pull): array => [
+            'title' => $pull['title'],
+            'body' => "Details of {$pull['title']}",
+            'user' => ['login' => $pull['login'], 'type' => str_ends_with($pull['login'], '[bot]') ? 'Bot' : 'User'],
+            'merged_at' => $pull['merged_at'],
+        ], $pulls)),
+        'api.github.com/repos/dricle/app' => Http::response(['default_branch' => 'main']),
+    ]);
+}
+
+it('announces merged pull requests as one digest when the repo has no release', function () {
+    Queue::fake();
+    $this->freezeSecond();
+    $repo = CodeRepository::factory()
+        ->for(Project::factory()->create(['x_post_frequency' => SocialPostFrequency::Weekly]))
+        ->create(['url' => 'https://github.com/dricle/app', 'name' => 'app']);
+
+    // First check: what was merged before linking is only recorded.
+    fakeMergedPulls([['title' => 'Old work', 'login' => 'alice', 'merged_at' => now()->subDays(30)->toIso8601String()]]);
+    expect(app(AnnounceReleases::class)->handle())->toBe(0)
+        ->and($repo->fresh()->last_merged_pr_at->equalTo(now()->subDays(30)))->toBeTrue();
+
+    // Two by people and a bot bump: below the threshold, nothing moves.
+    $pulls = [
+        ['title' => 'Bump lodash', 'login' => 'dependabot[bot]', 'merged_at' => now()->subDays(2)->toIso8601String()],
+        ['title' => 'Export leads to CSV', 'login' => 'alice', 'merged_at' => now()->subDays(2)->toIso8601String()],
+        ['title' => 'Dark mode', 'login' => 'bob', 'merged_at' => now()->subDay()->toIso8601String()],
+        ['title' => 'Old work', 'login' => 'alice', 'merged_at' => now()->subDays(30)->toIso8601String()],
+    ];
+    fakeMergedPulls($pulls);
+    expect(app(AnnounceReleases::class)->handle())->toBe(0)
+        ->and($repo->fresh()->last_merged_pr_at->equalTo(now()->subDays(30)))->toBeTrue();
+    Queue::assertNothingPushed();
+
+    // A third one tips it over: one digest, bots left out, then nothing twice.
+    fakeMergedPulls([['title' => 'Faster search', 'login' => 'carol', 'merged_at' => now()->toIso8601String()], ...$pulls]);
+    expect(app(AnnounceReleases::class)->handle())->toBe(1)
+        ->and(app(AnnounceReleases::class)->handle())->toBe(0);
+
+    Queue::assertPushed(GenerateSocialPost::class, 1);
+    Queue::assertPushed(GenerateSocialPost::class, fn (GenerateSocialPost $job): bool => str_contains($job->brief, 'Export leads to CSV')
+        && str_contains($job->brief, 'Faster search')
+        && ! str_contains($job->brief, 'Bump lodash')
+        && ! str_contains($job->brief, 'Old work'));
+});
+
+it('sends a small digest once its oldest change has waited a week', function () {
+    Queue::fake();
+    $this->freezeSecond();
+    CodeRepository::factory()
+        ->for(Project::factory()->create(['x_post_frequency' => SocialPostFrequency::Weekly]))
+        ->create(['url' => 'https://github.com/dricle/app', 'name' => 'app', 'last_merged_pr_at' => now()->subDays(30)]);
+
+    fakeMergedPulls([['title' => 'Export leads to CSV', 'login' => 'alice', 'merged_at' => now()->subDays(7)->toIso8601String()]]);
+
+    expect(app(AnnounceReleases::class)->handle())->toBe(1);
+});
+
+it('ignores merged pull requests on a repo that publishes releases', function () {
+    Queue::fake();
+    $repo = CodeRepository::factory()
+        ->for(Project::factory()->create(['x_post_frequency' => SocialPostFrequency::Weekly]))
+        ->create(['url' => 'https://github.com/dricle/app', 'name' => 'app', 'last_release_id' => 1]);
+
+    fakeLatestRelease(1);
+
+    expect(app(AnnounceReleases::class)->handle())->toBe(0)
+        ->and($repo->fresh()->last_merged_pr_at)->toBeNull();
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/pulls'));
+});

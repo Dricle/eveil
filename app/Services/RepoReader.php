@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CodeRepository;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -95,6 +96,43 @@ class RepoReader
             'notes' => (string) ($release['body'] ?? ''),
             'url' => (string) ($release['html_url'] ?? ''),
         ];
+    }
+
+    /**
+     * Pull requests merged into the default branch, most recently updated
+     * first, for a repo that ships without publishing releases. Null when
+     * the repo cannot be read.
+     *
+     * ponytail: one page of 100, sorted by update not merge time. A daily run
+     * never sees more; a repo merging 100+ PRs a day would need paging.
+     *
+     * @return array<int, array{title: string, body: string, author: string, is_bot: bool, merged_at: Carbon}>|null
+     */
+    public function mergedPullRequests(string $url, ?string $token = null): ?array
+    {
+        $resolved = $this->resolve($url, $token);
+
+        if ($resolved === null) {
+            return null;
+        }
+
+        $pulls = $this->fetchJson("https://api.github.com/repos/{$resolved['owner']}/{$resolved['repo']}/pulls?state=closed&base={$resolved['branch']}&sort=updated&direction=desc&per_page=100", $token);
+
+        if ($pulls === null) {
+            return null;
+        }
+
+        return collect($pulls)
+            ->filter(fn (mixed $pull): bool => is_array($pull) && is_string($pull['merged_at'] ?? null))
+            ->map(fn (array $pull): array => [
+                'title' => (string) ($pull['title'] ?? ''),
+                'body' => (string) ($pull['body'] ?? ''),
+                'author' => (string) ($pull['user']['login'] ?? ''),
+                'is_bot' => ($pull['user']['type'] ?? null) === 'Bot',
+                'merged_at' => Carbon::parse($pull['merged_at']),
+            ])
+            ->values()
+            ->all();
     }
 
     /**

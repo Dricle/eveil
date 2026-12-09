@@ -23,14 +23,25 @@ use Illuminate\Support\Carbon;
  * @property string $url
  * @property string $name
  * @property int|null $last_release_id
+ * @property Carbon|null $last_merged_pr_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['project_id', 'url', 'name', 'last_release_id'])]
+#[Fillable(['project_id', 'url', 'name', 'last_release_id', 'last_merged_pr_at'])]
 class CodeRepository extends Model
 {
     /** @use HasFactory<CodeRepositoryFactory> */
     use BelongsToProject, HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'last_merged_pr_at' => 'datetime',
+        ];
+    }
 
     /**
      * @return HasMany<ProjectAnalysis, $this>

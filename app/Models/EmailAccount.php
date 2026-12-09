@@ -20,8 +20,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * A mailbox we send from and read replies out of. Plain SMTP/IMAP, no OAuth
-. The ORGANIZATION owns it: credentials, daily limit and signature
+ * A mailbox we send from and read replies out of, over plain SMTP/IMAP. It
+ * logs in with a password, or, connected with Google, with an OAuth access
+ * token over XOAUTH2 on the same SMTP/IMAP servers. The ORGANIZATION owns it: credentials, daily limit and signature
  * all live here. Which projects may send through it is granted separately, via
  * `projects()`: a mailbox reaches a project only when someone attaches it, so a
  * new project cannot quietly inherit the founder's personal address.
@@ -45,6 +46,10 @@ use Illuminate\Support\Carbon;
  * @property string $imap_username
  * @property string|null $imap_password
  * @property string|null $imap_encryption
+ * @property string|null $oauth_provider
+ * @property string|null $oauth_refresh_token
+ * @property string|null $oauth_access_token
+ * @property Carbon|null $oauth_expires_at
  * @property string|null $signature
  * @property int $daily_limit
  * @property float|null $max_bounce_rate
@@ -62,14 +67,23 @@ use Illuminate\Support\Carbon;
     'organization_id', 'name', 'from_name', 'from_email',
     'smtp_host', 'smtp_port', 'smtp_username', 'smtp_password', 'smtp_encryption',
     'imap_host', 'imap_port', 'imap_username', 'imap_password', 'imap_encryption',
+    'oauth_provider', 'oauth_refresh_token', 'oauth_access_token', 'oauth_expires_at',
     'signature', 'daily_limit', 'max_bounce_rate', 'ramp_up_started_at', 'status', 'last_error', 'imap_failures',
     'last_checked_at', 'bounce_window_reset_at', 'last_inbound_uid',
 ])]
-#[Hidden(['smtp_password', 'imap_password'])]
+#[Hidden(['smtp_password', 'imap_password', 'oauth_refresh_token', 'oauth_access_token'])]
 class EmailAccount extends Model
 {
     /** @use HasFactory<EmailAccountFactory> */
     use HasFactory;
+
+    /**
+     * Connected with Google: logs in with a token, never a password.
+     */
+    public function usesGoogle(): bool
+    {
+        return $this->oauth_provider === 'google';
+    }
 
     /**
      * @return BelongsTo<Organization, $this>
@@ -270,6 +284,9 @@ class EmailAccount extends Model
         return [
             'smtp_password' => EncryptedCredential::class,
             'imap_password' => EncryptedCredential::class,
+            'oauth_refresh_token' => EncryptedCredential::class,
+            'oauth_access_token' => EncryptedCredential::class,
+            'oauth_expires_at' => 'datetime',
             'status' => EmailAccountStatus::class,
             'max_bounce_rate' => 'float',
             'ramp_up_started_at' => 'datetime',

@@ -18,7 +18,7 @@ That posture rules a few things out on purpose:
 
 - **No open tracking.** No pixel, no link rewriting. Apple's Mail Privacy Protection and Gmail's image proxy make open counts fiction anyway, and the pixel costs inbox placement. The metric here is the reply.
 - **No mailbox warm-up.** Warm-up serves high volume from fresh domains, which isn't what this is for, and shared warm-up networks are increasingly a negative signal to Google and Microsoft.
-- **No OAuth.** SMTP and IMAP credentials only.
+- **No sending relay.** Mail leaves from your own mailbox over its own SMTP, logged in with a password or, for Gmail and Workspace, with your Google account.
 - **No unsubscribe link.** Nobody subscribed to anything, so an unsubscribe button contradicts a hand-written message. The opt-out is a sentence in the body, and a reply asking to stop suppresses the address immediately.
 - **No purchased contact database.** Every lead here was found and read.
 

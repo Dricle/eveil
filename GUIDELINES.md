@@ -204,14 +204,15 @@ Settled. Don't reopen without a genuinely new fact.
   double-pass every mail and couldn't ask a clarifying question. Manual gain-marking
   (a "client signed" flag) unlocks true cost-per-client, since the app only ever sees
   replies, never a signed contract.
-- **SMTP/IMAP only, no OAuth**, in either edition. The datacenter-IP-gets-blocked
-  worry that originally motivated looking at OAuth was simply false for IMAP/SMTP client
-  connections. The real, accepted risk: Google Workspace admins can disable app
-  passwords org-wide at any time, and Microsoft 365 is walking SMTP AUTH toward default-
-  off (already default-off on new tenants, existing tenants follow from ~2027).
-  Mitigation is diagnostic, not evasive: a failed connection test names the *exact* cause
-  ("your Workspace admin disabled app passwords," "SMTP AUTH is off on your M365
-  tenant, here's how to re-enable it") rather than a generic auth failure.
+- **SMTP/IMAP always, with OAuth as a way to log in** (revised December 2026). Mail goes
+  over the mailbox's own SMTP and IMAP servers in every case; Gmail and Workspace can log
+  in with "Connect with Google" (XOAUTH2) instead of an app password. The first decision
+  was no OAuth at all, to avoid Google's verification and CASA assessment. Production
+  data reversed it: every trial that never connected a mailbox sent nothing, and the app
+  password was where non-technical founders stopped. The verification cost is accepted on
+  the instance's own Google app. Microsoft 365 follows through Graph, since SMTP AUTH is
+  default-off on new tenants and being removed around 2027. A failed connection test still
+  names the *exact* cause rather than a generic auth failure.
 - **Sender-side rejections are not recipient bounces.** A mail server refusing to relay
   because the *From* address isn't verified (e.g. "553 Sender is not allowed to relay
   emails") must never be read as a dead recipient address - the address gets deleted
@@ -402,7 +403,7 @@ still ahead, tracked as [GitHub Issues](https://github.com/Dricle/eveil/issues):
   rendering for JS-only directories.
 - A handful of smaller v1 items: multi-project dashboard, linking a GitHub repo for
   deeper analysis, A/B testing of sequence variants, conditional template blocks, mailbox
-  ramp-up and rotation, OAuth for Gmail/Microsoft.
+  ramp-up and rotation, OAuth for Microsoft (Google shipped).
 
 ## Explicitly out of scope
 

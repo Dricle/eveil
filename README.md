@@ -121,7 +121,7 @@ unlimited mailboxes, unlimited leads, your data on your own machine.
   [Webhooks and CRM sync](https://docs.eveil.cloud/product/webhooks).
 - **Self-hosted and AGPL-3.0.** Four containers, five minutes, your data never
   leaves your machine unless you choose the cloud edition.
-- **No dark patterns.** No open-tracking pixel, no mailbox warm-up, no OAuth
+- **No dark patterns.** No open-tracking pixel, no mailbox warm-up, no
   lock-in, no purchased contact database. See
   [what it deliberately does not do](#what-it-deliberately-does-not-do).
 
@@ -276,8 +276,8 @@ neither announces itself otherwise:
   which beats finding out from a job that dies an hour later.
 - **No mailbox on this project.** Everything up to writing a sequence works, but
   a campaign will activate and then sit there. Settings → Mailboxes: plain SMTP
-  and IMAP, no OAuth, with presets for Infomaniak, OVH, Gandi, Zoho, Gmail and
-  Microsoft 365 — see [Configuration](https://docs.eveil.cloud/self-hosted/configuration) for the
+  and IMAP with presets for Infomaniak, OVH, Gandi, Zoho, Gmail and Microsoft 365,
+  or "Connect with Google" for Gmail and Workspace once the instance has a Google app — see [Configuration](https://docs.eveil.cloud/self-hosted/configuration) for the
   Gmail/Workspace and Microsoft 365 connection quirks, and for testing the whole
   loop (search → sequence → send → reply) against your own mailbox before you
   point it at real leads.
@@ -330,7 +330,8 @@ holds the settled conventions and the traps somebody already walked into.
 - **No mailbox warm-up.** Warm-up serves high volume from fresh domains, which is
   not what this is for, and shared warm-up networks are increasingly a negative
   signal to Google and Microsoft.
-- **No OAuth.** SMTP and IMAP credentials only.
+- **No sending relay.** Mail leaves from your own mailbox over its own SMTP, logged
+  in with a password or, for Gmail and Workspace, with your Google account.
 - **No unsubscribe link.** Nobody subscribed to anything, so an unsubscribe
   button contradicts a hand-written message. The opt-out is a sentence in the
   body, and a reply asking to stop suppresses the address immediately.

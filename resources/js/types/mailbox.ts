@@ -16,6 +16,8 @@ export type Mailbox = {
     imap_port: number
     imap_username: string
     imap_encryption: string | null
+    /** How it logs in when not with a password: 'google', or null. */
+    connected_with: 'google' | null
     signature: string | null
     daily_limit: number
     /** Null means this mailbox uses the instance default. */

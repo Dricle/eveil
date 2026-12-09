@@ -88,8 +88,12 @@ Deliverability here comes from what is already decided: ramp-up (7.3), daily cap
 
 Accepted cost: an empty box in the lemlist parity checklist. The answer is a documentation page stating the position plus an integration hook for a third-party service: never silence.
 
-## Plain SMTP/IMAP only: no OAuth, ever
-ADR-027. Mailboxes connect by SMTP/IMAP credentials only. No OAuth in either edition: no Google verification, no CASA assessment, no administrative delay on the cloud launch. Do not propose adding it.
+## SMTP/IMAP always; Google OAuth is only a way to log in
+ADR-027, revised 2026-12-09. Mail always goes over the mailbox's own SMTP and IMAP servers. A mailbox logs in with a password, or, for Gmail and Workspace, with "Connect with Google": an OAuth access token over XOAUTH2 on the same servers (`MailboxLogin`, `GoogleMail`). Nothing else changes for an OAuth mailbox: same sender, same reader, same breakers.
+
+Why it was reversed: production data showed connecting a mailbox is the step that decides whether a trial is used at all, and the app password (2-Step Verification first, then a page Google hides until it is on) is where non-technical users stopped. The cost accepted with it: Google's verification of the restricted `https://mail.google.com/` scope and its yearly CASA assessment, on the instance's own app (`platform_apps`, `PlatformAppKind::GoogleMail`, instance only, set in App Settings → Google). Microsoft is next, through Graph rather than SMTP, because SMTP AUTH is going away on M365 even with OAuth.
+
+Every login goes through `MailboxLogin`: never build an `EsmtpTransport` or an IMAP `LOGIN` by hand elsewhere, or an OAuth mailbox silently logs in with a null password. Token refresh errors are worded for `SendFailure`: "authentication" for a revoked grant (the mailbox stops), anything else is retried.
 
 Datacenter IPs are NOT blocked for client IMAP/SMTP connections: that concern was based on a false premise. The real issue is authentication, and the decision is to live with it.
 

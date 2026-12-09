@@ -20,6 +20,7 @@ use App\Models\DiscoveryRun;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Models\TargetProfile;
+use App\Services\Outreach\GoogleMail;
 use App\Support\CurrentProject;
 use App\Support\LinkedinCredentials;
 use Inertia\Inertia;
@@ -87,6 +88,7 @@ class OnboardingController extends Controller
             'sample' => Inertia::optional(fn () => $campaign === null ? null : $preview->handle($campaign)),
             // Offered beside the channels when LinkedIn is on: without an
             // account the weekly posts are written and never leave the queue.
+            'canConnectGoogle' => app(GoogleMail::class)->app() !== null,
             'linkedin' => [
                 'available' => $linkedin->isConfigured(),
                 'connected' => $project->socialAccounts()->where('platform', SocialPlatform::Linkedin)->exists(),

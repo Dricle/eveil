@@ -79,6 +79,19 @@ Self-hosted instances bring their own AI provider key; cloud instances get one s
 
 The short videos that go out with a post can speak and carry music, made by [ElevenLabs](https://elevenlabs.io). Add your own ElevenLabs API key on the same AI provider screen (provider **eleven**), or set `ELEVENLABS_API_KEY` in `.env`. That is all: the next video asks for a voice over and music on its own. Without a key, videos still work, with their animated type and built-in sounds only. ElevenLabs bills you directly for what the voice and music use; Eveil reuses a line or a track across versions of the same video rather than paying for it twice. The key is only ever used for audio: no writing agent falls back to it.
 
+## Connecting Gmail with Google (optional)
+
+Without it, Gmail and Workspace mailboxes connect with an app password, which works. With it, users click **Connect with Google** instead. This needs a Google OAuth client, one per instance:
+
+1. In the [Google Cloud console](https://console.cloud.google.com), create a project and enable the **Gmail API**.
+2. Set up the consent screen (Google Auth Platform): audience **External**, your app name, support email, home page, privacy policy and terms.
+3. Under **Data access**, add the scopes `openid`, `email`, `profile` and `https://mail.google.com/`.
+4. Under **Clients**, create a **Web application** client with this authorized redirect URI: `{APP_URL}/app/oauth/google/callback`.
+5. Copy the **Client ID** and **Client Secret** into **App Settings → Google** (superadmin only, encrypted, never sent back to the browser).
+6. Publish the app to **In production**. In "Testing", Google expires every connection after 7 days.
+
+`https://mail.google.com/` is a restricted scope. Until Google verifies the app, which includes a yearly third-party security assessment, users see a warning screen and the app is limited to 100 users. For a self-hosted instance used by one team, that is usually enough.
+
 ## LinkedIn posting
 
 Posting to your own feed, and to the Company Pages you administer once the second app below is set up. No automated connection requests or messages, no replying to comments.

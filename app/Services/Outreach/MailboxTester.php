@@ -4,7 +4,6 @@ namespace App\Services\Outreach;
 
 use App\Models\EmailAccount;
 use Symfony\Component\Mailer\Mailer;
-use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
@@ -46,14 +45,11 @@ class MailboxTester
 
     public function testSmtp(EmailAccount $account): ?string
     {
-        $transport = new EsmtpTransport(
-            $account->smtp_host,
-            $account->smtp_port,
-            $account->smtp_encryption === 'tls' || $account->smtp_port === 465,
-        );
-
-        $transport->setUsername($account->smtp_username);
-        $transport->setPassword((string) $account->smtp_password);
+        try {
+            $transport = app(MailboxLogin::class)->smtpTransport($account);
+        } catch (Throwable $e) {
+            return 'SMTP: '.$e->getMessage();
+        }
 
         $stream = $transport->getStream();
 
@@ -116,14 +112,20 @@ class MailboxTester
                 return 'IMAP: '.$this->explain($greeting, $account->imap_host, $account->imap_port, $account);
             }
 
-            // Quoted so a password containing a space still logs in, which is
-            // exactly the shape Google's app passwords come in.
-            fwrite($socket, 'a1 LOGIN "'.$account->imap_username.'" "'.$account->imap_password.'"'."\r\n");
+            fwrite($socket, 'a1 '.app(MailboxLogin::class)->imapCommand($account)."\r\n");
 
             $reply = '';
 
             while (($line = fgets($socket, 1024)) !== false) {
                 $reply .= $line;
+
+                // A refused XOAUTH2 answers with a challenge first and waits:
+                // an empty line gets the tagged refusal.
+                if (str_starts_with($line, '+')) {
+                    fwrite($socket, "\r\n");
+
+                    continue;
+                }
 
                 if (str_starts_with($line, 'a1 ')) {
                     break;

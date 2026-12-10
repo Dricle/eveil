@@ -378,3 +378,28 @@ it('reads and sets the launch tags over the API', function () {
     $this->withToken($token)->putJson(route('api.launch-tags.update', $project), ['tags' => ['crypto']])
         ->assertJsonValidationErrors('tags.0');
 });
+
+describe('the sidebar badge', function () {
+    it('counts the venues still to post, bringing back one whose cooldown has elapsed', function () {
+        [$user, $project] = launchSetup();
+        launchItemFor($project);
+        launchItemFor($project)->update(['dismissed_at' => now()]);
+        $posted = launchItemFor($project);
+        LaunchSubmission::factory()->create(['launch_item_id' => $posted->id, 'posted_at' => now()]);
+        $elapsed = launchItemFor($project, ['cooldown_days' => 30]);
+        LaunchSubmission::factory()->create(['launch_item_id' => $elapsed->id, 'posted_at' => now()->subDays(40)]);
+
+        $this->actingAs($user)->get(route('account.profile'))
+            ->assertInertia(fn (Assert $page) => $page->where('navCounts.launch', 2));
+    });
+
+    it('counts the catalog venues the product suits before the checklist is first opened', function () {
+        [$user, $project] = launchSetup();
+        $project->update(['launch_tags' => ['software']]);
+        LaunchVenue::factory()->create(['project_id' => null, 'tags' => ['software']]);
+        LaunchVenue::factory()->create(['project_id' => null, 'tags' => ['bitcoin']]);
+
+        $this->actingAs($user)->get(route('account.profile'))
+            ->assertInertia(fn (Assert $page) => $page->where('navCounts.launch', 1));
+    });
+});

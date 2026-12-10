@@ -20,6 +20,8 @@ use App\Models\Company;
 use App\Models\DiscoveryRun;
 use App\Models\EmailAccount;
 use App\Models\Insight;
+use App\Models\LaunchItem;
+use App\Models\LaunchVenue;
 use App\Models\Project;
 use App\Models\RedditReply;
 use App\Models\SocialPost;
@@ -151,9 +153,9 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * @return array{insights: int, targets: int, leads: int, inbox: int, reddit: int, seo: int, linkedin: int, x: int, bluesky: int, ads: int}|null
-     *                                                                                                                                               null while no project is selected, so the sidebar shows no
-     *                                                                                                                                               badge rather than one for the wrong project
+     * @return array{insights: int, targets: int, leads: int, inbox: int, reddit: int, seo: int, linkedin: int, x: int, bluesky: int, instagram: int, ads: int, launch: int}|null
+     *                                                                                                                                                                            null while no project is selected, so the sidebar shows no
+     *                                                                                                                                                                            badge rather than one for the wrong project
      */
     private function navCounts(?User $user): ?array
     {
@@ -201,7 +203,42 @@ class HandleInertiaRequests extends Middleware
             'instagram' => $drafts(SocialPlatform::Instagram),
             // Decisions waiting for a person, same reasoning as the drafts.
             'ads' => AdDecision::query()->where('status', AdDecisionStatus::Proposed)->count(),
+            'launch' => $this->launchVenuesToDo($project),
         ]);
+    }
+
+    /**
+     * Venues still to post, the whole checklist: shown muted in the sidebar,
+     * like Targets and Leads, so it reads as what Eveil has in store rather
+     * than as a debt.
+     *
+     * A project whose checklist was never opened has no items yet
+     * (`RefreshLaunchList` only runs on a read): it counts the catalog
+     * venues its tags suit instead, so the number is there before the first
+     * visit, which is when it matters most.
+     */
+    private function launchVenuesToDo(Project $project): int
+    {
+        if (! LaunchItem::query()->exists()) {
+            // ponytail: catalog only, the project's subreddits join the count once the checklist is opened.
+            return LaunchVenue::query()
+                ->whereNull('project_id')
+                ->whereRaw('tags <@ ?::jsonb', [json_encode($project->launchTags())])
+                ->count();
+        }
+
+        return LaunchItem::query()
+            ->whereNull('dismissed_at')
+            ->whereIn('launch_venue_id', LaunchVenue::query()->select('id'))
+            // Same test as `LaunchItem::isPosted()`: a post still inside the
+            // venue's cooldown, or any post when the venue has none.
+            ->whereDoesntHave('submissions', fn ($query) => $query->whereExists(fn ($venue) => $venue
+                ->from('launch_venues')
+                ->whereColumn('launch_venues.id', 'launch_items.launch_venue_id')
+                ->where(fn ($cooldown) => $cooldown
+                    ->whereNull('launch_venues.cooldown_days')
+                    ->orWhereRaw("launch_submissions.posted_at > now() - launch_venues.cooldown_days * interval '1 day'"))))
+            ->count();
     }
 
     /**

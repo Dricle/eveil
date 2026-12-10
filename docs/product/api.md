@@ -337,11 +337,12 @@ claude mcp add --transport http eveil https://eveil.cloud/mcp \
 
 ### Tools
 
-An assistant gets the same tools [Evie](/product/evie) has, every one of them, plus a few only an integration needs. All but `list-projects` take the project's slug as `project`; the assistant finds it with `list-projects`, and may leave it out when only one project is in reach.
+An assistant gets the same tools [Evie](/product/evie) has, every one of them, plus a few only an integration needs. All but `list-projects` and `create-project` take the project's slug as `project`; the assistant finds it with `list-projects`, and may leave it out when only one project is in reach.
 
 | Tool | Does |
 | --- | --- |
 | `list-projects` | The projects in reach, with their slugs. |
+| `create-project` | A new project from a product's website, read and analysed as if pasted in the app. Spends credits, so the assistant asks first. |
 | `list-contacts` | Every person, page by page. |
 | `add-contacts` | Add people you already have, up to 500 at a time. |
 | `list-campaign-leads` | Who is in a campaign and where. |

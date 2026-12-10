@@ -20,6 +20,7 @@
             <div class="font-[Geist_Mono,monospace] text-[10.5px] tracking-[.08em] uppercase text-[color:rgb(var(--m-ink)/.68)] mb-[2px]">Product</div>
             <a href="{{ route('home') }}#how" class="text-[color:rgb(var(--m-ink)/.7)]">How it works</a>
             <a href="{{ route('home') }}#channels" class="text-[color:rgb(var(--m-ink)/.7)]">Channels</a>
+            <a href="{{ route('agents') }}" class="text-[color:rgb(var(--m-ink)/.7)]">Use it from your AI agent</a>
             <a href="{{ route('pricing') }}" class="text-[color:rgb(var(--m-ink)/.7)]">Pricing</a>
             <a href="{{ route('home') }}#editions" class="text-[color:rgb(var(--m-ink)/.7)]">Cloud vs self-hosted</a>
             <a href="{{ route('blog.index') }}" class="text-[color:rgb(var(--m-ink)/.7)]">Blog</a>

@@ -6,6 +6,7 @@ use App\Ai\Tools\Toolbelt;
 use App\Mcp\Methods\CallProjectTool;
 use App\Mcp\Tools\AddContacts;
 use App\Mcp\Tools\AiTool;
+use App\Mcp\Tools\CreateProject;
 use App\Mcp\Tools\EnrolCampaignLeads;
 use App\Mcp\Tools\EnrolContacts;
 use App\Mcp\Tools\GetCampaignSending;
@@ -30,7 +31,7 @@ use Laravel\Mcp\Server\Attributes\Version;
  */
 #[Name('Eveil')]
 #[Version('1.0.0')]
-#[Instructions('Eveil finds companies that fit a target profile, finds the people to write to, and runs email campaigns, for one or more projects (products or businesses). Call list-projects first: every other tool takes a project slug as `project`. Read a project\'s companies, contacts and campaigns, add contacts, add newly found or hand-picked people to a running campaign, take people out of one, see why a campaign is not sending, or ask for a social post.')]
+#[Instructions('Eveil finds companies that fit a target profile, finds the people to write to, and runs email campaigns, for one or more projects (products or businesses). Call list-projects first: every other tool takes a project slug as `project`. No project yet? create-project takes the product\'s website and starts reading it. Read a project\'s companies, contacts and campaigns, add contacts, add newly found or hand-picked people to a running campaign, take people out of one, see why a campaign is not sending, or ask for a social post.')]
 class EveilServer extends Server
 {
     /**
@@ -43,6 +44,7 @@ class EveilServer extends Server
 
     protected array $tools = [
         ListProjects::class,
+        CreateProject::class,
         ListContacts::class,
         AddContacts::class,
         ListCampaignLeads::class,

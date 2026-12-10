@@ -73,16 +73,41 @@ const deleting = ref(false)
 const slug = computed(() => page.props.currentProject!.slug)
 
 // While editing, copies the draft so unsaved changes come along.
-async function copy () {
+// HTML is the source as text, for a CMS's HTML field, not rich text.
+async function copy (format: 'markdown' | 'html') {
     const { title, body } = editing.value ? draft.value : props.article
+    const text = format === 'html'
+        ? `<h1>${DOMPurify.sanitize(title)}</h1>\n${DOMPurify.sanitize(marked.parse(body, { async: false }))}`
+        : `# ${title}\n\n${body}`
 
     try {
-        await navigator.clipboard.writeText(`# ${title}\n\n${body}`)
-        toast.add({ title: 'Copied as Markdown', color: 'success' })
+        await navigator.clipboard.writeText(text)
+        toast.add({ title: format === 'html' ? 'Copied as HTML' : 'Copied as Markdown', color: 'success' })
     } catch {
         toast.add({ title: 'Could not copy - select and copy manually', color: 'error' })
     }
 }
+
+const copyItems = [
+    { label: 'Copy as Markdown', icon: 'i-lucide-file-text', onSelect: () => copy('markdown') },
+    { label: 'Copy as HTML', icon: 'i-lucide-code', onSelect: () => copy('html') }
+]
+
+function openReject () {
+    rejectReason.value = ''
+    rejectOpen.value = true
+}
+
+// Everything but the main path (copy, edit, publish) goes behind one menu.
+const moreItems = computed(() => [
+    ...(props.article.status === 'draft'
+        ? [
+                { label: 'Rework with Evie', icon: 'i-lucide-sparkles', onSelect: rework },
+                { label: 'Reject', icon: 'i-lucide-x', color: 'error' as const, onSelect: openReject }
+            ]
+        : []),
+    { label: 'Delete', icon: 'i-lucide-trash', color: 'error' as const, onSelect: destroy }
+])
 
 function startEdit () {
     draft.value = {
@@ -166,23 +191,17 @@ function destroy () {
             />
 
             <div class="ml-auto flex flex-wrap items-center gap-2">
-                <UButton
-                    icon="i-lucide-copy"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    label="Copy"
-                    @click="copy"
-                />
-                <template v-if="article.status === 'draft'">
+                <UDropdownMenu :items="copyItems">
                     <UButton
-                        icon="i-lucide-sparkles"
+                        icon="i-lucide-copy"
+                        trailing-icon="i-lucide-chevron-down"
                         color="neutral"
                         variant="ghost"
                         size="xs"
-                        label="Rework with Evie"
-                        @click="rework"
+                        label="Copy"
                     />
+                </UDropdownMenu>
+                <template v-if="article.status === 'draft'">
                     <UButton
                         icon="i-lucide-pencil"
                         color="neutral"
@@ -199,23 +218,17 @@ function destroy () {
                         label="Mark as published"
                         @click="publishedUrl = ''; publishOpen = true"
                     />
+                </template>
+                <UDropdownMenu :items="moreItems">
                     <UButton
-                        icon="i-lucide-x"
-                        color="error"
+                        icon="i-lucide-ellipsis"
+                        color="neutral"
                         variant="ghost"
                         size="xs"
-                        label="Reject"
-                        @click="rejectReason = ''; rejectOpen = true"
+                        aria-label="More actions"
+                        :loading="deleting"
                     />
-                </template>
-                <UButton
-                    icon="i-lucide-trash"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    :loading="deleting"
-                    @click="destroy"
-                />
+                </UDropdownMenu>
             </div>
         </div>
 
@@ -272,14 +285,16 @@ function destroy () {
                     :loading="saving"
                     @click="save"
                 />
-                <UButton
-                    icon="i-lucide-copy"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    label="Copy Markdown source"
-                    @click="copy"
-                />
+                <UDropdownMenu :items="copyItems">
+                    <UButton
+                        icon="i-lucide-copy"
+                        trailing-icon="i-lucide-chevron-down"
+                        color="neutral"
+                        variant="ghost"
+                        size="xs"
+                        label="Copy"
+                    />
+                </UDropdownMenu>
             </div>
         </div>
 

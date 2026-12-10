@@ -193,7 +193,10 @@ const items = computed<NavigationMenuItem[]>(() => {
             label: 'Launch',
             icon: 'i-lucide-rocket',
             to: relativeUrl(launchRoutes.index.url({ project: project.slug })),
-            active: page.url.startsWith(`/app/${project.slug}/launch`)
+            active: page.url.startsWith(`/app/${project.slug}/launch`),
+            badge: navCounts.value?.launch
+                ? { label: navCounts.value.launch, color: 'neutral', variant: 'ghost' }
+                : undefined
         },
 
         {

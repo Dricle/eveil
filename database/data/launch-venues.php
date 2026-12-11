@@ -232,6 +232,7 @@ return [
     ['key' => 'wellfound.com', 'name' => 'AngelList (Wellfound)', 'url' => 'https://wellfound.com', 'kind' => 'launch_platform', 'tags' => ['software']],
     ['key' => 'launchsaga.com', 'name' => 'LaunchSaga', 'url' => 'https://launchsaga.com', 'kind' => 'launch_platform', 'tags' => ['software'], 'price_note' => 'Free'],
     ['key' => 'sitepatent.com', 'name' => 'SitePatent', 'url' => 'https://sitepatent.com', 'kind' => 'launch_platform', 'tags' => ['software']],
+    ['key' => 'saascity.io', 'name' => 'SaaSCity', 'url' => 'https://saascity.io', 'kind' => 'launch_platform', 'tags' => ['software'], 'rules' => 'Weekly launches: the product gets seven days of community voting, then a permanent indexed page.'],
     ['key' => 'crowdreviews.com', 'name' => 'CrowdReviews', 'url' => 'https://crowdreviews.com', 'kind' => 'directory'],
     ['key' => 'dokeyai.com', 'name' => 'Dokey AI', 'url' => 'https://dokeyai.com', 'kind' => 'directory', 'tags' => ['ai']],
     ['key' => 'aitooltracker.com', 'name' => 'AI Tool Tracker', 'url' => 'https://aitooltracker.com', 'kind' => 'directory', 'tags' => ['ai']],

@@ -2,10 +2,10 @@
 
 /**
  * The launch venue catalog every project picks from: launch platforms,
- * directories, review sites, deal marketplaces and communities. Inserted once
- * into `launch_venues` (rows with no project) by the migration that creates
- * the table. Frozen from then on: editing it changes fresh databases only, so
- * a change to the catalog is a new migration.
+ * directories, review sites, deal marketplaces and communities. Upserted into
+ * `launch_venues` (rows with no project) by `LaunchVenueSeeder` on every boot,
+ * so adding or editing a venue is a change to this file, no migration.
+ * Removing one does not delete its row: retire it by hand.
  *
  * `url` is where to start: the submit page when it is known, the homepage
  * otherwise. `tags` say which projects a venue suits (all of them must match
@@ -230,6 +230,8 @@ return [
     ['key' => 'glassdoor.com', 'name' => 'Glassdoor', 'url' => 'https://glassdoor.com', 'kind' => 'directory'],
     ['key' => 'flipbytes.com', 'name' => 'Flip Bytes', 'url' => 'https://flipbytes.com', 'kind' => 'directory', 'tags' => ['ai']],
     ['key' => 'wellfound.com', 'name' => 'AngelList (Wellfound)', 'url' => 'https://wellfound.com', 'kind' => 'launch_platform', 'tags' => ['software']],
+    ['key' => 'launchsaga.com', 'name' => 'LaunchSaga', 'url' => 'https://launchsaga.com', 'kind' => 'launch_platform', 'tags' => ['software'], 'price_note' => 'Free'],
+    ['key' => 'sitepatent.com', 'name' => 'SitePatent', 'url' => 'https://sitepatent.com', 'kind' => 'launch_platform', 'tags' => ['software']],
     ['key' => 'crowdreviews.com', 'name' => 'CrowdReviews', 'url' => 'https://crowdreviews.com', 'kind' => 'directory'],
     ['key' => 'dokeyai.com', 'name' => 'Dokey AI', 'url' => 'https://dokeyai.com', 'kind' => 'directory', 'tags' => ['ai']],
     ['key' => 'aitooltracker.com', 'name' => 'AI Tool Tracker', 'url' => 'https://aitooltracker.com', 'kind' => 'directory', 'tags' => ['ai']],

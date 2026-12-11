@@ -88,10 +88,9 @@ return new class extends Migration
             $table->text('launch_kit')->nullable();
         });
 
-        // The catalog, inserted once. The file stays because a fresh database
-        // (a new install, the test suite) runs this again; change the catalog
-        // with a new migration, never by editing the file, or installs that
-        // already ran this one would never see the change.
+        // The catalog, so a fresh database (the test suite) has it without
+        // seeding. Later changes to the file reach existing installs through
+        // `LaunchVenueSeeder`, run on every boot.
         $now = now();
         /** @var list<array{key: string, name: string, url: string, kind: string, tags?: list<string>, is_paid?: bool, price_note?: string, cooldown_days?: int, rules?: string}> $catalog */
         $catalog = require database_path('data/launch-venues.php');

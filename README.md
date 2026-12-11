@@ -56,6 +56,20 @@ unlimited mailboxes, unlimited leads, your data on your own machine.
 
 ---
 
+## Screenshots
+
+| | |
+| --- | --- |
+| <img src="docs/public/screenshots/01-dashboard.png" alt="Dashboard: what needs you today"> | <img src="docs/public/screenshots/02-leads.png" alt="Leads: companies found and why they fit"> |
+| <img src="docs/public/screenshots/03-targets.png" alt="Target profiles"> | <img src="docs/public/screenshots/04-campaigns.png" alt="Email campaigns and their results"> |
+| <img src="docs/public/screenshots/05-campaign-sequence.png" alt="A personalised email sequence"> | <img src="docs/public/screenshots/06-inbox.png" alt="Inbox: replies sorted by where they stand"> |
+| <img src="docs/public/screenshots/07-insights.png" alt="Insights from Reddit and competitors"> | <img src="docs/public/screenshots/08-linkedin.png" alt="A LinkedIn post to approve"> |
+| <img src="docs/public/screenshots/09-x.png" alt="X posts"> | <img src="docs/public/screenshots/10-instagram.png" alt="Instagram posts"> |
+| <img src="docs/public/screenshots/11-reddit.png" alt="Reddit replies"> | <img src="docs/public/screenshots/12-seo.png" alt="SEO articles"> |
+| <img src="docs/public/screenshots/13-launch.png" alt="Launch venues to post on"> | <img src="docs/public/screenshots/15-ads.png" alt="Ads under a monthly budget"> |
+
+---
+
 ## Features
 
 - **Reads your site, not a form you fill in.** Product, audience, and the

@@ -49,6 +49,7 @@ it('lists the marketing pages and every published article', function () {
         $response->assertSee('<loc>'.route($name).'</loc>', escape: false);
     }
 
+    $response->assertSee('<loc>'.route('compare', 'instantly-vs-smartlead').'</loc>', escape: false);
     $response->assertSee(route('blog.show', [$article->id, 'live-post']), escape: false);
     $response->assertDontSee('still-a-draft');
     $response->assertDontSee((string) $foreign->id.'/someone');

@@ -10,7 +10,8 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 
 /**
- * eveil.cloud's sitemap. The marketing pages are a fixed list; the articles
+ * eveil.cloud's sitemap. The marketing pages are a fixed list, the
+ * comparison pages whatever `marketing/compare/` holds; the articles
  * come from the same `blog.project_id` settings row BlogController reads, at
  * the same canonical address the article page declares. A self-hosted
  * instance has no public site to offer a crawler, so it 404s like every
@@ -33,6 +34,12 @@ class SitemapController extends Controller
 
         foreach (self::MARKETING_ROUTES as $name) {
             $urls[] = ['loc' => route($name), 'lastmod' => null];
+        }
+
+        // Read off the directory, as the `compare` route does: a comparison
+        // page is a Blade file and nothing else, so there is no list to forget.
+        foreach (glob(resource_path('views/marketing/compare/*.blade.php')) ?: [] as $file) {
+            $urls[] = ['loc' => route('compare', basename($file, '.blade.php')), 'lastmod' => null];
         }
 
         $articles = Article::query()

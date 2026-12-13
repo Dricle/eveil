@@ -94,6 +94,19 @@ Route::get('/tools/deliverability-tester/{token}', [DeliverabilityTesterControll
 Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('/blog/{article}/{slug?}', [BlogController::class, 'show'])->whereNumber('article')->name('blog.show');
 
+// One Blade file per comparison in `marketing/compare/`, so adding a page is
+// adding a file. The pattern allows no dot or slash: the segment becomes a
+// view name, and must not be able to reach any other view.
+Route::get('/compare/{comparison}', function (string $comparison) {
+    if (config('eveil.edition') !== 'cloud') {
+        return response('', 302, ['Location' => '/app']);
+    }
+
+    abort_unless(view()->exists("marketing.compare.{$comparison}"), 404);
+
+    return view("marketing.compare.{$comparison}");
+})->where('comparison', '[a-z0-9-]+-vs-[a-z0-9-]+')->name('compare');
+
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 
 // A route rather than `public/robots.txt`, because the Sitemap line only

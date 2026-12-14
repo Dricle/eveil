@@ -106,7 +106,6 @@ Route::get('/compare/{comparison}', function (string $comparison) {
 
     abort_unless(view()->exists($view), 404);
 
-    /** @var view-string $view */
     return view($view);
 })->where('comparison', '[a-z0-9-]+-vs-[a-z0-9-]+')->name('compare');
 

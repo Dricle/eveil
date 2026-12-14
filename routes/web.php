@@ -102,9 +102,12 @@ Route::get('/compare/{comparison}', function (string $comparison) {
         return response('', 302, ['Location' => '/app']);
     }
 
-    abort_unless(view()->exists("marketing.compare.{$comparison}"), 404);
+    /** @var view-string $view */
+    $view = "marketing.compare.{$comparison}";
 
-    return view("marketing.compare.{$comparison}");
+    abort_unless(view()->exists($view), 404);
+
+    return view($view);
 })->where('comparison', '[a-z0-9-]+-vs-[a-z0-9-]+')->name('compare');
 
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');

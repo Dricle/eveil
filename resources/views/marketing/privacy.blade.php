@@ -4,16 +4,17 @@
 >
     <x-marketing-legal
         heading="Privacy policy"
-        meta="Last updated: 14/09/2026 · Controller: DRICLE LLP (OC453390), 5 Brayford Square, London E1 0SG, United Kingdom"
+        meta="Last updated: 17/12/2026 · Controller: DRICLE LLP (OC453390), 5 Brayford Square, London E1 0SG, United Kingdom"
     >
         <x-slot:toc>
             <a href="#collect" style="color:rgb(var(--m-ink)/.7);font-size:14px">1. What we collect</a>
             <a href="#prospects" style="color:rgb(var(--m-ink)/.7);font-size:14px">2. Prospect data</a>
             <a href="#mailboxes" style="color:rgb(var(--m-ink)/.7);font-size:14px">3. Mailbox credentials</a>
-            <a href="#ai" style="color:rgb(var(--m-ink)/.7);font-size:14px">4. AI processing</a>
-            <a href="#subprocessors" style="color:rgb(var(--m-ink)/.7);font-size:14px">5. Subprocessors</a>
-            <a href="#rights" style="color:rgb(var(--m-ink)/.7);font-size:14px">6. Your rights</a>
-            <a href="#selfhost" style="color:rgb(var(--m-ink)/.7);font-size:14px">7. Self-hosted instances</a>
+            <a href="#google" style="color:rgb(var(--m-ink)/.7);font-size:14px">4. Google user data</a>
+            <a href="#ai" style="color:rgb(var(--m-ink)/.7);font-size:14px">5. AI processing</a>
+            <a href="#subprocessors" style="color:rgb(var(--m-ink)/.7);font-size:14px">6. Subprocessors</a>
+            <a href="#rights" style="color:rgb(var(--m-ink)/.7);font-size:14px">7. Your rights</a>
+            <a href="#selfhost" style="color:rgb(var(--m-ink)/.7);font-size:14px">8. Self-hosted instances</a>
         </x-slot:toc>
 
         <h2 id="collect" class="legal-h2">1. What we collect</h2>
@@ -27,11 +28,18 @@
         <h2 id="mailboxes" class="legal-h2">3. Mailbox credentials</h2>
         <p class="legal-p">SMTP and IMAP credentials for the mailbox you connect are encrypted at rest with a dedicated encryption key, held separately from the key that protects sessions and cookies, so that rotating one never touches the other. Nobody at Eveil reads these credentials in the course of normal operation; they exist only for the application to send and read mail on your behalf. Message bodies fetched over IMAP are stored, not just their metadata, for the threads a campaign actually touches, so replies can be threaded and shown to you; they are cleared when the lead they belong to is erased.</p>
 
-        <h2 id="ai" class="legal-h2">4. AI processing</h2>
-        <p class="legal-p" style="margin-bottom:14px">The hosted edition's agents currently run on Anthropic's Claude models. Site content, target profile drafts, company and contact information, message drafts, LinkedIn, X and Bluesky post drafts, and public Reddit thread text are sent to Anthropic's API to be processed and are subject to Anthropic's own commercial API terms, under which API inputs are not used to train their models by default. If that changes, or if we add or switch providers, this section will say so before it takes effect.</p>
+        <h2 id="google" class="legal-h2">4. Google user data</h2>
+        <p class="legal-p" style="margin-bottom:14px">This section applies when you connect a Gmail or Google Workspace mailbox with "Connect with Google". Google then gives Eveil your name, your email address, and access to send and read mail in that mailbox. We never see your Google password. The access tokens Google issues are encrypted at rest the same way as mailbox credentials.</p>
+        <p class="legal-p" style="margin-bottom:14px"><strong>What we do with it.</strong> Eveil sends the outreach emails and answers you set up, from your own address. It reads new mail in your inbox to find replies and delivery failures for emails it sent. A reply to one of those emails is stored and shown to you, and pauses the follow-ups to that person. Any other mail is discarded as soon as it is checked: it is not stored and not sent to an AI provider. Eveil does not delete or change the mail in your mailbox.</p>
+        <p class="legal-p" style="margin-bottom:14px"><strong>Who it is shared with.</strong> The text of those replies is sent to Anthropic, our AI provider, to work out what the reply means, to help you answer it, and to suggest improvements to your own campaigns. It is stored on the infrastructure of our hosting provider. We do not sell Google user data, use it for advertising, or use it to train generalized AI models. Nobody at Eveil reads it unless you ask us to for support, or it is needed for security or to comply with the law.</p>
+        <p class="legal-p" style="margin-bottom:14px"><strong>Keeping and removing it.</strong> Deleting the mailbox in Eveil deletes its tokens. You can also withdraw access at any time from <a href="https://myaccount.google.com/connections" rel="noopener">your Google account</a>. Replies already stored are cleared when the lead they belong to is erased, as described in <a href="{{ route('data-retention') }}">Data retention</a>.</p>
+        <p class="legal-p">Eveil's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+        <h2 id="ai" class="legal-h2">5. AI processing</h2>
+        <p class="legal-p" style="margin-bottom:14px">The hosted edition's agents currently run on Anthropic's Claude models. Site content, target profile drafts, company and contact information, message drafts, replies to your outreach emails, LinkedIn, X and Bluesky post drafts, and public Reddit thread text are sent to Anthropic's API to be processed and are subject to Anthropic's own commercial API terms, under which API inputs are not used to train their models by default. If that changes, or if we add or switch providers, this section will say so before it takes effect.</p>
         <p class="legal-p">On a self-hosted instance, the operator supplies their own AI provider key and chooses the provider and model for each agent; nothing is sent to Eveil or to any provider we choose on the operator's behalf. Provider keys are encrypted at rest the same way mailbox credentials are.</p>
 
-        <h2 id="subprocessors" class="legal-h2">5. Subprocessors</h2>
+        <h2 id="subprocessors" class="legal-h2">6. Subprocessors</h2>
         <div style="border:1px solid rgb(var(--m-ink)/.1);border-radius:12px;overflow:hidden;margin-bottom:16px">
             <table style="width:100%;border-collapse:collapse;font-size:14.5px;text-align:left">
                 <thead>
@@ -42,7 +50,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08)">[Infrastructure host]</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">Application hosting and backups</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">[region]</td></tr>
+                    <tr><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08)">Hetzner</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">Application hosting and backups</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">Germany (EU)</td></tr>
                     <tr><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08)">Stripe</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">Payments, invoices, and saved payment methods. Card details are held by Stripe; Eveil stores only a customer and payment method reference</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">EU / US</td></tr>
                     <tr><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08)">Anthropic</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">AI agent inference (site analysis, targeting, writing, LinkedIn, X and Bluesky post drafting, Reddit reply drafting, reply handling)</td><td style="padding:13px 16px;border-top:1px solid rgb(var(--m-ink)/.08);color:rgb(var(--m-ink)/.62)">US</td></tr>
                 </tbody>
@@ -50,10 +58,10 @@
         </div>
         <p class="legal-p">Not listed because they are not third parties: the bundled search engine and page cache run as part of the Eveil infrastructure itself, not an outside vendor. Outreach mail is sent and read over the mailbox you connect, directly over SMTP and IMAP, with no relay in between.</p>
 
-        <h2 id="rights" class="legal-h2">6. Your rights</h2>
+        <h2 id="rights" class="legal-h2">7. Your rights</h2>
         <p class="legal-p">Where applicable law grants them, you have the right to access, rectify, erase, or port your personal data, and to object to how it is processed. Send a request to <a href="mailto:privacy@eveil.cloud">privacy@eveil.cloud</a>; we respond within the deadline your law sets (for example, one month under the GDPR, extendable once for complex requests). If you are not satisfied with our response, you may complain to your local data protection supervisory authority; for a request concerning us as controller, that is the UK Information Commissioner's Office.</p>
 
-        <h2 id="selfhost" class="legal-h2">7. Self-hosted instances</h2>
+        <h2 id="selfhost" class="legal-h2">8. Self-hosted instances</h2>
         <p class="legal-p" style="margin-bottom:40px">This policy covers the eveil.cloud hosted service only. If you run the AGPL-3.0 source on your own infrastructure instead, none of your instance's data passes through us: you are the controller for everything it stores, and this policy does not apply to it.</p>
 
         <x-slot:links>

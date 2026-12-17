@@ -17,6 +17,9 @@ use Throwable;
  * PEEK on purpose: fetching with `BODY[]` sets `\Seen`, which would silently
  * mark the user's own mail as read in their own inbox. Nobody would forgive
  * that, and it is one word.
+ *
+ * The one door to incoming mail for the rest of the app: a mailbox connected
+ * with Microsoft has no IMAP login and is handed to `GraphMailbox` from here.
  */
 class ImapClient
 {
@@ -34,6 +37,10 @@ class ImapClient
      */
     public function fetchSince(EmailAccount $account, ?int $lastUid): array
     {
+        if ($account->usesMicrosoft()) {
+            return app(GraphMailbox::class)->fetchSince($account, $lastUid);
+        }
+
         $socket = $this->connect($account);
 
         try {
@@ -82,6 +89,10 @@ class ImapClient
      */
     public function fetchByMessageId(EmailAccount $account, string $messageId): ?InboundMail
     {
+        if ($account->usesMicrosoft()) {
+            return app(GraphMailbox::class)->fetchByMessageId($account, $messageId);
+        }
+
         $socket = $this->connect($account);
 
         try {
@@ -172,31 +183,7 @@ class ImapClient
     {
         $raw = $this->command($socket, 'a4', 'UID FETCH '.$uid.' (BODY.PEEK[])');
 
-        $headers = MailParser::headers($raw);
-        $messageId = $headers['message-id'] ?? null;
-
-        // Nothing to attribute a reply with, and nothing to deduplicate on:
-        // a mail with no Message-ID cannot be answered or recorded safely.
-        if ($messageId === null) {
-            return null;
-        }
-
-        return new InboundMail(
-            uid: $uid,
-            messageId: mb_trim($messageId, '<> '),
-            // `References` is the fallback because some clients drop
-            // `In-Reply-To` on a reply-all or a forward-then-reply.
-            inReplyTo: MailParser::firstReference($headers),
-            referenceIds: MailParser::referenceIds($headers),
-            from: MailParser::address($headers['from'] ?? ''),
-            subject: $headers['subject'] ?? '(no subject)',
-            body: MailParser::body($raw),
-            rawSource: MailParser::stripFetchEnvelope($raw),
-            isAutoReply: MailParser::looksAutomatic($headers),
-            // A bounce is not an answer, and treating one as a reply would pause
-            // a sequence because a mail server said an address does not exist.
-            bounce: MailParser::deliveryStatus($raw),
-        );
+        return InboundMail::fromSource($uid, $raw);
     }
 
     /**

@@ -47,7 +47,7 @@ class MailboxTestController extends Controller
             return back()->withErrors(['test' => $problem]);
         }
 
-        $response = back()->with('status', 'The mailbox answered on both SMTP and IMAP, and a test message has been sent to it. Anything short of sending one would miss a provider that refuses this from address, which it only says after the message body is on the wire.');
+        $response = back()->with('status', 'The mailbox can both send and read, and a test message has been sent to it. Anything short of sending one would miss a provider that refuses this from address, which it only says after the message body is on the wire.');
 
         $warnings = $this->authenticationWarnings($authentication, $mailbox);
 

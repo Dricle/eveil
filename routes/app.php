@@ -28,6 +28,7 @@ use App\Http\Controllers\AppSettings\KnownHostController;
 use App\Http\Controllers\AppSettings\LimitController;
 use App\Http\Controllers\AppSettings\LinkedinCredentialsController;
 use App\Http\Controllers\AppSettings\LinkedinStatsCredentialsController;
+use App\Http\Controllers\AppSettings\MicrosoftMailCredentialsController;
 use App\Http\Controllers\AppSettings\ProviderController;
 use App\Http\Controllers\AppSettings\ProviderTestController;
 use App\Http\Controllers\AppSettings\RedditReplyExampleController;
@@ -93,6 +94,7 @@ use App\Http\Controllers\LinkedinStatsOAuthController;
 use App\Http\Controllers\MailboxController;
 use App\Http\Controllers\MailboxReactivateController;
 use App\Http\Controllers\MailboxTestController;
+use App\Http\Controllers\MicrosoftMailOAuthController;
 use App\Http\Controllers\OnboardingAnalysisController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OnboardingSearchController;
@@ -339,6 +341,8 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::post('mailboxes', [MailboxController::class, 'store'])->name('mailboxes.store');
             Route::get('mailboxes/google/connect', [GoogleMailOAuthController::class, 'redirect'])
                 ->name('mailboxes.google.connect');
+            Route::get('mailboxes/microsoft/connect', [MicrosoftMailOAuthController::class, 'redirect'])
+                ->name('mailboxes.microsoft.connect');
             Route::put('mailboxes/{mailbox}', [MailboxController::class, 'update'])->name('mailboxes.update');
             Route::delete('mailboxes/{mailbox}', [MailboxController::class, 'destroy'])->name('mailboxes.destroy');
             Route::post('mailboxes/{mailbox}/test', [MailboxTestController::class, 'store'])
@@ -851,6 +855,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             ->name('instagram.callback');
         Route::get('google/callback', [GoogleMailOAuthController::class, 'callback'])
             ->name('google.callback');
+        // Open to a guest: the Microsoft 365 admin approving Eveil for an
+        // organization lands here too. Connecting still needs a signed-in user.
+        Route::get('microsoft/callback', [MicrosoftMailOAuthController::class, 'callback'])
+            ->withoutMiddleware(['auth', 'verified'])
+            ->name('microsoft.callback');
     });
 
     /*
@@ -869,6 +878,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         Route::get('google', [GoogleMailCredentialsController::class, 'edit'])->name('google.edit');
         Route::put('google', [GoogleMailCredentialsController::class, 'update'])->name('google.update');
         Route::delete('google', [GoogleMailCredentialsController::class, 'destroy'])->name('google.destroy');
+
+        Route::get('microsoft', [MicrosoftMailCredentialsController::class, 'edit'])->name('microsoft.edit');
+        Route::put('microsoft', [MicrosoftMailCredentialsController::class, 'update'])->name('microsoft.update');
+        Route::delete('microsoft', [MicrosoftMailCredentialsController::class, 'destroy'])->name('microsoft.destroy');
 
         Route::get('linkedin', [LinkedinCredentialsController::class, 'edit'])->name('linkedin.edit');
         Route::put('linkedin', [LinkedinCredentialsController::class, 'update'])->name('linkedin.update');

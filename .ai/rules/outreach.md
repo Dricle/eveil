@@ -88,10 +88,15 @@ Deliverability here comes from what is already decided: ramp-up (7.3), daily cap
 
 Accepted cost: an empty box in the lemlist parity checklist. The answer is a documentation page stating the position plus an integration hook for a third-party service: never silence.
 
-## SMTP/IMAP always; Google OAuth is only a way to log in
-ADR-027, revised 2026-12-09. Mail always goes over the mailbox's own SMTP and IMAP servers. A mailbox logs in with a password, or, for Gmail and Workspace, with "Connect with Google": an OAuth access token over XOAUTH2 on the same servers (`MailboxLogin`, `GoogleMail`). Nothing else changes for an OAuth mailbox: same sender, same reader, same breakers.
+## SMTP/IMAP, except Microsoft over Graph; Google OAuth is only a way to log in
+ADR-027, revised 2026-12-09 and 2026-12-17. Mail goes over the mailbox's own SMTP and IMAP servers, with one exception below. A mailbox logs in with a password, or, for Gmail and Workspace, with "Connect with Google": an OAuth access token over XOAUTH2 on the same servers (`MailboxLogin`, `GoogleMail`). Nothing else changes for an OAuth mailbox: same sender, same reader, same breakers.
 
-Why it was reversed: production data showed connecting a mailbox is the step that decides whether a trial is used at all, and the app password (2-Step Verification first, then a page Google hides until it is on) is where non-technical users stopped. The cost accepted with it: Google's verification of the restricted `https://mail.google.com/` scope and its yearly CASA assessment, on the instance's own app (`platform_apps`, `PlatformAppKind::GoogleMail`, instance only, set in App Settings → Google). Microsoft is next, through Graph rather than SMTP, because SMTP AUTH is going away on M365 even with OAuth.
+Why it was reversed: production data showed connecting a mailbox is the step that decides whether a trial is used at all, and the app password (2-Step Verification first, then a page Google hides until it is on) is where non-technical users stopped. The cost accepted with it: Google's verification of the restricted `https://mail.google.com/` scope and its yearly CASA assessment, on the instance's own app (`platform_apps`, `PlatformAppKind::GoogleMail`, instance only, set in App Settings → Google).
+
+"Connect with Microsoft" (`MicrosoftMail` for the tokens, `GraphMailbox` for the mail) sends and reads over Graph, because SMTP AUTH is switched off on many M365 tenants and that blocks the whole protocol. It exchanges whole MIME messages, so `Sender` and `MailParser` are shared, and the rest of the app still calls `Sender` and `ImapClient`, which hand over when `usesMicrosoft()`. Three traps:
+- The stored Message-ID is the one Graph returns for the draft, not ours: Microsoft does not promise to keep it, and replies are attributed on it.
+- `last_inbound_uid` holds a Unix second for these mailboxes, not an IMAP UID. `ConnectOAuthMailbox` clears it when a mailbox changes side.
+- Microsoft's default policy does not let an employee approve an app that reads mail: their admin has to, through `adminConsentUrl()`. Never send `prompt=consent`, which locks employees out even after that approval.
 
 Every login goes through `MailboxLogin`: never build an `EsmtpTransport` or an IMAP `LOGIN` by hand elsewhere, or an OAuth mailbox silently logs in with a null password. Token refresh errors are worded for `SendFailure`: "authentication" for a revoked grant (the mailbox stops), anything else is retried.
 

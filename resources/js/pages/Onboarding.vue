@@ -47,6 +47,7 @@ const props = defineProps<{
     sample?: { step_id: number | null, messages: { lead: string, company: string | null, subject: string, body: string }[] } | null
     linkedin: { available: boolean, connected: boolean }
     canConnectGoogle: boolean
+    microsoftApprovalUrl: string | null
 }>()
 
 const page = usePage()
@@ -861,6 +862,7 @@ function showSample () {
             :projects="projects"
             :default-projects="page.props.currentProject ? [page.props.currentProject.id] : []"
             :can-connect-google="canConnectGoogle"
+            :microsoft-approval-url="microsoftApprovalUrl"
             @saved="toast.add({ title: 'Mailbox connected', description: 'Searching resumes on its own.', color: 'success' })"
         />
     </div>

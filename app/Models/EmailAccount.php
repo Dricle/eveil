@@ -22,8 +22,9 @@ use Illuminate\Support\Carbon;
 /**
  * A mailbox we send from and read replies out of, over plain SMTP/IMAP. It
  * logs in with a password, or, connected with Google, with an OAuth access
- * token over XOAUTH2 on the same SMTP/IMAP servers. The ORGANIZATION owns it: credentials, daily limit and signature
- * all live here. Which projects may send through it is granted separately, via
+ * token over XOAUTH2 on the same SMTP/IMAP servers. Connected with Microsoft,
+ * it goes over Graph instead (`GraphMailbox`). The ORGANIZATION owns it:
+ * credentials, daily limit and signature all live here. Which projects may send through it is granted separately, via
  * `projects()`: a mailbox reaches a project only when someone attaches it, so a
  * new project cannot quietly inherit the founder's personal address.
  *
@@ -59,7 +60,7 @@ use Illuminate\Support\Carbon;
  * @property int $imap_failures
  * @property Carbon|null $last_checked_at
  * @property Carbon|null $bounce_window_reset_at
- * @property int|null $last_inbound_uid
+ * @property int|null $last_inbound_uid The last mail read: an IMAP UID, or for Microsoft the second it was received
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -83,6 +84,14 @@ class EmailAccount extends Model
     public function usesGoogle(): bool
     {
         return $this->oauth_provider === 'google';
+    }
+
+    /**
+     * Connected with Microsoft: sent and read over Graph, never SMTP or IMAP.
+     */
+    public function usesMicrosoft(): bool
+    {
+        return $this->oauth_provider === 'microsoft';
     }
 
     /**

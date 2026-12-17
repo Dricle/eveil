@@ -4,6 +4,7 @@ namespace App\Services\Outreach;
 
 use App\Models\EmailAccount;
 use App\Models\Lead;
+use Illuminate\Http\Client\ConnectionException;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mime\Address;
@@ -83,7 +84,17 @@ class Sender
         }
 
         try {
+            if ($account->usesMicrosoft()) {
+                // Microsoft may put its own Message-ID on the mail, and the one
+                // it left with is the one a reply will name.
+                return app(GraphMailbox::class)->send($account, $mail) ?: $messageId;
+            }
+
             (new Mailer($this->transport($account)))->send($mail);
+        } catch (ConnectionException) {
+            // Its own message carries a duration in milliseconds, and "20550 ms"
+            // would read as a 550: a dead recipient, suppressed for good.
+            throw SendFailure::fromTransportError('The mail provider did not answer. It will be retried.');
         } catch (Throwable $e) {
             throw SendFailure::fromTransportError($e->getMessage());
         }

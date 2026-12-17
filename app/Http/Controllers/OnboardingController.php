@@ -21,6 +21,7 @@ use App\Models\Lead;
 use App\Models\Project;
 use App\Models\TargetProfile;
 use App\Services\Outreach\GoogleMail;
+use App\Services\Outreach\MicrosoftMail;
 use App\Support\CurrentProject;
 use App\Support\LinkedinCredentials;
 use Inertia\Inertia;
@@ -89,6 +90,7 @@ class OnboardingController extends Controller
             // Offered beside the channels when LinkedIn is on: without an
             // account the weekly posts are written and never leave the queue.
             'canConnectGoogle' => app(GoogleMail::class)->app() !== null,
+            'microsoftApprovalUrl' => app(MicrosoftMail::class)->adminConsentUrl(),
             'linkedin' => [
                 'available' => $linkedin->isConfigured(),
                 'connected' => $project->socialAccounts()->where('platform', SocialPlatform::Linkedin)->exists(),

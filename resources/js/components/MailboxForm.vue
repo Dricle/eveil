@@ -73,7 +73,8 @@ watch(() => props.open, (isOpen) => {
     }
 
     provider.value = null
-    showServers.value = false
+    // The two stored passwords change separately, so both have to be in sight.
+    showServers.value = props.mailbox !== null
     showOptions.value = props.mailbox !== null
     form.value = props.mailbox === null
         ? blank()
@@ -101,13 +102,14 @@ function pick (chosen: ProviderPreset | 'other') {
 
 // One address and one password are the whole login almost everywhere. The
 // fields that usually repeat them follow, until somebody gives them a value
-// of their own.
+// of their own. Only on a new mailbox: a stored login works, and an edit must
+// not change it by way of another field.
 type TextField = 'name' | 'from_email' | 'smtp_username' | 'smtp_password' | 'imap_username' | 'imap_password'
 
 function fill (field: TextField, value: string | number, followers: TextField[]) {
     const previous = form.value[field]
 
-    for (const name of [field, ...followers]) {
+    for (const name of props.mailbox ? [field] : [field, ...followers]) {
         if (form.value[name] === previous) {
             form.value[name] = String(value)
         }
@@ -330,7 +332,7 @@ function saved () {
                     <UFormField
                         v-show="!connectedWith"
                         class="sm:col-span-2"
-                        label="Password"
+                        :label="mailbox ? 'SMTP password' : 'Password'"
                         name="smtp_password"
                         :error="errors.smtp_password"
                     >
@@ -339,7 +341,7 @@ function saved () {
                             name="smtp_password"
                             type="password"
                             class="w-full"
-                            @update:model-value="fill('smtp_password', $event, form.smtp_username === form.imap_username ? ['imap_password'] : [])"
+                            @update:model-value="fill('smtp_password', $event, ['imap_password'])"
                         />
                         <template
                             v-if="mailbox || preset"
@@ -509,7 +511,7 @@ function saved () {
                         label="IMAP password"
                         name="imap_password"
                         :error="errors.imap_password"
-                        help="Only if it differs from the password above."
+                        :help="mailbox ? 'Leave blank to keep the stored one.' : 'Only if it differs from the password above.'"
                     >
                         <UInput
                             v-model="form.imap_password"

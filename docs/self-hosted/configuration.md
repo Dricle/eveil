@@ -54,12 +54,12 @@ Product-level tuning (AI model per agent, discovery budgets, crawl limits, verif
 
 ## Sending mailboxes
 
-Eveil sends only through mailboxes you connect (your own SMTP/IMAP, no OAuth). There is no shared ESP relay — connect one or more sender accounts from **Settings → Mailboxes** before launching a campaign. Presets fill in the host/port for Infomaniak, OVH, Gandi, Zoho, Gmail/Workspace and Microsoft 365, so you only need to supply the address and password.
+Eveil sends only through mailboxes you connect (your own SMTP/IMAP, or Microsoft's mail API). There is no shared ESP relay — connect one or more sender accounts from **Settings → Mailboxes** before launching a campaign. Presets fill in the host/port for Infomaniak, OVH, Gandi, Zoho, Gmail/Workspace and Microsoft 365, so you only need to supply the address and password.
 
 Two provider quirks the connection test names outright rather than a bare "authentication failed":
 
 - **Gmail and Workspace** need an **app password**, not the account password. A Workspace admin can disable app passwords org-wide, which shows up here as a refused connection.
-- **Microsoft 365** has SMTP AUTH switched off by default on most tenants — an admin has to turn it on per mailbox before Eveil can send through it.
+- **Microsoft 365** has SMTP AUTH switched off by default on most tenants — an admin has to turn it on per mailbox before Eveil can send through it with a password. Set up [Connect with Microsoft](#connecting-microsoft-365-and-outlook-optional) instead.
 
 ### Testing the whole loop against your own mailbox
 
@@ -91,6 +91,21 @@ Without it, Gmail and Workspace mailboxes connect with an app password, which wo
 6. Publish the app to **In production**. In "Testing", Google expires every connection after 7 days.
 
 `https://mail.google.com/` is a restricted scope. Until Google verifies the app, which includes a yearly third-party security assessment, users see a warning screen and the app is limited to 100 users. For a self-hosted instance used by one team, that is usually enough.
+
+## Connecting Microsoft 365 and Outlook (optional)
+
+Microsoft is closing password logins, so this is the reliable way to connect a Microsoft mailbox. It needs an app registration, one per instance:
+
+1. In the [Azure portal](https://portal.azure.com), open **App registrations** and click **New registration**. A personal Microsoft account has no directory to register an app in: sign up for Azure first, which creates one.
+2. Supported account types: **Any Entra ID Tenant + Personal Microsoft accounts**.
+3. Redirect URI, of type **Web**: `{APP_URL}/app/oauth/microsoft/callback`.
+4. Under **API permissions**, add these **delegated** Microsoft Graph permissions: `Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`, `openid`, `email` and `profile`.
+5. Under **Certificates & secrets**, create a client secret and copy its **Value**.
+6. Save the **Application (client) ID** and the secret in **App Settings → Microsoft** (superadmin only, encrypted, never sent back to the browser).
+
+The secret expires. Save a new one before that date, or every Microsoft mailbox stops.
+
+By default, an employee cannot approve an app that reads mail: their Microsoft 365 admin does it once for the company, with the approval link shown on the mailbox form.
 
 ## LinkedIn posting
 

@@ -12,6 +12,7 @@ import google from '@/routes/app-settings/google'
 import hosts from '@/routes/app-settings/hosts'
 import limits from '@/routes/app-settings/limits'
 import linkedin from '@/routes/app-settings/linkedin'
+import microsoft from '@/routes/app-settings/microsoft'
 import provider from '@/routes/app-settings/provider'
 import redditReplyExamples from '@/routes/app-settings/reddit-reply-examples'
 import sending from '@/routes/app-settings/sending'
@@ -32,6 +33,7 @@ const items = computed<NavigationMenuItem[]>(() =>
         },
         { label: 'Agents', icon: 'i-lucide-bot', to: relativeUrl(agents.index.url()) },
         { label: 'Google', icon: 'i-lucide-mail', to: relativeUrl(google.edit.url()) },
+        { label: 'Microsoft', icon: 'i-lucide-mail', to: relativeUrl(microsoft.edit.url()) },
         { label: 'LinkedIn', icon: 'i-lucide-share-2', to: relativeUrl(linkedin.edit.url()) },
         { label: 'Limits', icon: 'i-lucide-gauge', to: relativeUrl(limits.edit.url()) },
         { label: 'Sending', icon: 'i-lucide-send', to: relativeUrl(sending.edit.url()) },

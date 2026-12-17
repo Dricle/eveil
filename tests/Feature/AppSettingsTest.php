@@ -23,6 +23,7 @@ it('keeps every app setting away from an ordinary user', function (string $route
     'app-settings.hosts.index',
     'app-settings.billing.edit',
     'app-settings.google.edit',
+    'app-settings.microsoft.edit',
 ]);
 
 it('opens app settings for whoever runs the install', function (string $route, string $component) {
@@ -37,6 +38,7 @@ it('opens app settings for whoever runs the install', function (string $route, s
     ['app-settings.hosts.index', 'app-settings/Hosts'],
     ['app-settings.billing.edit', 'app-settings/Billing'],
     ['app-settings.google.edit', 'app-settings/Google'],
+    ['app-settings.microsoft.edit', 'app-settings/Microsoft'],
 ]);
 
 it('stores a provider key encrypted and never sends it back', function () {

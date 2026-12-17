@@ -16,10 +16,13 @@ const props = withDefaults(defineProps<{
     defaultProjects?: number[]
     /** The instance has a Google app: Gmail and Workspace can connect without an app password. */
     canConnectGoogle?: boolean
+    /** The instance has a Microsoft app: where a company's admin approves it. Null when it has none. */
+    microsoftApprovalUrl?: string | null
 }>(), {
     mailbox: null,
     defaultProjects: () => [],
-    canConnectGoogle: false
+    canConnectGoogle: false,
+    microsoftApprovalUrl: null
 })
 
 const emit = defineEmits<{ 'update:open': [value: boolean], 'saved': [] }>()
@@ -108,16 +111,19 @@ function note () {
     return PROVIDER_PRESETS.find(item => item.label === preset.value)?.note
 }
 
-// A real redirect to Google, so a plain link. From the onboarding, the
-// callback brings the run back there.
-const googleConnectUrl = computed(() => mailboxRoutes.google.connect.url(
-    { project: page.props.currentProject!.slug },
-    page.component === 'Onboarding' ? { query: { onboarding: 1 } } : undefined
-))
+// A real redirect to Google or Microsoft, so a plain link. From the
+// onboarding, the callback brings the run back there.
+function connectUrl (provider: 'google' | 'microsoft') {
+    return mailboxRoutes[provider].connect.url(
+        { project: page.props.currentProject!.slug },
+        page.component === 'Onboarding' ? { query: { onboarding: 1 } } : undefined
+    )
+}
 
 // Its servers are fixed and it has no password: only the sending details are
 // worth showing. The fields stay in the form, hidden, so a save still sends them.
-const connectedWithGoogle = computed(() => props.mailbox?.connected_with === 'google')
+const PROVIDER_NAMES = { google: 'Google', microsoft: 'Microsoft' }
+const connectedWith = computed(() => props.mailbox?.connected_with ? PROVIDER_NAMES[props.mailbox.connected_with] : null)
 
 function saved () {
     emit('update:open', false)
@@ -129,7 +135,7 @@ function saved () {
     <UModal
         :open="open"
         :title="mailbox ? 'Edit mailbox' : 'Connect a mailbox'"
-        description="SMTP for sending, IMAP for reading replies, with a mailbox password, an app password where the provider requires one, or your Google account."
+        description="SMTP for sending, IMAP for reading replies, with a mailbox password, an app password where the provider requires one, or your Google or Microsoft account."
         :ui="{ content: 'max-w-2xl' }"
         @update:open="emit('update:open', $event)"
     >
@@ -152,20 +158,47 @@ function saved () {
                         icon="i-lucide-log-in"
                         label="Connect with Google"
                         external
-                        :href="googleConnectUrl"
+                        :href="connectUrl('google')"
                     />
                 </div>
 
+                <div
+                    v-if="!mailbox && microsoftApprovalUrl"
+                    class="space-y-2 rounded-lg p-3 ring ring-default"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <p class="min-w-0 flex-1 text-sm">
+                            <span class="font-medium">Microsoft 365 or Outlook?</span>
+                            <span class="text-muted"> Connect with your Microsoft account, no password needed.</span>
+                        </p>
+                        <UButton
+                            icon="i-lucide-log-in"
+                            label="Connect with Microsoft"
+                            external
+                            :href="connectUrl('microsoft')"
+                        />
+                    </div>
+                    <p class="text-sm text-muted">
+                        If Microsoft asks for an admin's approval, send your Microsoft 365 admin
+                        <ULink
+                            :href="microsoftApprovalUrl"
+                            external
+                            target="_blank"
+                            class="text-primary underline"
+                        >this approval link</ULink>. They approve once, for the whole company.
+                    </p>
+                </div>
+
                 <UAlert
-                    v-if="connectedWithGoogle"
+                    v-if="connectedWith"
                     color="neutral"
                     variant="subtle"
                     icon="i-lucide-badge-check"
-                    description="Connected with Google: it logs in with your Google account, not a password. If Google stops accepting it, connect it with Google again."
+                    :description="`Connected with ${connectedWith}: it logs in with your ${connectedWith} account, not a password. If ${connectedWith} stops accepting it, connect it with ${connectedWith} again.`"
                 />
 
                 <UFormField
-                    v-show="!connectedWithGoogle"
+                    v-show="!connectedWith"
                     label="Provider"
                     name="preset"
                     help="Fills in the host names and ports. Skip it if your mail is somewhere else."
@@ -258,7 +291,7 @@ function saved () {
                 </div>
 
                 <div
-                    v-show="!connectedWithGoogle"
+                    v-show="!connectedWith"
                     class="grid gap-3 sm:grid-cols-4"
                 >
                     <UFormField
@@ -331,7 +364,7 @@ function saved () {
                 </div>
 
                 <div
-                    v-show="!connectedWithGoogle"
+                    v-show="!connectedWith"
                     class="grid gap-3 sm:grid-cols-4"
                 >
                     <UFormField

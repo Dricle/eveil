@@ -291,7 +291,7 @@ neither announces itself otherwise:
 - **No mailbox on this project.** Everything up to writing a sequence works, but
   a campaign will activate and then sit there. Settings → Mailboxes: plain SMTP
   and IMAP with presets for Infomaniak, OVH, Gandi, Zoho, Gmail and Microsoft 365,
-  or "Connect with Google" for Gmail and Workspace once the instance has a Google app — see [Configuration](https://docs.eveil.cloud/self-hosted/configuration) for the
+  or "Connect with Google" and "Connect with Microsoft" once the instance has their apps — see [Configuration](https://docs.eveil.cloud/self-hosted/configuration) for the
   Gmail/Workspace and Microsoft 365 connection quirks, and for testing the whole
   loop (search → sequence → send → reply) against your own mailbox before you
   point it at real leads.
@@ -345,7 +345,7 @@ holds the settled conventions and the traps somebody already walked into.
   not what this is for, and shared warm-up networks are increasingly a negative
   signal to Google and Microsoft.
 - **No sending relay.** Mail leaves from your own mailbox over its own SMTP, logged
-  in with a password or, for Gmail and Workspace, with your Google account.
+  in with a password or your Google account, or through Microsoft for Outlook.
 - **No unsubscribe link.** Nobody subscribed to anything, so an unsubscribe
   button contradicts a hand-written message. The opt-out is a sentence in the
   body, and a reply asking to stop suppresses the address immediately.

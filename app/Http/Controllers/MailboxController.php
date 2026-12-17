@@ -7,6 +7,7 @@ use App\Http\Resources\MailboxResource;
 use App\Http\Resources\ProjectResource;
 use App\Models\EmailAccount;
 use App\Services\Outreach\GoogleMail;
+use App\Services\Outreach\MicrosoftMail;
 use App\Support\CurrentProject;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,7 @@ class MailboxController extends Controller
             // every mail to one address looks exactly like outreach working.
             'redirectTo' => config('eveil.outreach.redirect_to'),
             'canConnectGoogle' => app(GoogleMail::class)->app() !== null,
+            'microsoftApprovalUrl' => app(MicrosoftMail::class)->adminConsentUrl(),
         ]);
     }
 

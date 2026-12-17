@@ -28,4 +28,36 @@ class InboundMail
         /** Set when the mail is a delivery failure rather than an answer. */
         public readonly ?BounceReport $bounce = null,
     ) {}
+
+    /**
+     * Read out of a raw message, IMAP's own wrapper included or not.
+     */
+    public static function fromSource(int $uid, string $raw): ?self
+    {
+        $headers = MailParser::headers($raw);
+        $messageId = $headers['message-id'] ?? null;
+
+        // Nothing to attribute a reply with, and nothing to deduplicate on:
+        // a mail with no Message-ID cannot be answered or recorded safely.
+        if ($messageId === null) {
+            return null;
+        }
+
+        return new self(
+            uid: $uid,
+            messageId: mb_trim($messageId, '<> '),
+            // `References` is the fallback because some clients drop
+            // `In-Reply-To` on a reply-all or a forward-then-reply.
+            inReplyTo: MailParser::firstReference($headers),
+            referenceIds: MailParser::referenceIds($headers),
+            from: MailParser::address($headers['from'] ?? ''),
+            subject: $headers['subject'] ?? '(no subject)',
+            body: MailParser::body($raw),
+            rawSource: MailParser::stripFetchEnvelope($raw),
+            isAutoReply: MailParser::looksAutomatic($headers),
+            // A bounce is not an answer, and treating one as a reply would pause
+            // a sequence because a mail server said an address does not exist.
+            bounce: MailParser::deliveryStatus($raw),
+        );
+    }
 }

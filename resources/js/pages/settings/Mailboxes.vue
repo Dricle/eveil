@@ -17,6 +17,7 @@ defineProps<{
     projects: Project[]
     redirectTo: string | null
     canConnectGoogle: boolean
+    microsoftApprovalUrl: string | null
 }>()
 
 const page = usePage()
@@ -206,6 +207,7 @@ function verdict (mailbox: Mailbox) {
     <MailboxForm
         v-model:open="creating"
         :can-connect-google="canConnectGoogle"
+        :microsoft-approval-url="microsoftApprovalUrl"
         :mailbox="editing"
         :projects="projects"
     />

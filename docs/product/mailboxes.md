@@ -1,6 +1,6 @@
 # Connecting a mailbox
 
-Eveil sends only through mailboxes you connect, over your own SMTP, and reads the replies back over IMAP. There is no shared sending relay. A mailbox belongs to your organization: each project you tick may send through it.
+Eveil sends only through mailboxes you connect, over your own SMTP, and reads the replies back over IMAP. Microsoft mailboxes go through Microsoft's own mail API instead. There is no shared sending relay. A mailbox belongs to your organization: each project you tick may send through it.
 
 ## Gmail and Google Workspace: connect with Google
 
@@ -9,6 +9,20 @@ The fastest way. In **Connect a mailbox**, click **Connect with Google**, pick y
 On a Workspace account, an admin can block apps Google has not verified yet. If Google refuses, use an app password instead (below), or ask your admin to allow Eveil.
 
 The button only appears when the instance has a Google app set up. Otherwise, use an app password.
+
+## Microsoft 365 and Outlook: connect with Microsoft
+
+In **Connect a mailbox**, click **Connect with Microsoft**, pick your account and accept. This is the way to connect a Microsoft mailbox: Microsoft is closing password logins.
+
+On a company account, Microsoft usually asks for an admin's approval before an app may read mail. If you see that screen:
+
+1. Copy the **approval link** shown under the button and send it to your Microsoft 365 admin.
+2. They open it, sign in and accept. It is done once, for the whole company.
+3. Click **Connect with Microsoft** again.
+
+If you are the admin yourself, you can accept directly. A personal Outlook.com or Hotmail account needs no approval.
+
+The button only appears when the instance has a Microsoft app set up.
 
 ## Step by step
 
@@ -47,7 +61,7 @@ For opt-outs, bounces and the suppression list, see [What you are responsible fo
 ## If the test fails
 
 - **Gmail and Workspace:** use an app password. A Workspace admin can disable app passwords for the whole organization, which shows up as a refused connection.
-- **Microsoft 365:** SMTP AUTH is switched off by default on most tenants. An admin has to turn it on for that mailbox.
+- **Microsoft 365:** use **Connect with Microsoft**. With a password, SMTP AUTH is switched off by default on most tenants, and an admin has to turn it on for that mailbox.
 
 ## If a mailbox stops sending
 

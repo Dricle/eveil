@@ -16,8 +16,8 @@ export type Mailbox = {
     imap_port: number
     imap_username: string
     imap_encryption: string | null
-    /** How it logs in when not with a password: 'google', or null. */
-    connected_with: 'google' | null
+    /** How it logs in when not with a password: 'google', 'microsoft', or null. */
+    connected_with: 'google' | 'microsoft' | null
     signature: string | null
     daily_limit: number
     /** Null means this mailbox uses the instance default. */
@@ -113,6 +113,6 @@ export const PROVIDER_PRESETS = [
         imap_host: 'outlook.office365.com',
         imap_port: 993,
         imap_encryption: 'tls',
-        note: 'SMTP AUTH is off by default on most tenants; an admin enables it per mailbox in the Exchange admin center. Microsoft has announced its removal for 2027.'
+        note: 'Use "Connect with Microsoft" if you see it above: Microsoft is closing password logins. With a password, an admin has to turn SMTP AUTH on for the mailbox first.'
     }
 ] as const

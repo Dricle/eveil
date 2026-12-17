@@ -3,6 +3,7 @@
 namespace App\Services\Outreach;
 
 use App\Models\EmailAccount;
+use Illuminate\Http\Client\ConnectionException;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 use Symfony\Component\Mime\Address;
@@ -40,7 +41,40 @@ class MailboxTester
      */
     public function test(EmailAccount $account): ?string
     {
+        if ($account->usesMicrosoft()) {
+            return $this->testMicrosoft($account);
+        }
+
         return $this->testSmtp($account) ?? $this->testImap($account);
+    }
+
+    /**
+     * Both halves over Graph. No `explain()`: `GraphMailbox` already words its
+     * failures for whoever has to fix them.
+     */
+    private function testMicrosoft(EmailAccount $account): ?string
+    {
+        $graph = app(GraphMailbox::class);
+
+        try {
+            $graph->send($account, $this->message($account));
+            $graph->fetchSince($account, now()->getTimestamp());
+
+            return null;
+        } catch (ConnectionException) {
+            return 'Microsoft did not answer. Try again in a moment.';
+        } catch (Throwable $e) {
+            return $e->getMessage();
+        }
+    }
+
+    private function message(EmailAccount $account): Email
+    {
+        return (new Email)
+            ->from(new Address($account->from_email, $account->from_name))
+            ->to($account->from_email)
+            ->subject('Eveil: connection test')
+            ->text("This mailbox is correctly configured in Eveil.\n\nNothing else was sent, and this message went to nobody but you.");
     }
 
     public function testSmtp(EmailAccount $account): ?string
@@ -74,13 +108,7 @@ class MailboxTester
             //
             // Addressed to itself, so nothing reaches anybody else and the
             // arrival is its own proof that the mailbox really sends.
-            (new Mailer($transport))->send(
-                (new Email)
-                    ->from(new Address($account->from_email, $account->from_name))
-                    ->to($account->from_email)
-                    ->subject('Eveil: connection test')
-                    ->text("This mailbox is correctly configured in Eveil.\n\nNothing else was sent, and this message went to nobody but you.")
-            );
+            (new Mailer($transport))->send($this->message($account));
 
             return null;
         } catch (Throwable $e) {

@@ -306,6 +306,34 @@ it('leaves a second cut by a full page to the next read, so no reply is skipped'
         ->and(end($mails)->uid)->toBe(strtotime('2026-12-17 11:00:00 UTC'));
 });
 
+it('reads a whole second when it holds more mail than one page', function () {
+    $mail = fn (int $n): array => ['id' => "m{$n}", 'receivedDateTime' => '2026-12-17T11:00:00Z'];
+    Http::fake([
+        MAIL_GRAPH.'/mailFolders/inbox/messages*' => fn (Request $request) => Http::response([
+            'value' => array_map($mail, range(1, min(60, (int) $request->data()['$top']))),
+        ]),
+        MAIL_GRAPH.'/messages/*' => Http::response("Message-ID: <a@example.test>\r\n\r\nHi"),
+    ]);
+
+    expect(app(ImapClient::class)->fetchSince(outlookMailbox(), 1))->toHaveCount(60);
+});
+
+it('moves past a second only with its last mail, so a worker stopping in between loses nothing', function () {
+    $second = strtotime('2026-12-17 11:00:00 UTC');
+    Http::fake([
+        MAIL_GRAPH.'/mailFolders/inbox/messages*' => Http::response(['value' => [
+            ['id' => 'm1', 'receivedDateTime' => '2026-12-17T11:00:00Z'],
+            ['id' => 'm2', 'receivedDateTime' => '2026-12-17T11:00:00Z'],
+            ['id' => 'm3', 'receivedDateTime' => '2026-12-17T11:00:05Z'],
+        ]]),
+        MAIL_GRAPH.'/messages/*' => Http::response("Message-ID: <a@example.test>\r\n\r\nHi"),
+    ]);
+
+    $mails = app(ImapClient::class)->fetchSince(outlookMailbox(), 1);
+
+    expect(array_column($mails, 'uid'))->toBe([$second - 1, $second, $second + 5]);
+});
+
 it('finds one named mail again', function () {
     Http::fake([
         MAIL_GRAPH.'/messages/m1/$value' => Http::response("Message-ID: <a@example.test>\r\n\r\nHi"),

@@ -30,6 +30,14 @@ class InboundMail
     ) {}
 
     /**
+     * The same mail, leaving the reading cursor somewhere else.
+     */
+    public function withUid(int $uid): self
+    {
+        return new self(...[...get_object_vars($this), 'uid' => $uid]);
+    }
+
+    /**
      * Read out of a raw message, IMAP's own wrapper included or not.
      */
     public static function fromSource(int $uid, string $raw): ?self

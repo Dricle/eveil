@@ -6,6 +6,7 @@ use App\Models\EmailAccount;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Symfony\Component\Mime\Email;
@@ -27,6 +28,9 @@ class GraphMailbox
 
     /** Never read the whole mailbox at once, same as `ImapClient`. */
     private const MAX_PER_FETCH = 50;
+
+    /** The most Graph lists in one call, for the rare second holding more than a page. */
+    private const MAX_PER_SECOND = 1000;
 
     /**
      * A mail is only read once it is this old. The cursor is a second, and a
@@ -80,30 +84,53 @@ class GraphMailbox
         try {
             $from = $cursor === null ? ($account->created_at ?? now()) : Carbon::createFromTimestamp($cursor + 1);
 
-            $found = $this->checked($this->graph($account)->get(self::BASE.'/mailFolders/inbox/messages', [
-                '$filter' => 'receivedDateTime ge '.$this->date($from).' and receivedDateTime lt '.$this->date(now()->subSeconds(self::SETTLE_SECONDS)),
-                '$orderby' => 'receivedDateTime asc',
-                '$select' => 'id,receivedDateTime',
-                '$top' => self::MAX_PER_FETCH,
-            ]))->collect('value')->map(fn (array $message): array => [
-                'id' => (string) $message['id'],
-                'second' => Carbon::parse($message['receivedDateTime'])->getTimestamp(),
-            ]);
+            $found = $this->received($account, $from, now()->subSeconds(self::SETTLE_SECONDS), self::MAX_PER_FETCH);
 
             // A full page may stop in the middle of a second, and the cursor
-            // would skip the rest of it: that second waits for the next page.
-            if ($found->count() >= self::MAX_PER_FETCH && $found->first()['second'] !== $found->last()['second']) {
-                $found = $found->where('second', '!=', $found->last()['second']);
+            // would skip the rest of it. That second waits for the next read,
+            // or is read whole when it fills the page on its own.
+            if ($found->count() >= self::MAX_PER_FETCH) {
+                $last = $found->last()['second'];
+
+                $found = $found->first()['second'] === $last
+                    ? $this->received($account, Carbon::createFromTimestamp($last), Carbon::createFromTimestamp($last + 1), self::MAX_PER_SECOND)
+                    : $found->where('second', '!=', $last);
             }
 
-            return $found
+            $mails = $found
                 ->map(fn (array $message): ?InboundMail => $this->read($account, $message['id'], $message['second']))
                 ->filter()
-                ->values()
+                ->values();
+
+            // The caller saves the cursor after each mail. Only the last one of
+            // a second may move it past that second: were the worker to stop
+            // before, the others are read again rather than lost.
+            return $mails
+                ->map(fn (InboundMail $mail, int $index): InboundMail => $mails->get($index + 1)?->uid === $mail->uid
+                    ? $mail->withUid($mail->uid - 1)
+                    : $mail)
                 ->all();
         } catch (Throwable $e) {
             throw new ImapFailure($e->getMessage());
         }
+    }
+
+    /**
+     * What the inbox received in a span of time, oldest first.
+     *
+     * @return Collection<int, array{id: string, second: int}>
+     */
+    private function received(EmailAccount $account, \DateTimeInterface $from, \DateTimeInterface $until, int $limit): Collection
+    {
+        return $this->checked($this->graph($account)->get(self::BASE.'/mailFolders/inbox/messages', [
+            '$filter' => 'receivedDateTime ge '.$this->date($from).' and receivedDateTime lt '.$this->date($until),
+            '$orderby' => 'receivedDateTime asc',
+            '$select' => 'id,receivedDateTime',
+            '$top' => $limit,
+        ]))->collect('value')->map(fn (array $message): array => [
+            'id' => (string) $message['id'],
+            'second' => Carbon::parse($message['receivedDateTime'])->getTimestamp(),
+        ])->values();
     }
 
     /**

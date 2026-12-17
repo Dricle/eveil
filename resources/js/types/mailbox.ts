@@ -38,13 +38,47 @@ export type Mailbox = {
     projects: number[]
 }
 
+export type ProviderPreset = {
+    label: string
+    smtp_host: string
+    smtp_port: number
+    smtp_encryption: string
+    imap_host: string
+    imap_port: number
+    imap_encryption: string
+    /** The one sentence that decides whether the login works, shown under the password. */
+    note: string
+    /** Where to create the app password, when the provider wants one. */
+    url?: string
+}
+
 /**
- * Host and port pairs for the providers this app's users actually have, plus
- * the one sentence each that decides whether a setup works. The Google and
- * Microsoft notes are the expensive ones: plain SMTP is off by default on both,
- * and neither says so in a way anybody reads before typing their password.
+ * Host and port pairs for the providers this app's users actually have. The
+ * Google and Microsoft notes are the expensive ones: an account password is
+ * refused on both, and neither says so in a way anybody reads before typing it.
  */
-export const PROVIDER_PRESETS = [
+export const PROVIDER_PRESETS: ProviderPreset[] = [
+    {
+        label: 'Google',
+        smtp_host: 'smtp.gmail.com',
+        smtp_port: 587,
+        smtp_encryption: 'starttls',
+        imap_host: 'imap.gmail.com',
+        imap_port: 993,
+        imap_encryption: 'tls',
+        note: 'An app password, not your Google password.',
+        url: 'https://myaccount.google.com/apppasswords'
+    },
+    {
+        label: 'Microsoft',
+        smtp_host: 'smtp.office365.com',
+        smtp_port: 587,
+        smtp_encryption: 'starttls',
+        imap_host: 'outlook.office365.com',
+        imap_port: 993,
+        imap_encryption: 'tls',
+        note: 'Only works if your admin turned on SMTP AUTH for this mailbox.'
+    },
     {
         label: 'Infomaniak',
         smtp_host: 'mail.infomaniak.com',
@@ -53,7 +87,7 @@ export const PROVIDER_PRESETS = [
         imap_host: 'mail.infomaniak.com',
         imap_port: 993,
         imap_encryption: 'tls',
-        note: 'Log in with the full address. Works with the mailbox password.'
+        note: 'The mailbox password.'
     },
     {
         label: 'OVH',
@@ -63,7 +97,7 @@ export const PROVIDER_PRESETS = [
         imap_host: 'ssl0.ovh.net',
         imap_port: 993,
         imap_encryption: 'tls',
-        note: 'Log in with the full address, not the account reference.'
+        note: 'The mailbox password, not your OVH account password.'
     },
     {
         label: 'Gandi',
@@ -83,17 +117,7 @@ export const PROVIDER_PRESETS = [
         imap_host: 'imap.zoho.eu',
         imap_port: 993,
         imap_encryption: 'tls',
-        note: 'Use .com hosts if your account was created outside Europe. IMAP has to be enabled once under Mail settings.'
-    },
-    {
-        label: 'Gmail / Workspace',
-        smtp_host: 'smtp.gmail.com',
-        smtp_port: 587,
-        smtp_encryption: 'starttls',
-        imap_host: 'imap.gmail.com',
-        imap_port: 993,
-        imap_encryption: 'tls',
-        note: 'Needs an app password, not the account password: turn on 2-step verification first, then generate one. A Workspace admin can block app passwords for the whole organization.'
+        note: 'Turn on IMAP in Zoho Mail settings first. Account created outside Europe? Use the .com servers.'
     },
     {
         label: 'Fastmail',
@@ -103,16 +127,6 @@ export const PROVIDER_PRESETS = [
         imap_host: 'imap.fastmail.com',
         imap_port: 993,
         imap_encryption: 'tls',
-        note: 'Needs an app password with IMAP and SMTP access (Settings, Privacy & Security). The account password is refused.'
-    },
-    {
-        label: 'Microsoft 365',
-        smtp_host: 'smtp.office365.com',
-        smtp_port: 587,
-        smtp_encryption: 'starttls',
-        imap_host: 'outlook.office365.com',
-        imap_port: 993,
-        imap_encryption: 'tls',
-        note: 'Use "Connect with Microsoft" if you see it above: Microsoft is closing password logins. With a password, an admin has to turn SMTP AUTH on for the mailbox first.'
+        note: 'An app password with IMAP and SMTP access, not your account password.'
     }
-] as const
+]

@@ -4,31 +4,31 @@ Eveil sends only through mailboxes you connect, over your own SMTP, and reads th
 
 ## Gmail and Google Workspace: connect with Google
 
-The fastest way. In **Connect a mailbox**, click **Connect with Google**, pick your account and allow Eveil to send and read mail. No password, no app password: the mailbox is created, granted to the project you were in, and ready to test. If you revoke the access from your Google account, the mailbox stops and says so: connect it with Google again to resume.
+The fastest way. In **Connect a mailbox**, click the **Google** tile, pick your account and allow Eveil to send and read mail. No password, no app password: the mailbox is created, granted to the project you were in, and ready to test. If you revoke the access from your Google account, the mailbox stops and says so: connect it with Google again to resume.
 
 On a Workspace account, an admin can block apps Google has not verified yet. If Google refuses, use an app password instead (below), or ask your admin to allow Eveil.
 
-The button only appears when the instance has a Google app set up. Otherwise, use an app password.
+This needs a Google app set up on the instance. Without one, the **Google** tile asks for an app password.
 
 ## Microsoft 365 and Outlook: connect with Microsoft
 
-In **Connect a mailbox**, click **Connect with Microsoft**, pick your account and accept. This is the way to connect a Microsoft mailbox: Microsoft is closing password logins.
+In **Connect a mailbox**, click the **Microsoft** tile, pick your account and accept. This is the way to connect a Microsoft mailbox: Microsoft is closing password logins.
 
 On a company account, Microsoft usually asks for an admin's approval before an app may read mail. If you see that screen:
 
-1. Copy the **approval link** shown under the button and send it to your Microsoft 365 admin.
+1. Copy the **Microsoft admin approval link** shown under the tiles and send it to your Microsoft 365 admin.
 2. They open it, sign in and accept. It is done once, for the whole company.
-3. Click **Connect with Microsoft** again.
+3. Click the **Microsoft** tile again.
 
 If you are the admin yourself, you can accept directly. A personal Outlook.com or Hotmail account needs no approval.
 
-The button only appears when the instance has a Microsoft app set up.
+This needs a Microsoft app set up on the instance. Without one, the **Microsoft** tile asks for a password.
 
 ## Step by step
 
 1. Open **Settings → Mailboxes**, under the Connections group, and click **Connect a mailbox**.
-2. Pick your provider. Presets fill in the server and port for Infomaniak, OVH, Gandi, Zoho, Gmail and Google Workspace, and Microsoft 365. For any other provider, copy the SMTP and IMAP settings from its help pages.
-3. Enter your address and password. Gmail and Workspace need an **app password** instead of your account password: see [below](#gmail-and-google-workspace-creating-an-app-password) for how to create one.
+2. Pick your provider. Eveil fills in the servers for Google, Microsoft, Infomaniak, OVH, Gandi, Zoho and Fastmail. For any other provider, pick **Other** and copy the SMTP and IMAP settings from its help pages.
+3. Enter your name, address and password. If the login is not your address, or if IMAP has its own password, open **Server settings**. Gmail and Workspace need an **app password** instead of your account password: see [below](#gmail-and-google-workspace-creating-an-app-password) for how to create one.
 4. Tick the projects allowed to send through this mailbox, and save.
 5. Click **Test**. Eveil sends a real message to the address itself, and says exactly what to change if it fails. It also warns you if your domain has a missing or faulty SPF or DMARC record.
 
@@ -39,7 +39,7 @@ Google refuses your account password over SMTP and IMAP. Eveil needs an **app pa
 1. Turn on **2-Step Verification** at [myaccount.google.com/signinoptions/twosv](https://myaccount.google.com/signinoptions/twosv). App passwords only exist once it is on: before that, the page in the next step says the setting is not available.
 2. Open [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), type a name such as "Eveil", and click **Create**.
 3. Copy the 16-character code Google shows. It is shown only once.
-4. In Eveil, pick **Gmail / Workspace** as the provider, enter your full address, and paste the code, without its spaces, in both password fields, SMTP and IMAP.
+4. In Eveil, click **Use a Google app password** under the tiles, or the **Google** tile if you do not see it. Enter your full address and paste the code, without its spaces, as the password.
 
 On Google Workspace, an admin can turn app passwords off for the whole organization. If the page in step 2 is missing even with 2-Step Verification on, ask your admin.
 

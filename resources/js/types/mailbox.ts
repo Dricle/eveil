@@ -50,6 +50,8 @@ export type ProviderPreset = {
     note: string
     /** Where to create the app password, when the provider wants one. */
     url?: string
+    /** Runs on the user's own machine, so a cloud instance cannot reach it. */
+    selfHostedOnly?: boolean
 }
 
 /**
@@ -128,5 +130,16 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
         imap_port: 993,
         imap_encryption: 'tls',
         note: 'An app password with IMAP and SMTP access, not your account password.'
+    },
+    {
+        label: 'Proton Mail',
+        smtp_host: '127.0.0.1',
+        smtp_port: 1025,
+        smtp_encryption: 'starttls',
+        imap_host: '127.0.0.1',
+        imap_port: 1143,
+        imap_encryption: 'starttls',
+        note: 'Through Proton Mail Bridge, running: the password Bridge shows, not your Proton password. In Docker, set the host to the Bridge container name, or host.docker.internal.',
+        selfHostedOnly: true
     }
 ]

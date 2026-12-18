@@ -122,24 +122,13 @@ class MailboxTester
      */
     public function testImap(EmailAccount $account): ?string
     {
-        $encrypted = $account->imap_encryption !== null && $account->imap_encryption !== '';
-        $address = ($encrypted ? 'ssl://' : 'tcp://').$account->imap_host.':'.$account->imap_port;
-
-        $socket = @stream_socket_client($address, $errno, $errstr, self::TIMEOUT);
-
-        if ($socket === false) {
-            return 'IMAP: '.$this->explain($errstr, $account->imap_host, $account->imap_port, $account);
+        try {
+            $socket = app(MailboxLogin::class)->imapSocket($account, self::TIMEOUT);
+        } catch (Throwable $e) {
+            return 'IMAP: '.$this->explain($e->getMessage(), $account->imap_host, $account->imap_port, $account);
         }
 
-        stream_set_timeout($socket, self::TIMEOUT);
-
         try {
-            $greeting = (string) fgets($socket, 1024);
-
-            if (! str_starts_with($greeting, '* OK')) {
-                return 'IMAP: '.$this->explain($greeting, $account->imap_host, $account->imap_port, $account);
-            }
-
             fwrite($socket, 'a1 '.app(MailboxLogin::class)->imapCommand($account)."\r\n");
 
             $reply = '';

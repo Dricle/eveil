@@ -141,7 +141,7 @@ const connectedWith = computed(() => props.mailbox?.connected_with ? PROVIDER_NA
 // The providers that can connect with the account itself leave for its consent
 // screen. Every other tile opens the form.
 const tiles = computed(() => [
-    ...PROVIDER_PRESETS.map(item => ({
+    ...PROVIDER_PRESETS.filter(item => !item.selfHostedOnly || page.props.edition === 'self').map(item => ({
         label: item.label,
         hint: { Google: 'Gmail, Workspace', Microsoft: 'Outlook, 365' }[item.label],
         href: item.label === 'Google' && props.canConnectGoogle

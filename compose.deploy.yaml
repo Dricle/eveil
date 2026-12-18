@@ -30,6 +30,11 @@ services:
         ports:
             - '${APP_PORT:-80}:80'
         env_file: .env
+        # Lets a mailbox reach a mail bridge running on the Docker host, such
+        # as Proton Mail Bridge, as `host.docker.internal`. Linux has no such
+        # name otherwise.
+        extra_hosts:
+            - 'host.docker.internal:host-gateway'
         volumes:
             # The only writable state that is not in Postgres.
             - storage:/var/www/storage/app

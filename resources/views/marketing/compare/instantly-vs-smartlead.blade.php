@@ -5,7 +5,7 @@
         ['Contacts at entry', '1,000 uploaded contacts [1]', '2,000 contacts [2]'],
         ['Top self-serve plan', 'Light Speed: $358/month, 500,000 emails [1]', 'Unlimited Prime: $379/month, 500,000 sends [2]'],
         ['Mailboxes', '"Unlimited Email Accounts" [1]', '"All Smartlead plans include unlimited email accounts" [2]'],
-        ['Warm-up', '"Unlimited Email Warmup" [1], through a pool of "over 1,000,000+ real email accounts" [3]', 'Warm-up pool on every plan, in tiers (Foundation, Growth, Premium) [2], a "private warmup network" of "vetted senders" [4]'],
+        ['Warm-up', '"Unlimited Email Warmup" [1], through a pool of "over 1,000,000+ real email accounts" [3]', 'Warm-up pool in tiers: Foundation on Base, Growth on Pro, Premium on Unlimited [2], a "private warmup network" of "vetted senders" [4]'],
         ['Lead data', '"Database of 450M+ B2B Leads", sold as a separate credits plan or in bundles [1]', 'Verified prospect emails: $59/month add-on on Base and Pro, included on the Unlimited plans [2]'],
         ['Agency features', 'Agency bundle: $555/month, 500,000 emails [1]', 'Client workspaces: $29/month add-on per client, 3 included on Unlimited Prime [2]'],
         ['Buying mailboxes', 'Not listed on Instantly\'s pricing page [1]', 'SmartSenders add-on, mailboxes bought in-app [2]'],

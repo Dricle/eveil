@@ -70,7 +70,7 @@ it('reads the open roles off the job board a company links to, and judges it wit
 
     Http::fake([
         '*/robots.txt' => Http::response('', 404),
-        'boards-api.greenhouse.io/v1/boards/acme/jobs' => Http::response(['jobs' => [
+        'boards-api.greenhouse.io/v1/boards/acme/jobs*' => Http::response(['jobs' => [
             ['title' => 'Office Manager'], ['title' => 'First Account Executive'], ['title' => 'Office Manager'],
         ]]),
         'acme.test*' => Http::response(
@@ -94,6 +94,38 @@ it('reads the open roles off the job board a company links to, and judges it wit
     CompanyQualifier::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains((string) $prompt->prompt, 'First Account Executive'));
 });
 
+it('finds the profile\'s technologies in the company\'s job postings, and judges it with them', function () {
+    $project = Project::factory()->create();
+    $targetProfile = TargetProfile::factory()->for($project)->create(['criteria' => ['technologies' => ['PostgreSQL', 'Go', 'C++', 'Kafka']]]);
+    $run = DiscoveryRun::factory()->for($project)->create();
+
+    Http::fake([
+        '*/robots.txt' => Http::response('', 404),
+        'api.lever.co/v0/postings/acme*' => Http::response([
+            ['text' => 'Site Reliability Engineer', 'descriptionPlain' => 'You keep a good uptime.', 'lists' => [['text' => 'Stack', 'content' => '<li>PostgreSQL 16 &amp; C++</li>']]],
+        ]),
+        'acme.test*' => Http::response(
+            '<html><body><h1>Acme</h1><p>'.str_repeat('We run logistics software. ', 20).'</p>'
+            .'<a href="https://jobs.lever.co/acme">Jobs</a></body></html>',
+            200,
+            ['Content-Type' => 'text/html'],
+        ),
+    ]);
+
+    CompanyQualifier::fake([competitorExclusionVerdict()]);
+
+    $company = app(Qualifier::class)->qualify(
+        $targetProfile,
+        $run,
+        new Candidate(name: 'Acme', website: 'https://acme.test', source: 'web_search'),
+    );
+
+    // "Go" is not read into "good", and nothing names Kafka.
+    expect($company->facts['technologies_in_job_postings'])->toBe(['PostgreSQL', 'C++']);
+
+    CompanyQualifier::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains((string) $prompt->prompt, 'their own job postings name: PostgreSQL, C++'));
+});
+
 it('drops a company the qualifier places outside the profile\'s geography', function () {
     $project = Project::factory()->create();
     $targetProfile = TargetProfile::factory()->for($project)->create();
@@ -114,7 +146,8 @@ it('drops a company the qualifier places outside the profile\'s geography', func
 it('never guesses a job board the company does not link to', function () {
     Http::fake();
 
-    expect(app(JobBoards::class)->openRoles(['https://acme.test/careers', 'https://boards.greenhouse.io/embed/job_board?for=x']))->toBe([]);
+    expect(app(JobBoards::class)->read(['https://acme.test/careers', 'https://boards.greenhouse.io/embed/job_board?for=x'], ['PostgreSQL']))
+        ->toBe(['roles' => [], 'technologies' => []]);
 
     Http::assertNothingSent();
 });

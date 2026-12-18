@@ -113,6 +113,15 @@ class DiscoveryPlanner extends EveilAgent implements HasStructuredOutput
         market's own language, and aim them at the companies themselves rather than at
         directories. A query that mostly returns Tripadvisor or Yellow Pages is wasted.
 
+        When the profile is defined by a technology the company runs, especially one deep
+        in the stack that no homepage mentions, search for the traces a company leaves
+        when it uses it: its own careers pages and job ads naming the technology, its
+        engineering blog or conference talks about running it, its public docs, status
+        page or open-source repositories that depend on it. Name the technology in the
+        query together with words like careers, hiring, "we use" or "migrating to".
+        Never query the technology's vendor or its showcase pages: they list logos, not
+        companies you can qualify.
+
         Reddit (through Arctic Shift, a public mirror of Reddit's search) finds people
         publicly launching or discussing a product inside one specific community - the
         exact moment a founder is still choosing tooling and easiest to reach. You are

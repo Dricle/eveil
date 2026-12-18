@@ -27,7 +27,7 @@ This needs a Microsoft app set up on the instance. Without one, the **Microsoft*
 ## Step by step
 
 1. Open **Settings → Mailboxes**, under the Connections group, and click **Connect a mailbox**.
-2. Pick your provider. Eveil fills in the servers for Google, Microsoft, Infomaniak, OVH, Gandi, Zoho and Fastmail. For any other provider, pick **Other** and copy the SMTP and IMAP settings from its help pages.
+2. Pick your provider. Eveil fills in the servers for Google, Microsoft, Infomaniak, OVH, Gandi, Zoho and Fastmail, and on a self-hosted instance for Proton Mail (see [below](#proton-mail-through-bridge)). For any other provider, pick **Other** and copy the SMTP and IMAP settings from its help pages.
 3. Enter your name, address and password. If the login is not your address, or if IMAP has its own password, open **Server settings**. Gmail and Workspace need an **app password** instead of your account password: see [below](#gmail-and-google-workspace-creating-an-app-password) for how to create one.
 4. Tick the projects allowed to send through this mailbox, and save.
 5. Click **Test**. Eveil sends a real message to the address itself, and says exactly what to change if it fails. It also warns you if your domain has a missing or faulty SPF or DMARC record.
@@ -42,6 +42,19 @@ Google refuses your account password over SMTP and IMAP. Eveil needs an **app pa
 4. In Eveil, click **Use a Google app password** under the tiles, or the **Google** tile if you do not see it. Enter your full address and paste the code, without its spaces, as the password.
 
 On Google Workspace, an admin can turn app passwords off for the whole organization. If the page in step 2 is missing even with 2-Step Verification on, ask your admin.
+
+## Proton Mail through Bridge
+
+Proton Mail has no SMTP or IMAP server of its own: mail goes through [Proton Mail Bridge](https://proton.me/mail/bridge), which needs a paid Proton plan and runs on a machine you control. That is why the **Proton Mail** tile only appears on a self-hosted instance.
+
+1. Install Bridge, sign in, and keep it running. Eveil sends and reads replies only while it is.
+2. In Bridge, open the mailbox's configuration and copy the password it shows. This is the password Eveil needs, not your Proton password.
+3. In Eveil, pick **Proton Mail**, enter your address and paste that password. The ports (SMTP 1025, IMAP 1143, both STARTTLS) are filled in.
+4. Set the host, under **Server settings**:
+   - Eveil and Bridge on the same machine, outside Docker: keep `127.0.0.1`.
+   - Bridge on the machine running Docker: `host.docker.internal`. Bridge only listens on `127.0.0.1`, so forward its two ports to the Docker network, for example with `socat`.
+
+Bridge uses a self-signed certificate. Eveil accepts it only from `127.0.0.1`, `::1`, `localhost` and `host.docker.internal`, never from any other host.
 
 ## Deliverability guardrails
 

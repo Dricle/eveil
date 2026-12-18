@@ -137,26 +137,7 @@ class ImapClient
      */
     protected function connect(EmailAccount $account)
     {
-        $encrypted = $account->imap_encryption !== null && $account->imap_encryption !== '';
-        $address = ($encrypted ? 'ssl://' : 'tcp://').$account->imap_host.':'.$account->imap_port;
-
-        $socket = @stream_socket_client($address, $errno, $errstr, self::TIMEOUT);
-
-        if ($socket === false) {
-            throw new ImapFailure($errstr !== '' ? $errstr : 'Could not connect to '.$address);
-        }
-
-        stream_set_timeout($socket, self::TIMEOUT);
-
-        $greeting = (string) fgets($socket, 2048);
-
-        if (! str_starts_with($greeting, '* OK')) {
-            @fclose($socket);
-
-            throw new ImapFailure($greeting !== '' ? mb_trim($greeting) : 'Server closed the connection before greeting');
-        }
-
-        return $socket;
+        return app(MailboxLogin::class)->imapSocket($account, self::TIMEOUT);
     }
 
     /**

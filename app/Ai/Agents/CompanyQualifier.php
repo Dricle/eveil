@@ -81,6 +81,13 @@ class CompanyQualifier extends EveilAgent implements HasStructuredOutput
         online" link may lead to a reseller's shop; a search snippet is a cut sentence
         that may say something else in full. Never turn that into "they have a webshop".
 
+        When the profile lists technologies, treat running them as part of the fit and
+        ask for proof. A technology counts as used when the company's own page or its own
+        job postings name it as something it runs or hires for; it does not count when
+        it is only inferred from the trade, or named as something it sells against. Say
+        in the reason where it was named. When the technology is the point of the
+        profile and nothing shows it, score below 40.
+
         Fit first, then timing. The profile may list trigger signals: events that make a
         company worth writing to now (hiring for a role, a new location, a launch, a
         switch of tool, a complaint about the problem). Look for evidence of one in what
@@ -189,8 +196,10 @@ class CompanyQualifier extends EveilAgent implements HasStructuredOutput
         if ($this->page !== null) {
             $roles = $this->candidate->facts['open_roles'] ?? [];
             $hiring = $roles === [] ? '' : "\n\nRoles they are hiring for right now, from their own job board: ".implode('; ', $roles);
+            $stack = $this->candidate->facts['technologies_in_job_postings'] ?? [];
+            $stackLine = $stack === [] ? '' : "\n\nTechnologies from the profile that their own job postings name: ".implode(', ', $stack);
 
-            return "Company website ({$this->candidate->website}):\n".mb_substr($this->page->text, 0, 8_000).$hiring;
+            return "Company website ({$this->candidate->website}):\n".mb_substr($this->page->text, 0, 8_000).$hiring.$stackLine;
         }
 
         $facts = (string) json_encode($this->candidate->facts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

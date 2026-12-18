@@ -56,16 +56,23 @@ class Qualifier
             }
 
             // Read before the verdict, so the qualifier can weigh a hiring
-            // signal and the personaliser can open on it.
-            $roles = $this->jobBoards->openRoles($parsed->links);
+            // signal and the personaliser can open on it. The postings are
+            // also where a backend the profile asks for shows: no homepage
+            // names its database, the job ad for the person running it does.
+            $board = $this->jobBoards->read($parsed->links, $targetProfile->criteria['technologies'] ?? []);
 
-            if ($roles !== []) {
+            $facts = array_filter([
+                'open_roles' => $board['roles'],
+                'technologies_in_job_postings' => $board['technologies'],
+            ]);
+
+            if ($facts !== []) {
                 $candidate = new Candidate(
                     $candidate->name,
                     $candidate->website,
                     $candidate->source,
                     $candidate->sourceUrl,
-                    [...$candidate->facts, 'open_roles' => $roles],
+                    [...$candidate->facts, ...$facts],
                 );
             }
         }

@@ -139,7 +139,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
         imap_host: '127.0.0.1',
         imap_port: 1143,
         imap_encryption: 'starttls',
-        note: 'Through Proton Mail Bridge, running: the password Bridge shows, not your Proton password. In Docker, set the host to the Bridge container name, or host.docker.internal.',
+        note: 'Through Proton Mail Bridge, running: the password Bridge shows, not your Proton password. In Docker, set the host to host.docker.internal.',
         selfHostedOnly: true
     }
 ]

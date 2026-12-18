@@ -52,10 +52,9 @@ Proton Mail has no SMTP or IMAP server of its own: mail goes through [Proton Mai
 3. In Eveil, pick **Proton Mail**, enter your address and paste that password. The ports (SMTP 1025, IMAP 1143, both STARTTLS) are filled in.
 4. Set the host, under **Server settings**:
    - Eveil and Bridge on the same machine, outside Docker: keep `127.0.0.1`.
-   - Bridge in a container of the same Docker stack: the container's name, for example `protonmail-bridge`.
    - Bridge on the machine running Docker: `host.docker.internal`. Bridge only listens on `127.0.0.1`, so forward its two ports to the Docker network, for example with `socat`.
 
-Bridge uses a self-signed certificate. Eveil accepts it only from `127.0.0.1`, `localhost`, `host.docker.internal` and container names (a host name with no dot), never from a server on the internet.
+Bridge uses a self-signed certificate. Eveil accepts it only from `127.0.0.1`, `::1`, `localhost` and `host.docker.internal`, never from any other host.
 
 ## Deliverability guardrails
 

@@ -27,14 +27,13 @@ class MailboxLogin
     public function __construct(private GoogleMail $google) {}
 
     /**
-     * A name without a dot is a container on the same Docker network, such as
-     * a Bridge container beside the app: never a server on the internet.
+     * Named explicitly, never guessed from the spelling: a short name such as
+     * `mail` can resolve through a DNS search suffix to a remote server, which
+     * would then receive the login over an unchecked certificate.
      */
     public static function isLocalHost(string $host): bool
     {
-        $host = mb_strtolower(trim($host, '[]'));
-
-        return in_array($host, self::LOCAL_HOSTS, true) || ($host !== '' && ! str_contains($host, '.') && ! str_contains($host, ':'));
+        return in_array(mb_strtolower(trim($host, '[]')), self::LOCAL_HOSTS, true);
     }
 
     /**

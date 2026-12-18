@@ -86,13 +86,12 @@ class JobBoards
         $postings = $path === null ? $response->json() : $response->json($path);
         $postings = collect(is_array($postings) ? $postings : [])->filter(fn (mixed $posting): bool => is_array($posting));
 
-        $roles = $postings
+        $roles = array_values($postings
             ->map(fn (array $posting): string => mb_trim((string) ($posting[$titleKey] ?? '')))
             ->filter()
             ->unique()
             ->take(self::MAX_ROLES)
-            ->values()
-            ->all();
+            ->all());
 
         // Every posting, not only the first ten: the one role that names the
         // backend is as likely to be the last as the first.

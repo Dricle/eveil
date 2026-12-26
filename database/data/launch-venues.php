@@ -820,4 +820,5 @@ return [
     ['key' => 'whitepages.com', 'name' => 'WhitePages', 'url' => 'https://whitepages.com', 'kind' => 'directory'],
     ['key' => 'finderlaunch.com', 'name' => 'Finder Launch', 'url' => 'https://finderlaunch.com', 'kind' => 'directory'],
     ['key' => 'weblisty.net', 'name' => 'WebListy', 'url' => 'https://weblisty.net', 'kind' => 'directory'],
+    ['key' => 'outbid.place', 'name' => 'Outbid', 'url' => 'https://outbid.place', 'kind' => 'directory', 'is_paid' => true, 'price_note' => 'One-off payment per country, priced on its land area', 'rules' => 'Claim a country on a world map: brand name, logo, link and colour are shown on it until someone pays at least $5 more and takes it over. No refund when outbid.'],
 ];

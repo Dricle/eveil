@@ -25,7 +25,7 @@ class ListLaunchVenues implements Tool
 
     public function description(): Stringable|string
     {
-        return 'Lists the launch checklist: places to post the product (launch platforms, communities, review sites, deal marketplaces, directories), each with its id, name, address, whether it is paid, its rules, its draft copy if any, and the links of past posts. Filter by state (todo, posted, dismissed) and kind; 30 per page, best known venues first. Also says how many venues of each kind are in that state, and the product\'s launch tags, which decide which catalog venues are on the list (change them with SetLaunchTags).';
+        return 'Lists the launch checklist: places to post the product (launch platforms, communities, review sites, deal marketplaces, directories), each with its id, name, address, whether it is paid, its rules, its draft copy if any, and the links of past posts. Filter by state (todo, posted, dismissed) and kind; 30 per page, best known venues first. Also says how many venues of each kind are in that state, and the product\'s launch tags, which decide which catalog venues are on the list (change them with SetLaunchTags), and the listing to paste into every venue that has no rules, once written.';
     }
 
     public function handle(Request $request): Stringable|string
@@ -72,7 +72,7 @@ class ListLaunchVenues implements Tool
             ], fn (mixed $value): bool => $value !== null))
             ->values();
 
-        return (string) json_encode(['launch_tags' => $tags, 'counts_by_kind' => $counts, 'page' => $page, 'venues' => $listed]);
+        return (string) json_encode(['launch_tags' => $tags, 'listing' => $this->project->launch_kit, 'counts_by_kind' => $counts, 'page' => $page, 'venues' => $listed]);
     }
 
     /**

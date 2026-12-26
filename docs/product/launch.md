@@ -20,9 +20,9 @@ Three tabs: **To do**, **Posted** and **Dismissed**. Every place is optional: **
 
 ## Writing the copy
 
-**Write copy** on a place drafts what to paste into its form, following that place's rules when they are known: a Product Hunt tagline of 60 characters and the maker's first comment, a Show HN title and text, a post that reads like a founder talking to a subreddit rather than an ad. Open the row to read the copy, edit it, and **Copy** it.
+Most places ask for the same things, only in different lengths. **Your listing**, at the top of the page, has them all: a tagline of 60 characters, descriptions of 100, 200, 300, 500 and 1000 characters at most, and categories. **Write listing** writes it once, then copy the length each form asks for. **Rewrite listing** replaces it.
 
-Most directories have no rules of their own and ask for the same things: a tagline, a short and a long description, and categories. That listing is written once, the first time you ask on a directory, and every other directory gets it at once, for free. **Rewrite copy** on a directory writes a new listing, which the directories you open next get.
+Places with rules of their own also have a **Write copy** button, which drafts what to paste there following those rules: a Product Hunt tagline of 60 characters and the maker's first comment, a Show HN title and text, a post that reads like a founder talking to a subreddit rather than an ad. Open the row to read the copy, edit it, and **Copy** it.
 
 ## Marking a place posted
 
@@ -36,4 +36,4 @@ A place you can post to once stays posted. A place with a waiting period shows t
 
 ## Evie and the API
 
-[Evie](/product/evie) can do all of this from the chat: change what your product is, tell you what is left to do, write the copy for a place, mark one posted with its link, dismiss or restore one, and add a place. The [API](/product/api) serves the list and the tags too.
+[Evie](/product/evie) can do all of this from the chat: change what your product is, tell you what is left to do, write your listing or the copy for a place, mark one posted with its link, dismiss or restore one, and add a place. The [API](/product/api) serves the list and the tags too.

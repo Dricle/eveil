@@ -12,16 +12,28 @@ use Stringable;
 /**
  * Writes what the user pastes into one launch venue's submit form: a Product
  * Hunt tagline and maker comment, a Show HN title and text, a post fitted to
- * a subreddit, or a directory listing. The venue's own rules lead; a venue
- * with none gets the fields every directory asks for, the project's listing
- * kit that `DraftLaunchCopy` reuses across all of them.
+ * a subreddit. With no venue it writes the project's listing kit instead: the
+ * fields every directory asks for, the description in each usual length.
  */
 class LaunchCopywriter extends EveilAgent implements HasStructuredOutput
 {
     /**
+     * The listing kit's fields and their length limits, 0 for none.
+     */
+    public const array KIT_FIELDS = [
+        'Tagline' => 60,
+        'Description, 100 characters' => 100,
+        'Description, 200 characters' => 200,
+        'Description, 300 characters' => 300,
+        'Description, 500 characters' => 500,
+        'Description, 1000 characters' => 1000,
+        'Categories' => 0,
+    ];
+
+    /**
      * @param  list<array{name: string, text: string, max_characters: int}>  $tooLong  a previous draft with fields over their limit, to shorten
      */
-    public function __construct(Project $project, private LaunchVenue $venue, private array $tooLong = [])
+    public function __construct(Project $project, private ?LaunchVenue $venue = null, private array $tooLong = [])
     {
         parent::__construct($project);
     }
@@ -31,15 +43,18 @@ class LaunchCopywriter extends EveilAgent implements HasStructuredOutput
         return <<<'PROMPT'
         You write the copy a founder pastes into one launch venue to present their
         product: a launch platform, a directory, a review site or a community. You get
-        the product and the venue, with the venue's rules when they are known.
+        the product and either one venue with its rules, or the fields of a listing
+        that is pasted into every directory.
 
         Follow the venue's rules exactly: fields, length limits, tone. Length limits
         are hard, the form cuts or refuses anything longer: give every limited field
-        its limit in max_characters and write well under it. A venue with no rules
-        is a directory: write a name, a tagline of 60 characters at most, a short
-        description of 160 characters at most, a long description of two short
-        paragraphs, and three to five categories. That listing is pasted into every
-        directory, so never name or address the venue in it.
+        its limit in max_characters and write well under it.
+
+        For the listing, give exactly the fields asked for, with those names. Each
+        description stands alone and uses the room it has: a longer one adds
+        concrete facts, it does not pad the shorter one. Break the longest into
+        short paragraphs. Categories are three to five, separated by commas. Never
+        name or address a directory in it.
 
         On a community, write as the founder talking to peers: the problem, why you
         built it, what is different, what you want feedback on. Never an ad.
@@ -88,9 +103,16 @@ class LaunchCopywriter extends EveilAgent implements HasStructuredOutput
     {
         $sections = [
             "## Product\n\nName: {$this->project->name}\nWebsite: {$this->project->url}\n\n".$this->productPortrait(),
-            "## Venue\n\nName: {$this->venue->name}\nURL: {$this->venue->url}\nKind: {$this->venue->kind->label()}",
-            "## Venue rules\n\n".($this->venue->rules ?? 'None known: write the directory fields.'),
         ];
+
+        if ($this->venue === null) {
+            $sections[] = "## Listing fields\n\n".collect(self::KIT_FIELDS)
+                ->map(fn (int $limit, string $name): string => "- {$name}: ".($limit > 0 ? "{$limit} characters at most" : 'no limit'))
+                ->implode("\n");
+        } else {
+            $sections[] = "## Venue\n\nName: {$this->venue->name}\nURL: {$this->venue->url}\nKind: {$this->venue->kind->label()}";
+            $sections[] = "## Venue rules\n\n{$this->venue->rules}";
+        }
 
         if ($this->tooLong !== []) {
             $sections[] = "## Your previous draft, too long\n\nGive the same fields again. Keep the ones within their limit as they are; cut the others well under their limit, by removing whole ideas rather than squeezing words.\n\n"

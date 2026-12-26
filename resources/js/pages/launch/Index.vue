@@ -2,6 +2,7 @@
 import PageHeader from '@/components/PageHeader.vue'
 import { Form, Head, router, usePage, usePoll } from '@inertiajs/vue3'
 import { computed, reactive, ref, watch } from 'vue'
+import LaunchKit from '@/components/LaunchKit.vue'
 import LaunchItemRow from '@/components/LaunchItemRow.vue'
 import type { LaunchItem } from '@/components/LaunchItemRow.vue'
 import AppLayout from '@/layouts/AppLayout.vue'
@@ -11,6 +12,11 @@ defineOptions({ layout: AppLayout })
 
 const props = defineProps<{
     items: LaunchItem[]
+    kit: {
+        fields: { name: string, text: string, max_characters: number }[] | null
+        writing: boolean
+        error: string | null
+    }
     kinds: { value: string, label: string }[]
     tags: string[]
     tagOptions: { value: string }[]
@@ -21,8 +27,8 @@ const toast = useToast()
 const slug = computed(() => page.props.currentProject!.slug)
 
 // Copy is written on a worker: reread while any is.
-const working = computed(() => props.items.some(item => item.drafting))
-const { start, stop } = usePoll(4000, { only: ['items'] }, { autoStart: false })
+const working = computed(() => props.kit.writing || props.items.some(item => item.drafting))
+const { start, stop } = usePoll(4000, { only: ['items', 'kit'] }, { autoStart: false })
 watch(working, value => value ? start() : stop(), { immediate: true })
 
 const TABS = [
@@ -97,6 +103,8 @@ const venue = reactive({ name: '', url: '', kind: 'directory', is_paid: false, p
                 @update:model-value="saveTags"
             />
         </div>
+
+        <LaunchKit :kit="kit" />
 
         <div
             v-if="items.length === 0"

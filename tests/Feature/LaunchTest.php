@@ -8,6 +8,7 @@ use App\Ai\Tools\SetLaunchTags;
 use App\Ai\Tools\UpdateLaunchVenue;
 use App\Enums\LaunchVenueOrigin;
 use App\Jobs\DraftLaunchCopy as DraftLaunchCopyJob;
+use App\Jobs\DraftLaunchKit;
 use App\Models\AgentRun;
 use App\Models\LaunchItem;
 use App\Models\LaunchSubmission;
@@ -233,7 +234,7 @@ describe('copy', function () {
     it('queues the copywriter for one venue and points the row at its run', function () {
         [$user, $project] = launchSetup();
         Queue::fake();
-        $item = launchItemFor($project);
+        $item = launchItemFor($project, ['rules' => 'Short tagline.']);
 
         $this->actingAs($user)->from(route('launch.index'))->post(route('launch.items.draft', $item));
 
@@ -243,27 +244,44 @@ describe('copy', function () {
         Queue::assertPushed(DraftLaunchCopyJob::class);
     });
 
-    it('hands a directory without rules the listing kit, with no model call', function () {
+    it('queues the listing kit once, with a run the page can follow', function () {
         [$user, $project] = launchSetup();
         Queue::fake();
-        $project->update(['launch_kit' => "Tagline:\nCold email from your inbox"]);
-        $item = launchItemFor($project, ['rules' => null]);
 
-        $this->actingAs($user)->from(route('launch.index'))->post(route('launch.items.draft', $item));
+        $this->actingAs($user)->from(route('launch.index'))->post(route('launch.kit.store'))->assertRedirect(route('launch.index'));
+        $this->actingAs($user)->post(route('launch.kit.store'));
 
-        expect($item->fresh()->draft)->toBe("Tagline:\nCold email from your inbox")
-            ->and(AgentRun::query()->count())->toBe(0);
-        Queue::assertNothingPushed();
+        expect($project->fresh()->launch_kit_run_id)->toBe(AgentRun::query()->sole()->id);
+        Queue::assertPushed(DraftLaunchKit::class, 1);
+        $this->actingAs($user)->get(route('launch.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('kit.writing', true)->where('kit.fields', null));
     });
 
-    it('keeps the copy written for a directory without rules as the listing kit', function () {
+    it('writes the kit for a venue without rules, then reuses it with no model call', function () {
         [, $project] = launchSetup();
+        Queue::fake();
         $item = launchItemFor($project, ['rules' => null]);
-        LaunchCopywriter::fake([['fields' => [['name' => 'Tagline', 'text' => 'Cold email from your inbox', 'max_characters' => 60]]]]);
 
-        app(DraftLaunchCopy::class)->handle($item);
+        expect(app(DraftLaunchCopy::class)->request($item))->toBeFalse();
+        Queue::assertPushed(DraftLaunchKit::class, 1);
 
-        expect($project->fresh()->launch_kit)->toBe("Tagline:\nCold email from your inbox");
+        $project->update(['launch_kit' => [['name' => 'Tagline', 'text' => 'Cold email from your inbox', 'max_characters' => 60]]]);
+
+        expect(app(DraftLaunchCopy::class)->request($item->fresh()))->toBeTrue();
+        Queue::assertPushed(DraftLaunchKit::class, 1);
+    });
+
+    it('holds the kit to its own length limits, whatever the model reports', function () {
+        [, $project] = launchSetup();
+        $name = 'Description, 100 characters';
+        LaunchCopywriter::fake([
+            ['fields' => [['name' => $name, 'text' => str_repeat('a', 101), 'max_characters' => 0]]],
+            ['fields' => [['name' => $name, 'text' => 'Short enough', 'max_characters' => 0]]],
+        ]);
+
+        app(DraftLaunchCopy::class)->handleKit($project);
+
+        expect($project->fresh()->launch_kit)->toEqual([['name' => $name, 'text' => 'Short enough', 'max_characters' => 100]]);
     });
 
     it('keeps the written copy on the row, one block per field', function () {

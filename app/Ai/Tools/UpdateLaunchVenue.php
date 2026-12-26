@@ -21,7 +21,7 @@ class UpdateLaunchVenue implements Tool
 
     public function description(): Stringable|string
     {
-        return 'Acts on one venue of the launch checklist, by its id from ListLaunchVenues: "posted" records that the user posted there (needs url, the link to the post), "dismiss" hides it, "restore" brings a dismissed one back, "write_copy" has the copy for that venue written in the background, "set_draft" replaces its copy with the given draft text.';
+        return 'Acts on one venue of the launch checklist, by its id from ListLaunchVenues: "posted" records that the user posted there (needs url, the link to the post), "dismiss" hides it, "restore" brings a dismissed one back, "write_copy" has the copy for that venue written in the background (a venue with no rules uses the project\'s one listing, which has a description in several lengths), "set_draft" replaces its copy with the given draft text.';
     }
 
     public function handle(Request $request): Stringable|string
@@ -55,7 +55,7 @@ class UpdateLaunchVenue implements Tool
                 return "{$name} restored.";
             case 'write_copy':
                 return app(DraftLaunchCopy::class)->request($item)
-                    ? "Copy for {$name}, the project's directory listing:\n{$item->draft}"
+                    ? "Copy for {$name}, the project's listing:\n".DraftLaunchCopy::asText($item->project->launch_kit ?? [])
                     : "Writing the copy for {$name}. It appears on the Launch page in a moment.";
             case 'set_draft':
                 $item->update(['draft' => $request->string('draft')->toString()]);

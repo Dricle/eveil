@@ -34,7 +34,7 @@ class LaunchItemResource extends JsonResource
             },
             'available_again_on' => $this->availableAgainOn()?->toDateString(),
             'draft' => $this->draft,
-            'drafting' => $this->agentRun?->isInFlight() ?? false,
+            'drafting' => $this->agentRun?->isAwaitingResult() ?? false,
             'draft_error' => $this->agentRun?->status === AgentRunStatus::Failed ? $this->agentRun->error : null,
             'posts' => $this->submissions->sortByDesc('posted_at')->values()->map(fn (LaunchSubmission $post): array => [
                 'url' => $post->url,

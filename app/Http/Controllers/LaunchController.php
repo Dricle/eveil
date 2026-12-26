@@ -40,7 +40,7 @@ class LaunchController extends Controller
             'items' => LaunchItemResource::collection($items),
             'kit' => [
                 'fields' => $project->launch_kit,
-                'writing' => $project->launchKitRun?->isInFlight() ?? false,
+                'writing' => $project->launchKitRun?->isAwaitingResult() ?? false,
                 'error' => $project->launchKitRun?->status === AgentRunStatus::Failed ? $project->launchKitRun->error : null,
             ],
             'kinds' => array_map(fn (LaunchVenueKind $kind): array => ['value' => $kind->value, 'label' => $kind->label()], LaunchVenueKind::cases()),

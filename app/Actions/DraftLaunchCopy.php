@@ -10,6 +10,9 @@ use App\Models\AgentRun;
 use App\Models\LaunchItem;
 use App\Models\LaunchVenue;
 use App\Models\Project;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Writes the copy for one venue on the checklist and keeps it on the item,
@@ -46,13 +49,11 @@ class DraftLaunchCopy
             return false;
         }
 
-        if ($item->agentRun?->isInFlight()) {
-            return false;
-        }
+        $run = $this->claim($item, 'agent_run_id');
 
-        $run = $this->openRun($item->project);
-        $item->update(['agent_run_id' => $run->id]);
-        DraftLaunchCopyJob::dispatch($item, $run);
+        if ($run !== null) {
+            DraftLaunchCopyJob::dispatch($item, $run);
+        }
 
         return false;
     }
@@ -62,23 +63,25 @@ class DraftLaunchCopy
      */
     public function requestKit(Project $project): void
     {
-        if ($project->launchKitRun?->isInFlight()) {
-            return;
-        }
+        $run = $this->claim($project, 'launch_kit_run_id');
 
-        $run = $this->openRun($project);
-        $project->update(['launch_kit_run_id' => $run->id]);
-        DraftLaunchKit::dispatch($project, $run);
+        if ($run !== null) {
+            DraftLaunchKit::dispatch($project, $run);
+        }
     }
 
     public function handle(LaunchItem $item, ?AgentRun $run = null): void
     {
-        $item->update(['draft' => self::asText($this->write($item->project, $item->venue, $run))]);
+        $fields = $this->write($item, 'agent_run_id', $item->project, $item->venue, $run);
+
+        $item->update(['draft' => self::asText($fields), 'agent_run_id' => null]);
     }
 
     public function handleKit(Project $project, ?AgentRun $run = null): void
     {
-        $project->update(['launch_kit' => $this->write($project, null, $run) ?: $project->launch_kit]);
+        $fields = $this->write($project, 'launch_kit_run_id', $project, null, $run);
+
+        $project->update(['launch_kit' => $fields, 'launch_kit_run_id' => null]);
     }
 
     /**
@@ -91,52 +94,81 @@ class DraftLaunchCopy
             ->implode("\n\n");
     }
 
-    private function openRun(Project $project): AgentRun
+    /**
+     * Opens the run and points the row at it, unless one is already being
+     * written. Under a lock: two people asking at once must not pay twice.
+     */
+    private function claim(LaunchItem|Project $owner, string $column): ?AgentRun
     {
-        return AgentRun::create([
-            'project_id' => $project->id,
+        return DB::transaction(function () use ($owner, $column): ?AgentRun {
+            $owner->newQueryWithoutScopes()->whereKey($owner->getKey())->lockForUpdate()->first();
+            $owner->refresh();
+
+            if (AgentRun::query()->whereKey($owner->getAttribute($column))->first()?->isAwaitingResult()) {
+                return null;
+            }
+
+            return $this->openRun($owner, $column);
+        });
+    }
+
+    private function openRun(LaunchItem|Project $owner, string $column): AgentRun
+    {
+        $run = AgentRun::create([
+            'project_id' => $owner instanceof Project ? $owner->id : $owner->project_id,
             'agent' => LaunchCopywriter::slug(),
             'status' => AgentRunStatus::Pending,
         ]);
+
+        $owner->update([$column => $run->id]);
+
+        return $run;
     }
 
     /**
+     * The row points at the run of the call being made, and the caller clears
+     * it in the same write as the result: until then the page keeps polling.
+     *
      * @return list<array{name: string, text: string, max_characters: int}>
      */
-    private function write(Project $project, ?LaunchVenue $venue, ?AgentRun $run): array
+    private function write(LaunchItem|Project $owner, string $column, Project $project, ?LaunchVenue $venue, ?AgentRun $run): array
     {
-        $agent = new LaunchCopywriter($project, $venue);
-
         if ($run !== null) {
-            $agent->recordInto($run);
+            // A retry of the job starts over from its first run.
+            $owner->update([$column => $run->id]);
         }
 
-        $fields = $this->fields($agent, $venue);
+        $fields = $this->fields(new LaunchCopywriter($project, $venue), $run ?? $this->openRun($owner, $column), $venue);
 
         if (array_filter($fields, $this->isTooLong(...)) !== []) {
-            $fields = $this->fields(new LaunchCopywriter($project, $venue, $fields), $venue) ?: $fields;
+            $fields = $this->fields(new LaunchCopywriter($project, $venue, $fields), $this->openRun($owner, $column), $venue);
         }
 
         return $fields;
     }
 
     /**
-     * The kit's limits are ours, so they win over the ones the model reports.
+     * An answer with nothing in it, or a kit with a field missing, throws: it
+     * must not replace copy that was complete.
      *
      * @return list<array{name: string, text: string, max_characters: int}>
      */
-    private function fields(LaunchCopywriter $agent, ?LaunchVenue $venue): array
+    private function fields(LaunchCopywriter $agent, AgentRun $run, ?LaunchVenue $venue): array
     {
-        /** @var list<array{name: string, text: string, max_characters: int}> $fields */
-        $fields = $agent->write()->structured['fields'] ?? [];
+        $answer = $agent->recordInto($run)->write()->structured;
 
-        return array_map(fn (array $field): array => [
-            'name' => $field['name'],
-            'text' => trim($field['text']),
-            'max_characters' => $venue === null
-                ? LaunchCopywriter::KIT_FIELDS[$field['name']] ?? $field['max_characters']
-                : $field['max_characters'],
-        ], $fields);
+        /** @var list<array{name: string, text: string, max_characters: int}> $fields */
+        $fields = $venue === null
+            ? array_values(Arr::map(LaunchCopywriter::KIT_FIELDS, fn (array $field, string $key): array => [...$field, 'text' => $answer[$key] ?? '']))
+            : $answer['fields'] ?? [];
+
+        $fields = array_map(fn (array $field): array => [...$field, 'text' => trim($field['text'])], $fields);
+
+        if ($fields === [] || ($venue === null && in_array('', array_column($fields, 'text'), true))) {
+            throw new RuntimeException('The model left part of the copy out. Try again.');
+        }
+
+        return $fields;
     }
 
     /**

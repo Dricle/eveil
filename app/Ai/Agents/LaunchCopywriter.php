@@ -18,16 +18,17 @@ use Stringable;
 class LaunchCopywriter extends EveilAgent implements HasStructuredOutput
 {
     /**
-     * The listing kit's fields and their length limits, 0 for none.
+     * The listing kit's fields, by the key the model answers them under, with
+     * their length limits, 0 for none.
      */
     public const array KIT_FIELDS = [
-        'Tagline' => 60,
-        'Description, 100 characters' => 100,
-        'Description, 200 characters' => 200,
-        'Description, 300 characters' => 300,
-        'Description, 500 characters' => 500,
-        'Description, 1000 characters' => 1000,
-        'Categories' => 0,
+        'tagline' => ['name' => 'Tagline', 'max_characters' => 60],
+        'description_100' => ['name' => 'Description, 100 characters', 'max_characters' => 100],
+        'description_200' => ['name' => 'Description, 200 characters', 'max_characters' => 200],
+        'description_300' => ['name' => 'Description, 300 characters', 'max_characters' => 300],
+        'description_500' => ['name' => 'Description, 500 characters', 'max_characters' => 500],
+        'description_1000' => ['name' => 'Description, 1000 characters', 'max_characters' => 1000],
+        'categories' => ['name' => 'Categories', 'max_characters' => 0],
     ];
 
     /**
@@ -50,8 +51,7 @@ class LaunchCopywriter extends EveilAgent implements HasStructuredOutput
         are hard, the form cuts or refuses anything longer: give every limited field
         its limit in max_characters and write well under it.
 
-        For the listing, give exactly the fields asked for, with those names. Each
-        description stands alone and uses the room it has: a longer one adds
+        For the listing, fill every field asked for. Each description stands alone and uses the room it has: a longer one adds
         concrete facts, it does not pad the shorter one. Break the longest into
         short paragraphs. Categories are three to five, separated by commas. Never
         name or address a directory in it.
@@ -71,7 +71,7 @@ class LaunchCopywriter extends EveilAgent implements HasStructuredOutput
           use a comma, a colon or a new sentence.
         - English, unless the venue clearly speaks another language.
 
-        Give one entry per form field, in the order the form asks for them, named
+        For a venue, give one entry per form field, in the order the form asks for them, named
         the way the venue names them, as a person reads them ("Tagline",
         "Description", "Title", "First comment"...), never snake_case.
         PROMPT;
@@ -82,6 +82,12 @@ class LaunchCopywriter extends EveilAgent implements HasStructuredOutput
      */
     public function schema(JsonSchema $schema): array
     {
+        if ($this->venue === null) {
+            return array_map(fn (array $field) => $schema->string()
+                ->description($field['name'].($field['max_characters'] > 0 ? ": {$field['max_characters']} characters at most." : ''))
+                ->required(), self::KIT_FIELDS);
+        }
+
         return [
             'fields' => $schema->array()->items($schema->object([
                 'name' => $schema->string()->required(),
@@ -107,7 +113,7 @@ class LaunchCopywriter extends EveilAgent implements HasStructuredOutput
 
         if ($this->venue === null) {
             $sections[] = "## Listing fields\n\n".collect(self::KIT_FIELDS)
-                ->map(fn (int $limit, string $name): string => "- {$name}: ".($limit > 0 ? "{$limit} characters at most" : 'no limit'))
+                ->map(fn (array $field, string $key): string => "- {$key}: ".($field['max_characters'] > 0 ? "{$field['max_characters']} characters at most" : 'no limit'))
                 ->implode("\n");
         } else {
             $sections[] = "## Venue\n\nName: {$this->venue->name}\nURL: {$this->venue->url}\nKind: {$this->venue->kind->label()}";

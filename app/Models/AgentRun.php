@@ -72,6 +72,16 @@ class AgentRun extends Model
     }
 
     /**
+     * For a row that points at a run until its result is saved: a run that
+     * answered still counts, since a second call or the save may follow.
+     */
+    public function isAwaitingResult(): bool
+    {
+        return $this->status !== AgentRunStatus::Failed
+            && $this->created_at?->isAfter(now()->subMinutes(self::STALE_AFTER_MINUTES));
+    }
+
+    /**
      * Drops the payloads while keeping every metric. The shape the retention rule asks
      * for, so purging leads never leaves personal data behind in the meter.
      */

@@ -32,8 +32,13 @@ class DraftLaunchKit implements ShouldQueue
 
     public function failed(Throwable $e): void
     {
-        if ($this->run->refresh()->status->isInFlight()) {
-            $this->run->update([
+        // The shortening call has a run of its own, so the one to mark is the
+        // one pointed at now, even when the model answered but its answer
+        // could not be used.
+        $run = $this->project->refresh()->launchKitRun;
+
+        if ($run !== null && $run->status !== AgentRunStatus::Failed) {
+            $run->update([
                 'status' => AgentRunStatus::Failed,
                 'error' => $e->getMessage(),
             ]);

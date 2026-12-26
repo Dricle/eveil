@@ -153,6 +153,7 @@ async function copy () {
             <div class="ml-auto flex flex-wrap items-center gap-2">
                 <template v-if="item.state !== 'dismissed'">
                     <UButton
+                        v-if="item.venue.rules"
                         :label="item.draft ? 'Rewrite copy' : 'Write copy'"
                         icon="i-lucide-sparkles"
                         color="neutral"
@@ -288,7 +289,9 @@ async function copy () {
                 v-else-if="!item.drafting"
                 class="text-sm text-muted"
             >
-                No copy yet. "Write copy" drafts what to paste into this venue's form.
+                {{ item.venue.rules
+                    ? 'No copy yet. "Write copy" drafts what to paste into this venue\'s form.'
+                    : 'Paste from your listing, at the top of the page.' }}
             </p>
 
             <div

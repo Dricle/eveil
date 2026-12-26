@@ -53,7 +53,9 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property array{styles?: array<int, string>, voice_mode?: string, voice_id?: string|null, captions?: bool}|null $video_preferences
  * @property string|null $default_language
  * @property list<string>|null $launch_tags
- * @property string|null $launch_kit
+ * @property list<array{name: string, text: string, max_characters: int}>|null $launch_kit
+ * @property int|null $launch_kit_run_id
+ * @property-read AgentRun|null $launchKitRun
  * @property string|null $prompt_instructions
  * @property string|null $linkedin_prompt_instructions
  * @property AutonomyLevel $email_autonomy_level
@@ -89,7 +91,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['organization_id', 'name', 'slug', 'url', 'github_token', 'knowledge_base', 'knowledge_base_edited_by_user', 'brand_style', 'video_preferences', 'default_language', 'prompt_instructions', 'linkedin_prompt_instructions', 'email_autonomy_level', 'email_enabled', 'linkedin_autonomy_level', 'daily_lead_limit', 'lead_limit', 'linkedin_post_frequency', 'linkedin_next_post_at', 'reddit_scan_frequency', 'reddit_next_scan_at', 'article_frequency', 'article_next_at', 'x_post_frequency', 'x_next_post_at', 'bluesky_post_frequency', 'bluesky_next_post_at', 'bluesky_autonomy_level', 'ads_autonomy_level', 'ads_enabled', 'ads_monthly_budget_micros', 'ads_currency', 'x_prompt_instructions', 'bluesky_prompt_instructions', 'instagram_post_frequency', 'instagram_next_post_at', 'instagram_autonomy_level', 'instagram_prompt_instructions', 'launch_tags', 'launch_kit', 'ads_review_frequency', 'ads_review_next_at', 'outreach_review_frequency', 'outreach_review_next_at'])]
+#[Fillable(['organization_id', 'name', 'slug', 'url', 'github_token', 'knowledge_base', 'knowledge_base_edited_by_user', 'brand_style', 'video_preferences', 'default_language', 'prompt_instructions', 'linkedin_prompt_instructions', 'email_autonomy_level', 'email_enabled', 'linkedin_autonomy_level', 'daily_lead_limit', 'lead_limit', 'linkedin_post_frequency', 'linkedin_next_post_at', 'reddit_scan_frequency', 'reddit_next_scan_at', 'article_frequency', 'article_next_at', 'x_post_frequency', 'x_next_post_at', 'bluesky_post_frequency', 'bluesky_next_post_at', 'bluesky_autonomy_level', 'ads_autonomy_level', 'ads_enabled', 'ads_monthly_budget_micros', 'ads_currency', 'x_prompt_instructions', 'bluesky_prompt_instructions', 'instagram_post_frequency', 'instagram_next_post_at', 'instagram_autonomy_level', 'instagram_prompt_instructions', 'launch_tags', 'launch_kit', 'launch_kit_run_id', 'ads_review_frequency', 'ads_review_next_at', 'outreach_review_frequency', 'outreach_review_next_at'])]
 #[Hidden(['github_token'])]
 class Project extends Model implements HasMedia, StoresMediaInterface
 {
@@ -298,6 +300,16 @@ class Project extends Model implements HasMedia, StoresMediaInterface
     public function launchItems(): HasMany
     {
         return $this->hasMany(LaunchItem::class);
+    }
+
+    /**
+     * The run writing the listing kit, or the last one that did.
+     *
+     * @return BelongsTo<AgentRun, $this>
+     */
+    public function launchKitRun(): BelongsTo
+    {
+        return $this->belongsTo(AgentRun::class, 'launch_kit_run_id');
     }
 
     /**
@@ -795,6 +807,7 @@ class Project extends Model implements HasMedia, StoresMediaInterface
             'brand_style' => 'array',
             'video_preferences' => 'array',
             'launch_tags' => 'array',
+            'launch_kit' => 'array',
             'email_autonomy_level' => AutonomyLevel::class,
             'email_enabled' => 'boolean',
             'linkedin_autonomy_level' => AutonomyLevel::class,

@@ -7,8 +7,8 @@ use App\Models\LaunchItem;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * "Write the copy" on one checklist row: the listing kit for a plain
- * directory, the copywriter for anything else.
+ * "Write copy" on one checklist row, for a venue with rules of its own. The
+ * others share the listing kit (`LaunchKitController`).
  */
 class LaunchDraftController extends Controller
 {

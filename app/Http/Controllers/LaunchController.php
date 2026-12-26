@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\RefreshLaunchList;
+use App\Enums\AgentRunStatus;
 use App\Enums\LaunchVenueKind;
 use App\Http\Resources\LaunchItemResource;
 use App\Models\LaunchItem;
@@ -37,6 +38,11 @@ class LaunchController extends Controller
 
         return Inertia::render('launch/Index', [
             'items' => LaunchItemResource::collection($items),
+            'kit' => [
+                'fields' => $project->launch_kit,
+                'writing' => $project->launchKitRun?->isAwaitingResult() ?? false,
+                'error' => $project->launchKitRun?->status === AgentRunStatus::Failed ? $project->launchKitRun->error : null,
+            ],
             'kinds' => array_map(fn (LaunchVenueKind $kind): array => ['value' => $kind->value, 'label' => $kind->label()], LaunchVenueKind::cases()),
             'tags' => $project->launchTags(),
             'tagOptions' => array_map(fn (string $tag): array => ['value' => $tag], array_keys(LaunchVenue::TAGS)),

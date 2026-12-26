@@ -21,11 +21,17 @@ class UpdateLaunchVenue implements Tool
 
     public function description(): Stringable|string
     {
-        return 'Acts on one venue of the launch checklist, by its id from ListLaunchVenues: "posted" records that the user posted there (needs url, the link to the post), "dismiss" hides it, "restore" brings a dismissed one back, "write_copy" has the copy for that venue written in the background, "set_draft" replaces its copy with the given draft text.';
+        return 'Acts on one venue of the launch checklist, by its id from ListLaunchVenues: "posted" records that the user posted there (needs url, the link to the post), "dismiss" hides it, "restore" brings a dismissed one back, "write_copy" has the copy for that venue written in the background (a venue with no rules uses the project\'s one listing, which has a description in several lengths), "set_draft" replaces its copy with the given draft text. "rewrite_listing" takes no venue: it writes the project\'s listing anew, replacing the current one, only when the user asks for that.';
     }
 
     public function handle(Request $request): Stringable|string
     {
+        if ($request->string('action')->toString() === 'rewrite_listing') {
+            app(DraftLaunchCopy::class)->requestKit($this->project);
+
+            return 'Writing the listing. It appears on the Launch page in a moment.';
+        }
+
         $item = LaunchItem::query()->where('project_id', $this->project->id)->with('venue')->find($request->integer('launch_item_id'));
 
         if ($item === null) {
@@ -55,14 +61,14 @@ class UpdateLaunchVenue implements Tool
                 return "{$name} restored.";
             case 'write_copy':
                 return app(DraftLaunchCopy::class)->request($item)
-                    ? "Copy for {$name}, the project's directory listing:\n{$item->draft}"
+                    ? "Copy for {$name}, the project's listing:\n".DraftLaunchCopy::asText($item->project->launch_kit ?? [])
                     : "Writing the copy for {$name}. It appears on the Launch page in a moment.";
             case 'set_draft':
                 $item->update(['draft' => $request->string('draft')->toString()]);
 
                 return "Copy for {$name} saved.";
             default:
-                return 'Unknown action: use posted, dismiss, restore, write_copy or set_draft.';
+                return 'Unknown action: use posted, dismiss, restore, write_copy, set_draft or rewrite_listing.';
         }
     }
 
@@ -72,8 +78,8 @@ class UpdateLaunchVenue implements Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'launch_item_id' => $schema->integer()->description('The venue, from ListLaunchVenues.')->required(),
-            'action' => $schema->string()->enum(['posted', 'dismiss', 'restore', 'write_copy', 'set_draft'])->required(),
+            'launch_item_id' => $schema->integer()->description('The venue, from ListLaunchVenues. Required for every action but rewrite_listing.'),
+            'action' => $schema->string()->enum(['posted', 'dismiss', 'restore', 'write_copy', 'set_draft', 'rewrite_listing'])->required(),
             'url' => $schema->string()->description('For posted: the link to the post.'),
             'draft' => $schema->string()->description('For set_draft: the copy.'),
         ];

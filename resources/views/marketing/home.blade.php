@@ -84,11 +84,57 @@
     ];
 
     $signupUrl = Route::has('register') ? route('register') : route('home');
+
+    $description = 'Paste your product URL. Eveil finds clients by cold email, posts on LinkedIn, X, Bluesky and Instagram, writes SEO articles, joins the right Reddit threads and runs your ads. Open source, self-hostable.';
+
+    // Has to stay in this block: Blade leaves it alone, but compiles
+    // `@context` as a directive anywhere else in a template.
+    $structuredData = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'Organization',
+                '@id' => url('/#organization'),
+                'name' => 'Eveil',
+                'url' => route('home'),
+                'logo' => asset('apple-touch-icon.png'),
+                'email' => 'support@eveil.cloud',
+                'sameAs' => ['https://github.com/Dricle/eveil'],
+            ],
+            [
+                '@type' => 'WebSite',
+                '@id' => url('/#website'),
+                'name' => 'Eveil',
+                'url' => route('home'),
+                'publisher' => ['@id' => url('/#organization')],
+            ],
+            [
+                '@type' => 'SoftwareApplication',
+                '@id' => url('/#software'),
+                'name' => 'Eveil',
+                'description' => $description,
+                'url' => route('home'),
+                'image' => asset('og.png'),
+                'applicationCategory' => 'BusinessApplication',
+                'operatingSystem' => 'Web',
+                'license' => 'https://github.com/Dricle/eveil/blob/main/LICENSE',
+                'offers' => [
+                    '@type' => 'Offer',
+                    'name' => 'Self-hosted',
+                    'price' => '0',
+                    'priceCurrency' => 'USD',
+                ],
+                'publisher' => ['@id' => url('/#organization')],
+            ],
+        ],
+    ];
 @endphp
 <x-marketing-layout
     :title="config('app.name') . ' - your AI marketing team, from one URL'"
-    description="Paste your product URL. Eveil finds clients by cold email, posts on LinkedIn, X, Bluesky and Instagram, writes SEO articles, joins the right Reddit threads and runs your ads. Open source, self-hostable."
+    :description="$description"
 >
+    <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+
     <div class="border-b border-[color:rgb(var(--m-ink)/.08)] px-4 py-2.5 flex flex-wrap justify-center items-center gap-3 text-[13px] text-[color:rgb(var(--m-ink)/.72)] text-center">
         <span class="font-[Geist_Mono,monospace] text-[11px] tracking-[.08em] uppercase text-[color:var(--m-accent)] border border-[color:rgb(var(--m-accent-rgb)/.35)] rounded-full px-[9px] py-[2px]">Free trial</span>
         <span>5,000 credits at signup. No card.</span>

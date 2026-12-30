@@ -111,6 +111,13 @@ Route::get('/compare/{comparison}', function (string $comparison) {
 
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 
+// Same reason as the sitemap: a self-hosted instance has no product to present.
+Route::get('/llms.txt', function () {
+    abort_unless(config('eveil.edition') === 'cloud', 404);
+
+    return response()->view('marketing.llms', [], 200, ['Content-Type' => 'text/plain; charset=utf-8']);
+})->name('llms');
+
 // A route rather than `public/robots.txt`, because the Sitemap line only
 // makes sense on the edition that has one: a self-hosted instance pointing a
 // crawler at its own /sitemap.xml would be pointing it at a 404.

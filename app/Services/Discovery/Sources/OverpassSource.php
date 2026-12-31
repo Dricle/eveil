@@ -112,7 +112,13 @@ class OverpassSource implements DiscoverySourceInterface
                 }
 
                 if ($response->successful()) {
-                    return $response;
+                    if ($this->answered($response)) {
+                        return $response;
+                    }
+
+                    $failures[$key] = "{$host} query error";
+
+                    continue;
                 }
 
                 $failures[$key] = "{$host} HTTP {$response->status()}";
@@ -129,6 +135,19 @@ class OverpassSource implements DiscoverySourceInterface
         }
 
         return $failures === [] ? 'no OVERPASS_URL configured' : implode(', ', $failures);
+    }
+
+    /**
+     * Overpass also reports a query that broke with a 200: an HTML error page,
+     * or JSON with a `remark` and nothing found. Read as an answer, either one
+     * is an empty area nobody actually searched. Both are load on the
+     * instance, so it stays in line for the next round.
+     */
+    private function answered(Response $response): bool
+    {
+        $elements = $response->json('elements');
+
+        return is_array($elements) && ($elements !== [] || $response->json('remark') === null);
     }
 
     private function ask(string $url, string $query): Response

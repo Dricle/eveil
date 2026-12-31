@@ -21,7 +21,7 @@ ADR-009. `projects.autonomy_level`, changeable any time:
 - `semi_auto`: DEFAULT. Human approves target profile + sequence once on a sample, then it runs by itself.
 - `autonomous`: sends straight from the URL, no a-priori approval.
 
-Circuit breakers are common to all three notches and always cut sending, `autonomous` included: bounce rate over threshold on a rolling window, any spam complaint, abnormal share of negative replies, email account auth failure. The autonomy setting removes approval gates, never the circuit breakers.
+Two circuit breakers are common to all three notches and always cut sending, `autonomous` included: bounce rate over threshold on a rolling window, and email account auth failure. The autonomy setting removes approval gates, never the circuit breakers. There is deliberately none on spam complaints or on the share of negative replies (decided 2026-12-31): do not build one, and never claim one on the site or in the docs.
 
 Rationale: the product vision is "give a URL, get clients", but an agent cold-emailing under the user's own domain unsupervised is the fastest way to burn their sender reputation. Semi-auto is the only notch that holds both.
 
@@ -33,8 +33,7 @@ ADR-013. Every pre-send check consults all three layers:
 
 Layer 3 is the only cross-tenant one, and it must never be fed by a client's prospect behaviour: only public lists and our own detection. Otherwise testing an address would reveal who is prospecting whom.
 
-Two mandatory safety valves offsetting the project-scoped opt-out:
-- A spam complaint is NOT an opt-out. It escalates to the whole ORGANIZATION, wherever it came from.
+The mandatory safety valve offsetting the project-scoped opt-out:
 - Automatic escalation on a second STOP: if the same address replies STOP across two projects of one organization, the opt-out escalates to organization scope by itself. There is no unsubscribe page since ADR-029: the prospect clicks nothing, and we stop contacting them before they complain.
 
 ## No email tracking in v0, and Sendboo is not reusable

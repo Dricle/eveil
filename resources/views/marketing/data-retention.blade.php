@@ -4,7 +4,7 @@
 >
     <x-marketing-legal
         heading="Data retention"
-        meta="Last updated: 14/09/2026 · Periods below are Eveil's own policy, not a third-party standard"
+        meta="Last updated: 31/12/2026 · Periods below are Eveil's own policy, not a third-party standard"
     >
         <x-slot:toc>
             <a href="#defaults" style="color:rgb(var(--m-ink)/.7);font-size:14px">1. Default periods</a>
@@ -44,8 +44,8 @@
         <p class="legal-p">Erasure is scoped to the one person: it never deletes or hides the company they belonged to, or any other contact at that company, since one person asking to be forgotten is not their employer asking to be removed from consideration.</p>
 
         <h2 id="suppression" class="legal-h2">4. Suppression layers</h2>
-        <p class="legal-p" style="margin-bottom:14px">An opt-out is enforced at one of three layers, depending on what triggered it: a "STOP" reply suppresses that address for the project it was sent to; a hard bounce suppresses it for the mailbox that sent it, since the address is what failed to deliver, not the project; and an address flagged as a spam trap or otherwise toxic is suppressed instance-wide, fed only by public signals never by anything a customer's prospect did.</p>
-        <p class="legal-p">Two situations escalate suppression further: a spam complaint suppresses the address across the whole organization, not just the one project it complained about, and the same address replying "STOP" to two different projects inside one organization does the same. In both cases the wider suppression is permanent and is never undone by a later import.</p>
+        <p class="legal-p" style="margin-bottom:14px">An opt-out is enforced at one of three layers, depending on what triggered it: a "STOP" reply suppresses that address for the project it was sent to; a hard bounce suppresses it for the mailbox that sent it, since the address is what failed to deliver, not the project; and an address at a known disposable email domain is suppressed instance-wide, fed only by a public list, never by anything a customer's prospect did.</p>
+        <p class="legal-p">One situation escalates suppression further: when the same address replies "STOP" to two different projects inside one organization, it is suppressed across the whole organization. That wider suppression is permanent and is never undone by a later import.</p>
 
         <h2 id="operator" class="legal-h2">5. Operator tuning</h2>
         <p class="legal-p" style="margin-bottom:40px">On a self-hosted instance, these periods are not yet adjustable from a settings screen: there is no operator-tuning control for them today. If you need different values, they are fixed in the application's source rather than the database, so changing them means changing the code that reads them until a tuning screen ships.</p>

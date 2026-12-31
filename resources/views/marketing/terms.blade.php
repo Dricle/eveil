@@ -4,7 +4,7 @@
 >
     <x-marketing-legal
         heading="Terms of service"
-        meta="Last updated: 14/09/2026 · Provider: DRICLE LLP (OC453390), 5 Brayford Square, London E1 0SG, United Kingdom · Governing law: England and Wales"
+        meta="Last updated: 31/12/2026 · Provider: DRICLE LLP (OC453390), 5 Brayford Square, London E1 0SG, United Kingdom · Governing law: England and Wales"
     >
         <x-slot:toc>
             <a href="#service" style="color:rgb(var(--m-ink)/.7);font-size:14px">1. The service</a>
@@ -26,9 +26,9 @@
         <h2 id="acceptable" class="legal-h2">3. Acceptable use</h2>
         <p class="legal-p" style="margin-bottom:14px">You may not use Eveil to send unlawful, deceptive, or misleadingly attributed messages, to contact people in jurisdictions where you have no lawful basis to do so, to ignore an opt-out, or to import a purchased or scraped contact list in place of the discovery the product performs. Beyond these rules, the product enforces some of its own limits automatically:</p>
         <ul style="margin:0 0 32px;padding-left:20px;color:rgb(var(--m-ink)/.68);display:grid;gap:7px">
-            <li>A reply of "STOP", however phrased, is final and is enforced at the level of the mailbox or organization it was sent to, not just the one campaign.</li>
-            <li>Circuit breakers may pause a campaign automatically on a high bounce rate, spam complaints, a high negative reply rate, or repeated authentication failures. A pause like this is the product working as intended, not a service failure.</li>
-            <li>A spam complaint, or the same address opting out across two of your projects, can escalate suppression to your whole organization rather than the one project involved.</li>
+            <li>A reply of "STOP", however phrased, is final and is enforced for the whole project it was sent to, not just the one campaign.</li>
+            <li>A mailbox may stop sending automatically on a high bounce rate, or when its login or connection fails. A pause like this is the product working as intended, not a service failure.</li>
+            <li>The same address opting out of two of your projects is suppressed for your whole organization, not only for those two projects.</li>
         </ul>
 
         <h2 id="credits" class="legal-h2">4. Credits and payment</h2>

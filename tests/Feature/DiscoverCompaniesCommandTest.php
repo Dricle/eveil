@@ -722,7 +722,26 @@ it('falls back to the next Overpass instance when one is down', function (Closur
     'refused connection' => [fn () => Http::failedConnection()],
     'forbidden' => [fn () => Http::response('', 403)],
     'busy' => [fn () => Http::response('', 504)],
+    'error page sent as a 200' => [fn () => Http::response('<html><body>Error: runtime error: duplicate_query</body></html>')],
+    'query cut short, sent as a 200' => [fn () => Http::response(['elements' => [], 'remark' => 'runtime error: Query timed out'])],
 ]);
+
+it('reports an Overpass error sent as a 200 instead of an empty area', function () {
+    activeTargetProfile();
+    config()->set('eveil.sources.overpass.url', 'https://overpass.test/api/interpreter');
+    config()->set('eveil.sources.overpass.retry_wait_ms', 0);
+
+    DiscoveryPlanner::fake([plan(overpass: [overpassProbe()])]);
+
+    Http::fake([
+        'https://overpass.test/*' => Http::response(['elements' => [], 'remark' => 'runtime error: Query timed out']),
+        '*' => Http::response('', 404),
+    ]);
+
+    $this->artisan('eveil:discover-companies');
+
+    expect(DiscoveryRun::sole()->stats['source_failures'])->toContain('Charleroi: overpass.test query error');
+});
 
 it('names every Overpass instance that failed without leaking its key', function () {
     activeTargetProfile();

@@ -53,7 +53,7 @@ class GoogleSignIn
     /**
      * Trades the callback's code for who signed in.
      *
-     * @return array{id: string, email: string, name: string}
+     * @return array{id: string, email: string, owns_email: bool, name: string}
      */
     public function identify(PlatformApp $app, string $code): array
     {
@@ -76,17 +76,16 @@ class GoogleSignIn
             throw new RuntimeException('Google did not say who signed in. Try again.');
         }
 
-        // An address Google has not confirmed is only a claim, and could be
-        // somebody else's.
-        if (! filter_var($identity->json('email_verified'), FILTER_VALIDATE_BOOLEAN)) {
-            throw new RuntimeException('Google has not verified this email address. Use your email and a password instead.');
-        }
-
         $email = mb_strtolower($identity->json('email'));
 
         return [
             'id' => $identity->json('sub'),
             'email' => $email,
+            // Google runs the mailbox only for Gmail and Workspace (`hd`). For
+            // any other address, `email_verified` was true once and may have
+            // outlived a change of owner.
+            'owns_email' => filter_var($identity->json('email_verified'), FILTER_VALIDATE_BOOLEAN)
+                && (str_ends_with($email, '@gmail.com') || filled($identity->json('hd'))),
             'name' => mb_substr((string) ($identity->json('name') ?: $email), 0, 200),
         ];
     }

@@ -90,7 +90,7 @@ Without it, Gmail and Workspace mailboxes connect with an app password, which wo
 5. Copy the **Client ID** and **Client Secret** into **App Settings → Google** (superadmin only, encrypted, never sent back to the browser).
 6. Publish the app to **In production**. In "Testing", Google expires every connection after 7 days.
 
-The same client adds **Continue with Google** to the login and sign-up screens, with no extra redirect URI. It creates accounts only while sign-ups are open (`REGISTRATION_ENABLED`). Removing the client removes the button: people who signed up that way then set a password with **Forgot it?** on the login screen.
+The same client adds **Continue with Google** to the login and sign-up screens, with no extra redirect URI. It works with Gmail and Google Workspace addresses, and creates accounts only while sign-ups are open (`REGISTRATION_ENABLED`). Removing the client removes the button: people who signed up that way then set a password with **Forgot it?** on the login screen.
 
 `https://mail.google.com/` is a restricted scope. Until Google verifies the app, which includes a yearly third-party security assessment, users see a warning screen and the app is limited to 100 users. For a self-hosted instance used by one team, that is usually enough.
 

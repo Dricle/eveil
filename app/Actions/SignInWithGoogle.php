@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Features;
 use RuntimeException;
@@ -17,7 +18,7 @@ class SignInWithGoogle
     public function __construct(private CreateAccount $createAccount) {}
 
     /**
-     * @param  array{id: string, email: string, name: string}  $identity
+     * @param  array{id: string, email: string, owns_email: bool, name: string}  $identity
      */
     public function handle(array $identity): User
     {
@@ -27,10 +28,19 @@ class SignInWithGoogle
             return $user;
         }
 
+        // Past this point the address alone decides whose account it is.
+        if (! $identity['owns_email']) {
+            throw new RuntimeException('Google sign-in works with Gmail and Google Workspace addresses. Use your email and a password instead.');
+        }
+
         $user = User::query()->whereRaw('lower(email) = ?', [$identity['email']])->first();
 
         if ($user === null) {
-            return $this->register($identity);
+            $user = DB::transaction(fn (): User => $this->register($identity));
+
+            event(new Registered($user));
+
+            return $user;
         }
 
         // Never confirmed, so whoever created this account may not own the
@@ -50,7 +60,7 @@ class SignInWithGoogle
     }
 
     /**
-     * @param  array{id: string, email: string, name: string}  $identity
+     * @param  array{id: string, email: string, owns_email: bool, name: string}  $identity
      */
     private function register(array $identity): User
     {
@@ -68,8 +78,6 @@ class SignInWithGoogle
         ]);
 
         $user->forceFill(['google_id' => $identity['id'], 'email_verified_at' => now()])->save();
-
-        event(new Registered($user));
 
         return $user;
     }

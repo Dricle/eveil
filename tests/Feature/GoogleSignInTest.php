@@ -28,6 +28,7 @@ function signInWithGoogle(array $identity = [], array $query = []): TestResponse
             'sub' => 'google-1',
             'email' => 'Ada@Example.test',
             'email_verified' => true,
+            'hd' => 'example.test',
             'name' => 'Ada',
             ...$identity,
         ]),
@@ -96,7 +97,25 @@ it('refuses an account somebody else may control', function (array $account, arr
     'unconfirmed account' => [['email' => 'ada@example.test', 'email_verified_at' => null], []],
     'linked to another Google account' => [['email' => 'ada@example.test', 'google_id' => 'google-2'], []],
     'address Google has not verified' => [[], ['email_verified' => false]],
+    // `email_verified` can outlive a change of owner there.
+    'address hosted elsewhere, existing account' => [['email' => 'ada@example.test'], ['hd' => null]],
+    'address hosted elsewhere, no account' => [[], ['hd' => null]],
 ]);
+
+it('trusts a Gmail address, which carries no hosted domain', function () {
+    signInWithGoogle(['email' => 'ada@gmail.com', 'hd' => null])->assertRedirect(route('app.home'));
+
+    $this->assertAuthenticatedAs(User::query()->where('email', 'ada@gmail.com')->sole());
+});
+
+it('leaves nothing behind when the sign-up fails halfway', function () {
+    User::updating(fn () => throw new RuntimeException('database down'));
+
+    signInWithGoogle()->assertRedirect(route('login'));
+
+    expect(User::query()->count())->toBe(0)
+        ->and(Organization::query()->count())->toBe(0);
+});
 
 it('creates no account when sign-ups are closed', function () {
     config()->set('fortify.features', []);

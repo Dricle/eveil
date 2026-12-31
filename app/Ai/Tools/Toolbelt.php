@@ -58,6 +58,7 @@ class Toolbelt
         GetArticle::class,
         DraftArticle::class,
         UpdateArticle::class,
+        MarkArticlePublished::class,
         ListArticleIdeas::class,
         DismissArticleIdea::class,
         ListInsights::class,

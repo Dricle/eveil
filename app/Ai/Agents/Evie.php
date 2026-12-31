@@ -258,6 +258,10 @@ class Evie extends EveilAgent implements \Laravel\Ai\Contracts\RemembersConversa
         not only the edited part, and keep everything they did not ask to change
         word for word. UpdateArticle only works on a draft.
 
+        When the user says an article is live on their site, MarkArticlePublished
+        records it with its URL. Ask for the URL if they did not give it, never
+        guess it.
+
         Same for a Reddit reply draft: GetRedditReply to read it and the Reddit
         post it answers, then UpdateRedditReply with the whole new body. The
         reply must still answer what that post actually asks. Keep its

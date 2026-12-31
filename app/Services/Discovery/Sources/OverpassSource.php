@@ -6,10 +6,10 @@ use App\Services\Discovery\Candidate;
 use App\Services\Discovery\Sources\Traits\ReportsFailures;
 use App\Support\Settings;
 use App\Support\Url;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
-use Throwable;
 
 /**
  * OpenStreetMap via Overpass: free, no key, and by far the best way
@@ -24,15 +24,17 @@ class OverpassSource implements DiscoverySourceInterface
     /**
      * Overpass says "busy" in two ways and neither means the area is empty: 429
      * when every slot on the instance is taken, 504 when the gateway gives up
-     * on a query still running. Both answer the next probe the same way, so a
-     * run against a loaded instance loses its whole query budget to a source
-     * that is merely queueing: waiting out a round is the difference between
-     * an empty run and a full one.
-     *
-     * Nothing else is retried: a 400 is our own malformed QL and a 406 is the
-     * missing User-Agent, and repeating either only costs time.
+     * on a query still running. Those instances are asked again after a wait.
+     * Any other failure drops the instance for this probe, and the next one in
+     * `OVERPASS_URL` takes over.
      */
     private const BUSY = [429, 504];
+
+    /**
+     * No request starts past this many seconds, so a list of slow instances
+     * stays well under the discovery worker's timeout.
+     */
+    private const GIVE_UP_AFTER = 180;
 
     public function __construct(private Settings $settings) {}
 
@@ -56,14 +58,10 @@ class OverpassSource implements DiscoverySourceInterface
             return new Collection;
         }
 
-        try {
-            $response = $this->post($this->query($area, $tags, (string) ($probe['country'] ?? '')));
-        } catch (Throwable $e) {
-            return $this->failed("{$area}: {$e->getMessage()}");
-        }
+        $response = $this->post($this->query($area, $tags, (string) ($probe['country'] ?? '')));
 
-        if (! $response->successful()) {
-            return $this->failed("{$area}: HTTP {$response->status()}");
+        if (is_string($response)) {
+            return $this->failed("{$area}: {$response}");
         }
 
         /** @var array<int, array<string, mixed>> $elements */
@@ -76,32 +74,75 @@ class OverpassSource implements DiscoverySourceInterface
             ->values();
     }
 
-    private function post(string $query): Response
+    /**
+     * The first instance that answers, or why none did. Failures name the host
+     * only: a commercial instance carries its API key in the URL path, and
+     * these reasons are shown on the run's page.
+     */
+    private function post(string $query): Response|string
     {
         $wait = (int) config('eveil.sources.overpass.retry_wait_ms');
+        $urls = array_filter(array_map(trim(...), explode(',', (string) config('eveil.sources.overpass.url'))));
+        $giveUpAt = microtime(true) + self::GIVE_UP_AFTER;
+        $failures = [];
 
         foreach ([0, $wait, $wait * 2] as $delay) {
+            if ($urls === []) {
+                break;
+            }
+
             if ($delay > 0) {
                 usleep($delay * 1000);
             }
 
-            $response = Http::timeout((int) config('eveil.sources.overpass.timeout'))
-                // Overpass answers 406 to Guzzle's default User-Agent and asks
-                // that clients identify themselves. Without this the source
-                // returns nothing, forever, silently.
-                ->withHeaders([
-                    'User-Agent' => (string) config('eveil.crawl.user_agent'),
-                    'Accept' => 'application/json',
-                ])
-                ->asForm()
-                ->post((string) config('eveil.sources.overpass.url'), ['data' => $query]);
+            foreach ($urls as $key => $url) {
+                if (microtime(true) >= $giveUpAt) {
+                    break 2;
+                }
 
-            if (! in_array($response->status(), self::BUSY, true)) {
-                return $response;
+                $host = (string) parse_url($url, PHP_URL_HOST);
+
+                try {
+                    $response = $this->ask($url, $query);
+                } catch (ConnectionException) {
+                    $failures[$key] = "{$host} unreachable";
+                    unset($urls[$key]);
+
+                    continue;
+                }
+
+                if ($response->successful()) {
+                    return $response;
+                }
+
+                $failures[$key] = "{$host} HTTP {$response->status()}";
+
+                // Our own malformed QL: every instance would refuse it too.
+                if ($response->status() === 400) {
+                    break 2;
+                }
+
+                if (! in_array($response->status(), self::BUSY, true)) {
+                    unset($urls[$key]);
+                }
             }
         }
 
-        return $response;
+        return $failures === [] ? 'no OVERPASS_URL configured' : implode(', ', $failures);
+    }
+
+    private function ask(string $url, string $query): Response
+    {
+        return Http::timeout((int) config('eveil.sources.overpass.timeout'))
+            // Overpass answers 406 to Guzzle's default User-Agent and asks
+            // that clients identify themselves. Without this the source
+            // returns nothing, forever, silently.
+            ->withHeaders([
+                'User-Agent' => (string) config('eveil.crawl.user_agent'),
+                'Accept' => 'application/json',
+            ])
+            ->asForm()
+            ->post($url, ['data' => $query]);
     }
 
     /**

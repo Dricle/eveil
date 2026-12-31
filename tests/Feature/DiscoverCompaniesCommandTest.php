@@ -429,6 +429,7 @@ it('never rediscovers a company the project already has', function () {
 
 it('survives a source that is down', function () {
     activeTargetProfile();
+    config()->set('eveil.sources.overpass.retry_wait_ms', 0);
     DiscoveryPlanner::fake([plan(
         overpass: [overpassProbe()],
         web: [['query' => 'friterie charleroi', 'language' => 'fr', 'why' => '...']],
@@ -482,6 +483,7 @@ it('scopes a map probe to its country', function () {
 
 it('says which source failed rather than blaming the profile', function () {
     activeTargetProfile();
+    config()->set('eveil.sources.overpass.url', 'https://overpass.test/api/interpreter');
     DiscoveryPlanner::fake([plan(overpass: [overpassProbe()])]);
 
     // Overpass answers 406 to an unidentified client. That happened for real,
@@ -490,7 +492,7 @@ it('says which source failed rather than blaming the profile', function () {
 
     $this->artisan('eveil:discover-companies')->assertSuccessful();
 
-    expect(DiscoveryRun::sole()->stats['source_failures'])->toContain('Charleroi: HTTP 406');
+    expect(DiscoveryRun::sole()->stats['source_failures'])->toContain('Charleroi: overpass.test HTTP 406');
 });
 
 it('identifies itself to the map service', function () {
@@ -697,6 +699,47 @@ it('waits out a busy Overpass instead of reporting an empty area', function (int
     expect(Company::sole()->domain)->toBe('friterie-centre.be')
         ->and(DiscoveryRun::sole()->stats['source_failures'])->toBe([]);
 })->with([429, 504]);
+
+it('falls back to the next Overpass instance when one is down', function (Closure $down) {
+    activeTargetProfile();
+    config()->set('eveil.sources.overpass.url', 'https://down.test/api/interpreter, https://up.test/api/interpreter');
+
+    DiscoveryPlanner::fake([plan(overpass: [overpassProbe()])]);
+    CompanyQualifier::fake([verdict()]);
+
+    Http::fake([
+        'https://down.test/*' => $down(),
+        'https://up.test/*' => Http::response(['elements' => [osmElement('Friterie du Centre', 'https://friterie-centre.be')]]),
+        '*/robots.txt' => Http::response('', 404),
+        'https://friterie-centre.be/' => Http::response(page()),
+    ]);
+
+    $this->artisan('eveil:discover-companies')->assertSuccessful();
+
+    expect(Company::sole()->domain)->toBe('friterie-centre.be')
+        ->and(DiscoveryRun::sole()->stats['source_failures'])->toBe([]);
+})->with([
+    'refused connection' => [fn () => Http::failedConnection()],
+    'forbidden' => [fn () => Http::response('', 403)],
+    'busy' => [fn () => Http::response('', 504)],
+]);
+
+it('names every Overpass instance that failed without leaking its key', function () {
+    activeTargetProfile();
+    config()->set('eveil.sources.overpass.url', 'https://one.test/secret-key/interpreter,https://two.test/api/interpreter');
+
+    DiscoveryPlanner::fake([plan(overpass: [overpassProbe()])]);
+
+    Http::fake([
+        'https://one.test/*' => Http::failedConnection(),
+        'https://two.test/*' => Http::response('', 403),
+        '*' => Http::response('', 404),
+    ]);
+
+    $this->artisan('eveil:discover-companies');
+
+    expect(DiscoveryRun::sole()->stats['source_failures'])->toContain('Charleroi: one.test unreachable, two.test HTTP 403');
+});
 
 it('keeps a business with no site of its own when the listing published an address', function () {
     // The segment nobody else is calling. A search engine can never surface

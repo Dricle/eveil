@@ -60,12 +60,12 @@
     ];
 
     $autonomyLevels = [
-        ['icon' => 'eye', 'name' => 'Supervised', 'text' => 'You approve every lead, email and post before it goes out.', 'default' => false],
-        ['icon' => 'sliders-horizontal', 'name' => 'Semi-auto', 'text' => 'Research and writing run on their own. Sending waits for you.', 'default' => true],
-        ['icon' => 'zap', 'name' => 'Autonomous', 'text' => 'End to end without you, breakers armed.', 'default' => false],
+        ['icon' => 'eye', 'name' => 'Supervised', 'text' => 'You approve each company and start each campaign yourself. Posts wait for your yes.', 'default' => false],
+        ['icon' => 'sliders-horizontal', 'name' => 'Semi-auto', 'text' => 'You approve the companies. Eveil finds them, writes the campaign you start, and emails the people there.', 'default' => true],
+        ['icon' => 'zap', 'name' => 'Autonomous', 'text' => 'End to end without you, safety checks on.', 'default' => false],
     ];
 
-    $breakers = ['Bounce rate', 'Spam complaints', 'Negative replies'];
+    $safetyChecks = ['Bounce rate', 'Daily limit', 'Opt-outs'];
 
     $principles = [
         ['icon' => 'ban', 'title' => 'No purchased database', 'text' => 'Every lead was found and read live.'],
@@ -306,8 +306,8 @@
                             From a URL to replies in your inbox.</h3>
                         <p class="text-[15.5px] text-[color:rgb(var(--m-ink)/.68)] mb-4">Eveil does the research and
                             outreach a person would do by hand, at a scale no person has time for. From the mailbox you
-                            already own, with daily caps, gradual ramp-up and circuit breakers that stop sending the
-                            moment something looks wrong.</p>
+                            already own, with daily caps, gradual ramp-up and a circuit breaker that stops
+                            a mailbox when too many emails bounce.</p>
                         <p class="text-[14px] text-[color:rgb(var(--m-ink)/.68)] mb-6">A market that turns out to be forty
                             companies is reported as forty, never padded to fill a quota.</p>
 
@@ -467,14 +467,14 @@
                     Choose how much it does on its own.</h2>
                 <p class="text-[color:rgb(var(--m-ink)/.68)] mb-3">Set it per channel: let email run by itself while your
                     LinkedIn posts still wait for a yes.</p>
-                <p class="text-[color:rgb(var(--m-ink)/.68)] mb-6">The safety checks never switch off. Bounce rate, spam
-                    complaints and negative replies are watched at every level, and a tripped breaker stops the send.</p>
+                <p class="text-[color:rgb(var(--m-ink)/.68)] mb-6">The safety checks never switch off. Daily limits
+                    and opt-outs apply at every level, and a mailbox with too many bounced emails stops sending.</p>
                 <div class="inline-flex flex-wrap items-center gap-2 border border-[color:rgb(var(--m-ink)/.1)] bg-[color:var(--m-panel)] rounded-xl px-4 py-3" aria-hidden="true">
                     <x-marketing.icon name="shield-check" class="w-5 h-5 text-[color:var(--m-success)]" />
-                    @foreach ($breakers as $breaker)
+                    @foreach ($safetyChecks as $check)
                         <span class="inline-flex items-center gap-[6px] text-[12.5px] text-[color:rgb(var(--m-ink)/.7)] border border-[color:rgb(var(--m-ink)/.1)] rounded-full px-[10px] py-[3px]">
                             <span class="anim-pulse w-[6px] h-[6px] rounded-full bg-[color:var(--m-success)] block" style="animation-delay: {{ $loop->index * .5 }}s"></span>
-                            {{ $breaker }}
+                            {{ $check }}
                         </span>
                     @endforeach
                 </div>

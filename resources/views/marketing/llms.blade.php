@@ -5,7 +5,7 @@
 - Editions: hosted on eveil.cloud, or self-hosted for free with Docker and your own AI key. Same AGPL-3.0 code, no feature gate.
 - Pricing: prepaid credits that never expire. No subscription, no seats. 5,000 free credits at signup, no card.
 - Cold email: companies and contacts are found and read live, never taken from a purchased database. Emails go out from the user's own mailbox over SMTP, with no tracking pixels and no warm-up network.
-- Control: approve everything, let research and writing run alone, or let it run end to end. Bounce, complaint and negative reply checks stay on at every level.
+- Control: approve each company and start each campaign, let Eveil email the companies approved, or let it run end to end. At every level, daily limits and opt-outs apply, and a mailbox with too many bounced emails stops sending.
 
 ## Product
 

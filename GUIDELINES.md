@@ -177,8 +177,7 @@ Settled. Don't reopen without a genuinely new fact.
   every stage - first project, cautious user, sensitive sector), *Semi-auto* (default -
   approve the target profile and a sequence sample once, then autopilot with escalation
   on anomaly), *Autonomous* (send from the URL alone). The human-escalation conditions
-  (bounce-rate threshold, any spam complaint, abnormal negative-reply rate, an auth
-  error) are common to semi-auto and autonomous and cut sending regardless of setting -
+  (bounce-rate threshold, an auth error) are common to semi-auto and autonomous and cut sending regardless of setting -
   autonomous removes *a priori* checkpoints, never the circuit breakers.
   LinkedIn has two notches, *Supervised* and *Autonomous*: publishing is its only step,
   so a middle notch has nothing to hand over, and even Autonomous leaves a client-naming
@@ -315,10 +314,8 @@ Settled. Don't reopen without a genuinely new fact.
   address can bounce from one sender and not another); toxic addresses (spam traps,
   burned domains, disposable domains) scope to the **whole instance**, fed only by
   public lists and our own detection - *never* by a client's prospect behavior, since
-  that would leak who is prospecting whom across tenants. Two mandatory safety valves on
-  the project-scoped opt-out layer: a spam complaint (as opposed to a plain unsubscribe)
-  always escalates to the *entire organization* regardless of which project it came
-  from; the same address replying STOP on two projects of the same organization
+  that would leak who is prospecting whom across tenants. One mandatory safety valve on
+  the project-scoped opt-out layer: the same address replying STOP on two projects of the same organization
   auto-escalates the opt-out to the organization level.
 
 **Billing (cloud only)**

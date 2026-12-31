@@ -60,13 +60,16 @@ return [
             'max_timeout_ms' => 60_000,
         ],
         'overpass' => [
-            'url' => env('OVERPASS_URL', 'https://overpass-api.de/api/interpreter'),
+            // One instance or several, comma-separated, tried in order. Not
+            // overpass-api.de: its usage policy rules out commercial apps
+            // and it refuses eveil.cloud's IP. Private.coffee allows them.
+            'url' => env('OVERPASS_URL', 'https://overpass.private.coffee/api/interpreter'),
             'timeout' => 60,
 
-            // The public instance hands out a few slots per IP and answers 429
-            // when they are all busy. A probe that waits for a slot costs
-            // seconds; one that gives up costs a whole area of the market.
-            'retry_wait_ms' => env('OVERPASS_RETRY_WAIT_MS', 3_000),
+            // A public instance with no free slot answers 429 or 504 and asks
+            // for ten seconds before the next request. Waiting costs seconds;
+            // giving up costs a whole area of the market.
+            'retry_wait_ms' => env('OVERPASS_RETRY_WAIT_MS', 10_000),
         ],
 
         // Official government business registries (KBO/BCE, SIRENE, Companies

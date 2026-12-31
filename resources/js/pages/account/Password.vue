@@ -16,7 +16,9 @@ defineOptions({ layout: [AppLayout, [AccountLayout, { title: 'Password' }]] })
                 Password
             </h2>
             <p class="mt-1 text-sm text-neutral-500">
-                Changing it does not sign your other sessions out.
+                Changing it does not sign your other sessions out. Signed up
+                with Google? Log out and use "Forgot it?" on the login screen
+                to set a password.
             </p>
         </template>
 

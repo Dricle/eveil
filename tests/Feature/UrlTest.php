@@ -58,3 +58,19 @@ it('reads the host without its display prefix, and the path', function () {
         ->and(Url::path('https://example.be/annuaire/friteries?p=2'))->toBe('/annuaire/friteries')
         ->and(Url::path('https://example.be'))->toBe('/');
 });
+
+it('rebuilds an address from however somebody typed it', function (string $typed, string $expected) {
+    expect(Url::fromInput($typed))->toBe($expected);
+})->with([
+    'bare domain' => ['example.com', 'https://example.com/'],
+    'www and spaces' => ['  www.Example.com ', 'https://www.example.com/'],
+    'path kept' => ['example.com/pricing', 'https://example.com/pricing'],
+    'port kept' => ['example.com:8080', 'https://example.com:8080/'],
+    'http kept' => ['http://example.com', 'http://example.com/'],
+    'one slash' => ['https:/example.com', 'https://example.com/'],
+    'no slash' => ['https:example.com', 'https://example.com/'],
+    'no colon' => ['http//example.com', 'http://example.com/'],
+    'protocol relative' => ['//example.com', 'https://example.com/'],
+    'doubled scheme' => ['https://https://example.com', 'https://example.com/'],
+    'domain starting like a scheme' => ['httpbin.org', 'https://httpbin.org/'],
+]);

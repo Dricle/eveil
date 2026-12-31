@@ -18,7 +18,8 @@ defineOptions({ layout: [AppLayout, [AccountLayout, { title: 'Delete account' }]
             <p class="mt-1 text-sm text-neutral-500">
                 This cannot be undone. Any organization left without a
                 member goes with it, and so do its projects, leads and
-                campaigns.
+                campaigns. Signed up with Google? Log out and use "Forgot
+                it?" on the login screen to set a password first.
             </p>
         </template>
 

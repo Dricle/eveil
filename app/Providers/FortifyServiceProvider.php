@@ -8,6 +8,7 @@ use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Http\Responses\LogoutResponse;
 use App\Models\User;
+use App\Services\Auth\GoogleSignIn;
 use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -78,11 +79,13 @@ class FortifyServiceProvider extends ServiceProvider
 
             return Inertia::render('auth/Login', [
                 'status' => session('status'),
+                'canSignInWithGoogle' => app(GoogleSignIn::class)->app() !== null,
             ]);
         });
 
         Fortify::registerView(fn (Request $request) => Inertia::render('auth/Register', [
             'action' => route('register.store'),
+            'canSignInWithGoogle' => app(GoogleSignIn::class)->app() !== null,
             // Carried from the marketing homepage's "paste your URL" hero, so a
             // visitor who already gave their product's address is not asked for
             // it twice. Merely a display prefill: the value is re-validated

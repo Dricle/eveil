@@ -24,7 +24,8 @@ defineProps<{
                 <p class="mt-1 text-sm text-muted">
                     This instance's own Google OAuth client, behind "Connect
                     with Google" on the mailbox form: Gmail and Workspace
-                    mailboxes then connect without an app password. A Web
+                    mailboxes then connect without an app password. It also adds
+                    "Continue with Google" to the login and sign-up screens. A Web
                     application client from the Google Cloud console, with the
                     https://mail.google.com/ scope on its consent screen. The
                     secret is encrypted and never sent back to this page.

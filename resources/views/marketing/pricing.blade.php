@@ -227,7 +227,7 @@
                 credits, no card. Spend nothing more until you decide to.</p>
             <form action="{{ $signupUrl }}" method="get" style="--delay: .16s"
                   class="reveal flex gap-[9px] justify-center max-w-[520px] mx-auto">
-                <input type="url" name="url" required aria-label="Your product URL" placeholder="https://yourproduct.com" class="field flex-1 min-w-0 font-[Geist_Mono,monospace] bg-[color:var(--m-panel)] px-[14px] py-[13px]">
+                <input type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" name="url" required aria-label="Your product URL" placeholder="yourproduct.com" class="field flex-1 min-w-0 font-[Geist_Mono,monospace] bg-[color:var(--m-panel)] px-[14px] py-[13px]">
                 <button type="submit" class="cta-btn group inline-flex items-center gap-2 border-0 rounded-lg font-[Sora,sans-serif] font-semibold text-[15px] px-6 py-[13px] cursor-pointer">
                     Start free
                     <x-marketing.icon name="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-[3px]" />

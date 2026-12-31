@@ -4,6 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Actions\CreateAccount;
 use App\Models\User;
+use App\Support\Url;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -53,9 +54,9 @@ class CreateNewUser implements CreatesNewUsers
         // A malformed value must never fail the registration itself, so it
         // is dropped rather than validated through the throwing Validator
         // above.
-        $url = $input['url'] ?? null;
+        $url = Url::validFromInput($input['url'] ?? null);
 
-        if (is_string($url) && str_starts_with($url, 'http') && filter_var($url, FILTER_VALIDATE_URL)) {
+        if ($url !== null) {
             Session::put('pending_project_url', $url);
         }
 

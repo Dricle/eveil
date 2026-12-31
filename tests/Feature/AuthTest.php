@@ -282,10 +282,10 @@ it('stashes a URL pasted before registering, for the project-create screen to pi
         'email' => 'ada@example.test',
         'password' => 'correct-horse-battery',
         'password_confirmation' => 'correct-horse-battery',
-        'url' => 'https://acme.test',
+        'url' => 'acme.test',
     ])->assertRedirect(route('app.home'));
 
-    expect(session('pending_project_url'))->toBe('https://acme.test');
+    expect(session('pending_project_url'))->toBe('https://acme.test/');
 });
 
 it('never stashes a malformed URL, and registration succeeds regardless', function () {

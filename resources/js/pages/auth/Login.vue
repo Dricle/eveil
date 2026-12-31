@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Form, Head, Link, usePage } from '@inertiajs/vue3'
+import GoogleButton from '@/components/GoogleButton.vue'
 import AuthCard from '@/layouts/AuthCard.vue'
 import { store } from '@/routes/login'
 import { request } from '@/routes/password'
 
 defineProps<{
     status?: string
+    canSignInWithGoogle: boolean
 }>()
 
 const page = usePage()
@@ -25,6 +27,16 @@ const page = usePage()
             variant="soft"
             class="mb-4"
         />
+
+        <UAlert
+            v-if="page.props.errors.google"
+            :description="page.props.errors.google"
+            color="error"
+            variant="soft"
+            class="mb-4"
+        />
+
+        <GoogleButton v-if="canSignInWithGoogle" />
 
         <Form
             v-slot="{ errors, processing }"

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Actions\ConnectOAuthMailbox;
+use App\Http\Controllers\Auth\GoogleSignInController;
 use App\Models\Project;
+use App\Services\Auth\GoogleSignIn;
 use App\Services\Outreach\GoogleMail;
 use App\Support\CurrentProject;
 use Illuminate\Http\RedirectResponse;
@@ -38,8 +40,20 @@ class GoogleMailOAuthController extends Controller
         return redirect()->away($google->authorizationUrl($app, $state));
     }
 
-    public function callback(Request $request, GoogleMail $google, ConnectOAuthMailbox $connect): RedirectResponse
+    /**
+     * Reachable signed out: "Continue with Google" on the login screen comes
+     * back to this same address, the only one registered with Google.
+     */
+    public function callback(Request $request, GoogleMail $google, ConnectOAuthMailbox $connect, GoogleSignIn $signIn): RedirectResponse
     {
+        if ($signIn->startedBy($request)) {
+            return app()->call([app(GoogleSignInController::class), 'callback']);
+        }
+
+        if ($request->user() === null) {
+            return to_route('login')->withErrors(['google' => 'Google sign-in failed: the request could not be verified. Try again.']);
+        }
+
         $session = (array) $request->session()->pull('google_mail_oauth', []);
         $project = isset($session['project_id']) ? Project::query()->find((int) $session['project_id']) : null;
 

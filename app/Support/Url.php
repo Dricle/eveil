@@ -86,11 +86,27 @@ class Url
             return $url;
         }
 
-        if (! preg_match('#^https?://#i', $url)) {
-            $url = 'https://'.$url;
-        }
+        // Whatever stands where the scheme goes (`https:/`, `http//`, `//`, a
+        // pasted `https://https://`) is replaced by a clean one.
+        $scheme = preg_match('#^http(?!s)[:/]#i', $url) ? 'http://' : 'https://';
+        $url = $scheme.preg_replace('#^(?:https?:/*|https?/+|/+)+#i', '', $url);
 
         return self::normalize($url) ?? $url;
+    }
+
+    /**
+     * The same, or null when it still is not an address: for a value carried
+     * along as a convenience, which must never fail what it travels with.
+     */
+    public static function validFromInput(mixed $url): ?string
+    {
+        if (! is_string($url)) {
+            return null;
+        }
+
+        $url = self::fromInput($url);
+
+        return filter_var($url, FILTER_VALIDATE_URL) === false ? null : $url;
     }
 
     /**

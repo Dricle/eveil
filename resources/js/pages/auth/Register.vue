@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, Link } from '@inertiajs/vue3'
+import GoogleButton from '@/components/GoogleButton.vue'
 import AuthCard from '@/layouts/AuthCard.vue'
 import { login } from '@/routes'
 
@@ -7,6 +8,7 @@ import { login } from '@/routes'
 // the route does not exist and its generated module is not emitted.
 const props = defineProps<{
     action: string
+    canSignInWithGoogle: boolean
     url?: string | null
 }>()
 </script>
@@ -14,6 +16,11 @@ const props = defineProps<{
 <template>
     <AuthCard title="Create your account">
         <Head title="Register" />
+
+        <GoogleButton
+            v-if="canSignInWithGoogle"
+            :url="props.url"
+        />
 
         <Form
             v-slot="{ errors, processing }"

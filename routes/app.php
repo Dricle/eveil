@@ -39,6 +39,7 @@ use App\Http\Controllers\AppSettings\SocialExampleThresholdController;
 use App\Http\Controllers\AppSettings\SocialPostExampleController;
 use App\Http\Controllers\ArticleCadenceController;
 use App\Http\Controllers\ArticleController;
+use App\Http\Controllers\Auth\GoogleSignInController;
 use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\SetupController;
 use App\Http\Controllers\AutonomyController;
@@ -142,6 +143,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function (): void {
     Route::get('setup', [SetupController::class, 'create'])->name('setup');
     Route::post('setup', [SetupController::class, 'store']);
+    Route::get('oauth/google/login', [GoogleSignInController::class, 'redirect'])->name('oauth.google.login');
 });
 
 /*
@@ -855,7 +857,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             ->name('composio.callback');
         Route::get('instagram/callback', [InstagramOAuthController::class, 'callback'])
             ->name('instagram.callback');
+        // Open to a guest: signing in with Google comes back here too.
+        // Connecting a mailbox still needs a signed-in user.
         Route::get('google/callback', [GoogleMailOAuthController::class, 'callback'])
+            ->withoutMiddleware(['auth', 'verified'])
             ->name('google.callback');
         // Open to a guest: the Microsoft 365 admin approving Eveil for an
         // organization lands here too. Connecting still needs a signed-in user.

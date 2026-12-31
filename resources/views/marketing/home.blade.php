@@ -162,7 +162,7 @@
                        class="block font-[Geist_Mono,monospace] text-[11px] tracking-[.08em] uppercase text-[color:rgb(var(--m-ink)/.68)] mb-[9px]">Your
                     product URL</label>
                 <div class="flex gap-[9px]">
-                    <input id="url" name="url" type="url" required placeholder="https://yourproduct.com" class="field flex-1 min-w-0 font-[Geist_Mono,monospace]">
+                    <input id="url" name="url" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="yourproduct.com" class="field flex-1 min-w-0 font-[Geist_Mono,monospace]">
                     <button type="submit" class="cta-btn group inline-flex items-center gap-2 border-0 rounded-lg font-[Sora,sans-serif] font-semibold text-[15px] px-[22px] py-3 cursor-pointer whitespace-nowrap">
                         Start free
                         <x-marketing.icon name="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-[3px]" />
@@ -618,7 +618,7 @@
                 credits, no card. See what Eveil understood about your product in a few minutes.</p>
             <form action="{{ $signupUrl }}" method="get" style="--delay: .16s"
                   class="reveal flex gap-[9px] justify-center max-w-[520px] mx-auto">
-                <input type="url" name="url" required aria-label="Your product URL" placeholder="https://yourproduct.com" class="field flex-1 min-w-0 font-[Geist_Mono,monospace] bg-[color:var(--m-panel)] px-[14px] py-[13px]">
+                <input type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" name="url" required aria-label="Your product URL" placeholder="yourproduct.com" class="field flex-1 min-w-0 font-[Geist_Mono,monospace] bg-[color:var(--m-panel)] px-[14px] py-[13px]">
                 <button type="submit" class="cta-btn group inline-flex items-center gap-2 border-0 rounded-lg font-[Sora,sans-serif] font-semibold text-[15px] px-6 py-[13px] cursor-pointer">
                     Start free
                     <x-marketing.icon name="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-[3px]" />
